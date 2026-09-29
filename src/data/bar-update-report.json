@@ -1,65 +1,65 @@
 {
   "version": 1,
-  "generatedAt": "2026-08-22T00:09:42Z",
+  "generatedAt": "2026-09-29T13:53:11Z",
   "current": {
+    "snapshotId": "bar-e3a0b89d8a08",
+    "sourceCommit": "e3a0b89d8a08647ce42f4dc7314f5830e53e3725",
+    "sourceDate": "2026-09-29T13:53:11Z",
+    "schemaVersion": 2,
+    "counts": {
+      "units": 1792,
+      "descriptions": 1792,
+      "defaults": 1792,
+      "weaponDefs": 1885,
+      "categories": 1792,
+      "rosters": 170,
+      "explosions": 133,
+      "artwork": 1792,
+      "tacticalIcons": 990,
+      "assetReferences": 4890,
+      "customParameters": 248
+    }
+  },
+  "previous": {
     "snapshotId": "bar-c91b81d4665b",
     "sourceCommit": "c91b81d4665b2443106387c2c15851cba3539ade",
     "sourceDate": "2026-08-22T00:09:42Z",
     "schemaVersion": 2,
     "counts": {
-      "units": 1789,
-      "descriptions": 1789,
-      "defaults": 1789,
-      "weaponDefs": 1881,
-      "categories": 1789,
+      "units": 1790,
+      "descriptions": 1790,
+      "defaults": 1790,
+      "weaponDefs": 1883,
+      "categories": 1790,
       "rosters": 170,
       "explosions": 133,
-      "artwork": 1789,
-      "tacticalIcons": 990,
-      "assetReferences": 3962,
-      "customParameters": 219
-    }
-  },
-  "previous": {
-    "snapshotId": "bar-32b0375ab2f9",
-    "sourceCommit": "32b0375ab2f928323e1a79880ca62b8734ec39d1",
-    "sourceDate": "2026-08-20T02:09:06Z",
-    "schemaVersion": 2,
-    "counts": {
-      "units": 1789,
-      "descriptions": 1789,
-      "defaults": 1789,
-      "weaponDefs": 1881,
-      "categories": 1789,
-      "rosters": 170,
-      "explosions": 133,
-      "artwork": 1789,
-      "tacticalIcons": 990,
-      "assetReferences": 3962,
+      "artwork": 1790,
+      "tacticalIcons": 991,
+      "assetReferences": 4889,
       "customParameters": 219
     }
   },
   "summary": {
     "gameplay": {
       "datasets": 4,
-      "changedDatasets": 0,
-      "added": 0,
+      "changedDatasets": 3,
+      "added": 6,
       "removed": 0,
-      "changed": 0
+      "changed": 279
     },
     "delivery": {
       "datasets": 3,
-      "changedDatasets": 1,
-      "added": 0,
-      "removed": 0,
-      "changed": 2
+      "changedDatasets": 3,
+      "added": 5,
+      "removed": 3,
+      "changed": 7
     },
     "compatibility": {
       "datasets": 1,
       "changedDatasets": 1,
-      "added": 0,
-      "removed": 0,
-      "changed": 2
+      "added": 30,
+      "removed": 1,
+      "changed": 113
     }
   },
   "datasets": [
@@ -67,46 +67,104 @@
       "id": "units",
       "label": "Unit definitions",
       "group": "gameplay",
-      "status": "unchanged",
-      "currentCount": 1789,
-      "previousCount": 1789,
-      "delta": 0,
-      "addedCount": 0,
+      "status": "changed",
+      "currentCount": 1792,
+      "previousCount": 1790,
+      "delta": 2,
+      "addedCount": 2,
       "removedCount": 0,
-      "changedCount": 0,
-      "added": [],
+      "changedCount": 238,
+      "added": [
+        "armpw_wings",
+        "scav_armpw_wings"
+      ],
       "removed": [],
-      "changed": []
+      "changed": [
+        "armafus",
+        "armamd",
+        "armantiship",
+        "armaser",
+        "armbotrail",
+        "armbrtha",
+        "armca",
+        "armcarry",
+        "armcsa",
+        "armfav",
+        "armflash",
+        "armgremlin",
+        "armjam",
+        "armmlv",
+        "armpincer",
+        "armscab",
+        "armseap",
+        "armsilo"
+      ]
     },
     {
       "id": "identity",
       "label": "Names and descriptions",
       "group": "gameplay",
-      "status": "unchanged",
-      "currentCount": 3578,
-      "previousCount": 3578,
-      "delta": 0,
-      "addedCount": 0,
+      "status": "changed",
+      "currentCount": 3584,
+      "previousCount": 3580,
+      "delta": 4,
+      "addedCount": 4,
       "removedCount": 0,
-      "changedCount": 0,
-      "added": [],
+      "changedCount": 30,
+      "added": [
+        "armpw_wings:description",
+        "armpw_wings:name",
+        "scav_armpw_wings:description",
+        "scav_armpw_wings:name"
+      ],
       "removed": [],
-      "changed": []
+      "changed": [
+        "armfrt:description",
+        "armhaapuw:description",
+        "armjeth:description",
+        "armpt:description",
+        "armrl:description",
+        "corcrash:description",
+        "corfblackhyt4:description",
+        "corfrt:description",
+        "corgatr:description",
+        "corgatr:name",
+        "corpt:description",
+        "corrl:description",
+        "legmex:description",
+        "legmohobpct:description",
+        "legmohobpct:name",
+        "legrail:description",
+        "scav_armfrt:description",
+        "scav_armhaapuw:description"
+      ]
     },
     {
       "id": "rosters",
       "label": "Factory rosters",
       "group": "gameplay",
-      "status": "unchanged",
+      "status": "changed",
       "currentCount": 170,
       "previousCount": 170,
       "delta": 0,
       "addedCount": 0,
       "removedCount": 0,
-      "changedCount": 0,
+      "changedCount": 11,
       "added": [],
       "removed": [],
-      "changed": []
+      "changed": [
+        "legca",
+        "legch",
+        "legck",
+        "legcomecon",
+        "legcomt2com",
+        "legcomt2def",
+        "legcomt2off",
+        "legcv",
+        "legnavyconship",
+        "legotter",
+        "legspcon"
+      ]
     },
     {
       "id": "explosions",
@@ -128,47 +186,65 @@
       "label": "Unit artwork mappings",
       "group": "delivery",
       "status": "changed",
-      "currentCount": 1789,
-      "previousCount": 1789,
-      "delta": 0,
-      "addedCount": 0,
+      "currentCount": 1792,
+      "previousCount": 1790,
+      "delta": 2,
+      "addedCount": 2,
       "removedCount": 0,
-      "changedCount": 2,
-      "added": [],
+      "changedCount": 5,
+      "added": [
+        "armpw_wings",
+        "scav_armpw_wings"
+      ],
       "removed": [],
       "changed": [
-        "legkeres",
-        "xl"
+        "corgatr",
+        "legmohobp",
+        "legmohobpct",
+        "scav_legmohobp",
+        "scav_legmohobpct"
       ]
     },
     {
       "id": "tacticalIcons",
       "label": "Tactical icons",
       "group": "delivery",
-      "status": "unchanged",
+      "status": "changed",
       "currentCount": 990,
-      "previousCount": 990,
-      "delta": 0,
+      "previousCount": 991,
+      "delta": -1,
       "addedCount": 0,
-      "removedCount": 0,
-      "changedCount": 0,
+      "removedCount": 1,
+      "changedCount": 2,
       "added": [],
-      "removed": [],
-      "changed": []
+      "removed": [
+        "corgatr"
+      ],
+      "changed": [
+        "babylegshot",
+        "legshot"
+      ]
     },
     {
       "id": "assets",
       "label": "BAR asset references",
       "group": "delivery",
-      "status": "unchanged",
-      "currentCount": 3962,
-      "previousCount": 3962,
-      "delta": 0,
-      "addedCount": 0,
-      "removedCount": 0,
+      "status": "changed",
+      "currentCount": 4890,
+      "previousCount": 4889,
+      "delta": 1,
+      "addedCount": 3,
+      "removedCount": 2,
       "changedCount": 0,
-      "added": [],
-      "removed": [],
+      "added": [
+        "projectileModel:armpw_wings_projectile.s3o",
+        "unitModel:units/armpw_wings.s3o",
+        "unitScript:units/armpw_wings.cob"
+      ],
+      "removed": [
+        "buildPicture:legmohobp.dds",
+        "projectileModel:armpw_anim_projectile.s3o"
+      ],
       "changed": []
     },
     {
@@ -176,17 +252,54 @@
       "label": "Custom parameter contracts",
       "group": "compatibility",
       "status": "changed",
-      "currentCount": 219,
+      "currentCount": 248,
       "previousCount": 219,
-      "delta": 0,
-      "addedCount": 0,
-      "removedCount": 0,
-      "changedCount": 2,
-      "added": [],
-      "removed": [],
+      "delta": 29,
+      "addedCount": 30,
+      "removedCount": 1,
+      "changedCount": 113,
+      "added": [
+        "unit:allow_set_target",
+        "unit:areaattack_unlimited",
+        "unit:attached_con_turret",
+        "unit:attached_con_turret_mex",
+        "unit:attached_con_turret_noselect",
+        "unit:attached_con_turret_piece",
+        "unit:canwearcosmetics",
+        "unit:guards_own_builder",
+        "unit:hasdeathanimation",
+        "unit:iscritter",
+        "unit:islrpc",
+        "unit:isnanoturret",
+        "unit:israptor",
+        "unit:juno_deny",
+        "unit:juno_kill",
+        "unit:mine_resistant",
+        "unit:paralyzetime_uncapped",
+        "unit:quickstart_discountable"
+      ],
+      "removed": [
+        "unit:area_mext15_def"
+      ],
       "changed": [
-        "unit:scav_swap_override_captured",
-        "weapon:startingdronecount"
+        "unit:airfactory",
+        "unit:buildinggrounddecalalpha",
+        "unit:buildinggrounddecalsizex",
+        "unit:buildinggrounddecalsizey",
+        "unit:buildinggrounddecaltype",
+        "unit:canareaattack",
+        "unit:cannot_capture_territory",
+        "unit:combatradius",
+        "unit:decoration",
+        "unit:decoyfor",
+        "unit:energyconv_capacity",
+        "unit:energyconv_efficiency",
+        "unit:energymultiplier",
+        "unit:evocomlvl",
+        "unit:evolution_condition",
+        "unit:evolution_health_transfer",
+        "unit:evolution_power_multiplier",
+        "unit:evolution_power_threshold"
       ]
     }
   ]

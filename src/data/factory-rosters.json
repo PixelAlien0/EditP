@@ -1889,7 +1889,6 @@
     "legmstor",
     "legestor",
     "legmex",
-    "legmext15",
     "legeconv",
     "legaap",
     "leglab",
@@ -1921,7 +1920,6 @@
     "legmstor",
     "legestor",
     "legmex",
-    "legmext15",
     "legeconv",
     "leglab",
     "legvp",
@@ -1969,7 +1967,6 @@
     "legmstor",
     "legestor",
     "legmex",
-    "legmext15",
     "legeconv",
     "legalab",
     "leglab",
@@ -2001,7 +1998,6 @@
     "legmstor",
     "legestor",
     "legmex",
-    "legmext15",
     "legeconv",
     "legavp",
     "leglab",
@@ -2120,7 +2116,6 @@
     "legtl",
     "legfrl",
     "legfmg",
-    "legmext15",
     "legfhive"
   ],
   "legotter": [
@@ -2131,7 +2126,6 @@
     "legmstor",
     "legestor",
     "legmex",
-    "legmext15",
     "legeconv",
     "leglab",
     "legvp",
@@ -2178,7 +2172,6 @@
     "legmstor",
     "legestor",
     "legmex",
-    "legmext15",
     "legeconv",
     "leglab",
     "legvp",
@@ -2451,7 +2444,6 @@
     "armhp",
     "armfhp",
     "armadvsol",
-    "legmext15",
     "armnanotc",
     "armferret",
     "armgeo"
@@ -2517,8 +2509,7 @@
     "corjamt",
     "legmg",
     "armferret",
-    "armnanotc",
-    "legmext15"
+    "armnanotc"
   ],
   "legcomt2def": [
     "armsolar",
@@ -2550,7 +2541,6 @@
     "legmg",
     "armclaw",
     "armferret",
-    "legmext15",
     "corjamt",
     "armguard",
     "armcir"
@@ -2592,7 +2582,6 @@
     "legbal",
     "leggat",
     "armnanotc",
-    "legmext15",
     "armadvsol",
     "armgeo"
   ],

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "sourceRepository": "beyond-all-reason/Beyond-All-Reason",
-  "sourceCommit": "c91b81d4665b2443106387c2c15851cba3539ade",
+  "sourceCommit": "e3a0b89d8a08647ce42f4dc7314f5830e53e3725",
   "icons": {
     "armaak": {
       "bitmap": "icons/bot_amph_t2_aa.png",
@@ -1295,7 +1295,7 @@
     },
     "babylegshot": {
       "bitmap": "icons/kbot_t2_shotgun.png",
-      "size": 1.60000002,
+      "size": 1,
       "url": "/tactical-icons/assets/00984cbcd6bdd2981557.png"
     },
     "blank": {
@@ -3765,7 +3765,7 @@
     },
     "legshot": {
       "bitmap": "icons/bot_t2_impulse2x.png",
-      "size": 1.60000002,
+      "size": 1.35,
       "url": "/tactical-icons/assets/93bf1d1803320a1d7bf0.png"
     },
     "legsilo": {
@@ -4952,11 +4952,6 @@
       "bitmap": "icons/blank.png",
       "size": 1.04999995,
       "url": "/tactical-icons/assets/06c091572c3253316203.png"
-    },
-    "corgatr": {
-      "bitmap": "icons/corgatr.png",
-      "size": 1.89999997,
-      "url": "/tactical-icons/assets/c7456ab732547e8567ac.png"
     }
   }
 }

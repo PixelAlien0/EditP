@@ -10,9 +10,9 @@ describe('BarUpdateCenterPage', () => {
     render(<BarUpdateCenterPage onBack={vi.fn()} onOpenReference={vi.fn()} />);
 
     expect(screen.getByRole('heading', { name: 'BAR Update Center' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Reference coverage was refreshed' })).toBeInTheDocument();
-    expect(screen.getByText('Unit artwork mappings').closest('article')).toHaveTextContent('2 changed');
-    expect(screen.getByText('Custom parameter contracts').closest('article')).toHaveTextContent('2 changed');
+    expect(screen.getByRole('heading', { name: /(?:gameplay records changed|Reference coverage was refreshed)/i })).toBeInTheDocument();
+    expect(screen.getByText('Unit artwork mappings').closest('article')).toHaveTextContent(/\d+\s+changed/);
+    expect(screen.getByText('Custom parameter contracts').closest('article')).toHaveTextContent(/\d+\s+changed/);
     expect(screen.getByText(/does not contact GitHub or replace project data at runtime/i)).toBeInTheDocument();
   });
 

@@ -1,7 +1,7 @@
 {
   "version": 6,
   "sourceRepository": "beyond-all-reason/Beyond-All-Reason",
-  "sourceCommit": "c91b81d4665b2443106387c2c15851cba3539ade",
+  "sourceCommit": "e03f8af274ad97c327d4863432c406e33a4062fa",
   "delivery": {
     "mode": "lazy-official-proxy",
     "publicPrefix": "/bar-model-cdn/glb",
@@ -14,11 +14,11 @@
     "discoveryConcurrency": 12
   },
   "coverage": {
-    "totalUnits": 1790,
-    "unitsWithModels": 1772,
-    "uniqueModelPaths": 875,
-    "supported": 866,
-    "unsupported": 9,
+    "totalUnits": 1792,
+    "unitsWithModels": 1771,
+    "uniqueModelPaths": 876,
+    "supported": 865,
+    "unsupported": 11,
     "nativeMaterialModels": 28,
     "discoveredMaterialModels": 117,
     "discoveredTextureFamilies": 49,
@@ -6350,7 +6350,7 @@
       "modelBytes": 222184
     },
     "legmohobpct": {
-      "name": "legmohobpct",
+      "name": "Fortifier",
       "role": "Building",
       "faction": "leg",
       "modelPath": "units/legmohobpct.s3o",
@@ -7364,14 +7364,6 @@
       "modelPath": "xmasball2_6.s3o",
       "textureFamily": null,
       "modelBytes": 14912
-    },
-    "corgatr": {
-      "name": "Obligator",
-      "role": "Unit",
-      "faction": "cor",
-      "modelPath": "units/corgatr.s3o",
-      "textureFamily": "cor",
-      "modelBytes": 233935
     }
   },
   "aliases": {
@@ -8239,8 +8231,7 @@
     "xmasball2_3.s3o": "xmasball2_3",
     "xmasball2_4.s3o": "xmasball2_4",
     "xmasball2_5.s3o": "xmasball2_5",
-    "xmasball2_6.s3o": "xmasball2_6",
-    "units/corgatr.s3o": "corgatr"
+    "xmasball2_6.s3o": "xmasball2_6"
   },
   "unitAliases": {
     "chip": "chip",
@@ -10013,8 +10004,7 @@
     "xmasball2_5": "xmasball2_5",
     "scav_xmasball2_5": "xmasball2_5",
     "xmasball2_6": "xmasball2_6",
-    "scav_xmasball2_6": "xmasball2_6",
-    "corgatr": "corgatr"
+    "scav_xmasball2_6": "xmasball2_6"
   },
   "unsupported": {
     "raptors/raptor_turretl_brood_v2.s3o": {
@@ -10050,6 +10040,21 @@
       "modelPath": "scavs/scavmistflare.s3o",
       "unitIds": [
         "xl"
+      ],
+      "reason": "official_web_model_unavailable"
+    },
+    "units/armpw_wings.s3o": {
+      "modelPath": "units/armpw_wings.s3o",
+      "unitIds": [
+        "armpw_wings",
+        "scav_armpw_wings"
+      ],
+      "reason": "official_web_model_unavailable"
+    },
+    "units/corgatr.s3o": {
+      "modelPath": "units/corgatr.s3o",
+      "unitIds": [
+        "corgatr"
       ],
       "reason": "official_web_model_unavailable"
     },

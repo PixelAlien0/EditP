@@ -2187,10 +2187,6 @@
     "buildings",
     "t1"
   ],
-  "legmext15": [
-    "buildings",
-    "t1"
-  ],
   "legmoho": [
     "buildings",
     "t2"
@@ -2712,6 +2708,10 @@
   "legvflak": [
     "vehicles",
     "t2"
+  ],
+  "armpw_wings": [
+    "buildings",
+    "t1"
   ],
   "armsat": [
     "aircraft",
@@ -3667,6 +3667,10 @@
   "legafust3": [
     "buildings",
     "t3"
+  ],
+  "legmext15": [
+    "buildings",
+    "t1"
   ],
   "legwint2": [
     "buildings",
@@ -6501,11 +6505,6 @@
     "t1",
     "scavenger"
   ],
-  "scav_legmext15": [
-    "buildings",
-    "t1",
-    "scavenger"
-  ],
   "scav_legmoho": [
     "buildings",
     "t2",
@@ -7158,6 +7157,11 @@
     "t2",
     "scavenger"
   ],
+  "scav_armpw_wings": [
+    "buildings",
+    "t1",
+    "scavenger"
+  ],
   "scav_armsat": [
     "aircraft",
     "t2",
@@ -7658,6 +7662,11 @@
   "scav_legafust3": [
     "buildings",
     "t3",
+    "scavenger"
+  ],
+  "scav_legmext15": [
+    "buildings",
+    "t1",
     "scavenger"
   ],
   "scav_legwint2": [

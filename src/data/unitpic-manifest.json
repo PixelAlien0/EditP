@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "sourceCommit": "c91b81d4665b2443106387c2c15851cba3539ade",
-  "sourceDate": "2026-08-22T00:09:42Z",
+  "sourceCommit": "e3a0b89d8a08647ce42f4dc7314f5830e53e3725",
+  "sourceDate": "2026-09-29T13:53:11Z",
   "settings": {
     "size": 192,
     "format": "webp",
@@ -11,17 +11,17 @@
     "fit": "contain"
   },
   "stats": {
-    "unitCount": 1790,
-    "sourceCount": 1449,
-    "uniqueAssetCount": 1420,
-    "assetBytes": 14859366,
-    "unresolvedSourceCount": 16,
+    "unitCount": 1792,
+    "sourceCount": 1440,
+    "uniqueAssetCount": 1412,
+    "assetBytes": 14794668,
+    "unresolvedSourceCount": 13,
     "failedSourceCount": 0,
-    "scavengerUnitCount": 795,
-    "scavengerResolvedCount": 791,
-    "scavengerInheritedCount": 18,
-    "scavengerUniqueAssetCount": 737,
-    "scavengerPlaceholderCount": 4
+    "scavengerUnitCount": 796,
+    "scavengerResolvedCount": 794,
+    "scavengerInheritedCount": 21,
+    "scavengerUniqueAssetCount": 738,
+    "scavengerPlaceholderCount": 2
   },
   "units": {
     "armaak": "/unitpics/assets/ea17f38980b4e08bd769.webp",
@@ -210,6 +210,7 @@
     "armpt": "/unitpics/assets/944cd0cda912c861d24b.webp",
     "armptt2": "/unitpics/assets/a3b1559e9949382efd06.webp",
     "armpw": "/unitpics/assets/e3c4c40ef4cf1e4a2d2f.webp",
+    "armpw_wings": "/unitpics/assets/e3c4c40ef4cf1e4a2d2f.webp",
     "armpwt4": "/unitpics/assets/53fbb3dc8b9dc13ceca1.webp",
     "armrad": "/unitpics/assets/a0bdf8add4df1af86b91.webp",
     "armrattet4": "/unitpics/assets/6f0755ba989c8895dee4.webp",
@@ -748,7 +749,8 @@
     "legministarfall": "/unitpics/assets/8154b6c2ccebd3fa9d52.webp",
     "legmlv": "/unitpics/assets/dae62e67ef9c49cf79fc.webp",
     "legmoho": "/unitpics/assets/787cdcc708043ec54dc1.webp",
-    "legmohobp": "/logo.svg",
+    "legmohobp": "/unitpics/assets/783dc52a7887eac5f513.webp",
+    "legmohobpct": "/unitpics/assets/783dc52a7887eac5f513.webp",
     "legmohocon": "/unitpics/assets/783dc52a7887eac5f513.webp",
     "legmohoconct": "/unitpics/assets/783dc52a7887eac5f513.webp",
     "legmohoconin": "/unitpics/assets/783dc52a7887eac5f513.webp",
@@ -1135,6 +1137,7 @@
     "scav_armpt": "/unitpics/assets/0caeb44a2b4bbe23bba6.webp",
     "scav_armptt2": "/unitpics/assets/eecae5ed08ad73fb54ee.webp",
     "scav_armpw": "/unitpics/assets/35ec5efe53baac0f53b6.webp",
+    "scav_armpw_wings": "/unitpics/assets/e3c4c40ef4cf1e4a2d2f.webp",
     "scav_armpwt4": "/unitpics/assets/53fbb3dc8b9dc13ceca1.webp",
     "scav_armrad": "/unitpics/assets/7c755afe9bed2d8d24d5.webp",
     "scav_armrattet4": "/unitpics/assets/6f0755ba989c8895dee4.webp",
@@ -1649,8 +1652,8 @@
     "scav_legministarfall": "/unitpics/assets/43457cf40f8e88166854.webp",
     "scav_legmlv": "/unitpics/assets/550fb91bbe5e4299a86d.webp",
     "scav_legmoho": "/unitpics/assets/90289a90ff229f5bb555.webp",
-    "scav_legmohobp": "/logo.svg",
-    "scav_legmohobpct": "/logo.svg",
+    "scav_legmohobp": "/unitpics/assets/783dc52a7887eac5f513.webp",
+    "scav_legmohobpct": "/unitpics/assets/783dc52a7887eac5f513.webp",
     "scav_legmohocon": "/unitpics/assets/4fbd77c765daeb7118ca.webp",
     "scav_legmohoconct": "/unitpics/assets/783dc52a7887eac5f513.webp",
     "scav_legmohoconin": "/unitpics/assets/783dc52a7887eac5f513.webp",
@@ -1770,7 +1773,6 @@
     "armprowl": "/unitpics/assets/acad8063f7643a80a939.webp",
     "corcomcon": "/unitpics/assets/92f146ac58187cdde35e.webp",
     "corvacct": "/unitpics/assets/50d55d1bfddbba087483.webp",
-    "legmohobpct": "/logo.svg",
     "ceg_test_projectile_unit": "/logo.svg",
     "raptorartillery": "/unitpics/assets/cbc2b15501ffa8bf4f90.webp",
     "raptor_air_gunship_acid_t2_v1": "/unitpics/assets/6526211be4357d877e7c.webp",
@@ -1813,7 +1815,7 @@
     "scav_armminebomber": "/unitpics/assets/bd256b0cf86252f72136.webp",
     "armcomnew": "/unitpics/assets/284b191dbc9e8b42d5e5.webp",
     "xl": "/unitpics/assets/2c2e50fef21c579d3774.webp",
-    "corgatr": "/unitpics/assets/827b70891e0b169c3026.webp"
+    "corgatr": "/logo.svg"
   },
   "pictures": {
     "LEGESTOR.dds": "/unitpics/assets/2ad8fc90bc7f2f78cab3.webp",
@@ -2403,8 +2405,6 @@
     "leggeo.dds": "/unitpics/assets/c0a8457fe105820e91ca.webp",
     "leggob.dds": "/unitpics/assets/28cb6b0205f63dbe6372.webp",
     "leghades.dds": "/unitpics/assets/0d58a52676d0adbba4de.webp",
-    "leghastatus.dds": "/unitpics/assets/4968866ee1346282f73b.webp",
-    "leghastatusalt.dds": "/unitpics/assets/288abf8ac7278f5edea2.webp",
     "leghavp.dds": "/unitpics/assets/9a91a3e67e5145bb74e9.webp",
     "legheavydrone.dds": "/unitpics/assets/33946987ec77f1e5e599.webp",
     "leghelios.dds": "/unitpics/assets/78386713c682bc4e5a71.webp",
@@ -2457,12 +2457,10 @@
     "legnavyscout.dds": "/unitpics/assets/c8d1d1a9520402a542f3.webp",
     "legnavysub.dds": "/unitpics/assets/ad73afb440f9471b730c.webp",
     "legner.dds": "/unitpics/assets/0c1bf42ee66462717559.webp",
-    "legoptio.dds": "/unitpics/assets/aeb0a6dfd58d8d264bf8.webp",
     "legotter.dds": "/unitpics/assets/5c47657393fae7238a27.webp",
     "legpede.dds": "/unitpics/assets/8e0f42d8d1f95b71d1e8.webp",
     "legperdition.dds": "/unitpics/assets/6b1d2c99855454a347cb.webp",
     "legphoenix.dds": "/unitpics/assets/9fa6f052c34d1af110c8.webp",
-    "legportent.dds": "/unitpics/assets/854f6f5266deaa7ebca0.webp",
     "legrad.dds": "/unitpics/assets/86f3078b4172a6c345d5.webp",
     "legrail.dds": "/unitpics/assets/d467e304b5ff11768809.webp",
     "legrampart.dds": "/unitpics/assets/4987d5b1f77694094c3c.webp",
@@ -2493,8 +2491,6 @@
     "legtarg.dds": "/unitpics/assets/b4fc641fffaa2fbd6638.webp",
     "legtide.dds": "/unitpics/assets/6119e53d82d2023f43d7.webp",
     "legtl.dds": "/unitpics/assets/ce16e322bfcea44d62f5.webp",
-    "legtriarius.dds": "/unitpics/assets/7848ae4a62c7d364a0e3.webp",
-    "legtriariusdrone.dds": "/unitpics/assets/d8b2d0affb7655a6e8f0.webp",
     "leguwestore.dds": "/unitpics/assets/8dbb92d798baa7ad575c.webp",
     "leguwgeo.dds": "/unitpics/assets/27e51d47b37840c3a272.webp",
     "leguwmstore.dds": "/unitpics/assets/c6869c6ad41b4a19be02.webp",
@@ -3261,9 +3257,7 @@
     "scavengers/scavengerdroppod.dds": "/unitpics/assets/5a89df33b576819e2d7d.webp",
     "scavengers/scavfort.dds": "/unitpics/assets/f64a505c380f7522ddcd.webp",
     "scavengers/scavmist.dds": "/unitpics/assets/2c2e50fef21c579d3774.webp",
-    "scavengers/scavsafeareabeacon.dds": "/unitpics/assets/6f3d7266e1dc805b896a.webp",
-    "scavfort.dds": "/unitpics/assets/f64a505c380f7522ddcd.webp",
-    "corgatr.dds": "/unitpics/assets/827b70891e0b169c3026.webp"
+    "scavengers/scavsafeareabeacon.dds": "/unitpics/assets/6f3d7266e1dc805b896a.webp"
   },
   "placeholders": [
     "armscavengerbossv2_easy",
@@ -3272,15 +3266,12 @@
     "armscavengerbossv2_normal",
     "armscavengerbossv2_veryeasy",
     "armscavengerbossv2_veryhard",
-    "legmohobp",
     "raptor_turret_burrow_t2_v1",
     "scav_ceg_test_projectile_unit",
-    "scav_legmohobp",
-    "scav_legmohobpct",
     "scav_volcano_projectile_unit",
-    "legmohobpct",
     "ceg_test_projectile_unit",
     "raptor_worm_green",
-    "volcano_projectile_unit"
+    "volcano_projectile_unit",
+    "corgatr"
   ]
 }

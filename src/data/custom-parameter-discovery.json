@@ -1,26 +1,26 @@
 {
   "version": 3,
   "sourceRepository": "beyond-all-reason/Beyond-All-Reason",
-  "sourceCommit": "c91b81d4665b2443106387c2c15851cba3539ade",
+  "sourceCommit": "e3a0b89d8a08647ce42f4dc7314f5830e53e3725",
   "counts": {
-    "scannedUnitFiles": 968,
-    "unitParameters": 123,
-    "weaponParameters": 96,
-    "totalParameters": 219,
-    "scannedConsumerFiles": 951,
-    "unitParametersWithConsumers": 80,
-    "weaponParametersWithConsumers": 76,
-    "unresolvedConsumerKeys": 28,
-    "consumerOnlyParameters": 107,
-    "inferredValueParameters": 233,
-    "enumCandidateParameters": 119,
-    "numericRangeParameters": 97
+    "scannedUnitFiles": 969,
+    "unitParameters": 147,
+    "weaponParameters": 101,
+    "totalParameters": 248,
+    "scannedConsumerFiles": 993,
+    "unitParametersWithConsumers": 104,
+    "weaponParametersWithConsumers": 80,
+    "unresolvedConsumerKeys": 31,
+    "consumerOnlyParameters": 111,
+    "inferredValueParameters": 262,
+    "enumCandidateParameters": 142,
+    "numericRangeParameters": 101
   },
   "parameters": {
     "unit": [
       {
         "key": "airfactory",
-        "occurrences": 13,
+        "occurrences": 17,
         "valueTypes": [
           "boolean"
         ],
@@ -30,23 +30,24 @@
         "sampleUnitIds": [
           "armaap",
           "armap",
-          "armhaapuw"
+          "armapt3"
         ],
         "sampleWeaponDefs": [],
         "sourcePaths": [
           "units/ArmBuildings/LandFactories/armaap.lua"
         ],
-        "consumerCount": 2,
+        "consumerCount": 3,
         "writerCount": 0,
         "consumerLayers": [
-          "interface"
+          "interface",
+          "runtime-gadget"
         ],
         "consumerEvidence": [
           {
-            "path": "luaui/widgets/cmd_fac_holdposition.lua",
-            "layer": "interface",
+            "path": "luarules/gadgets/unit_air_plants.lua",
+            "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 22,
+            "line": 29,
             "access": "unitDef.customParams"
           }
         ],
@@ -58,6 +59,49 @@
             "true"
           ],
           "enumConfidence": "partial",
+          "comparisonValues": [],
+          "defaultCandidates": [],
+          "numericRange": null
+        }
+      },
+      {
+        "key": "allow_set_target",
+        "occurrences": 1,
+        "valueTypes": [
+          "boolean"
+        ],
+        "sampleValues": [
+          "true"
+        ],
+        "sampleUnitIds": [
+          "legpede"
+        ],
+        "sampleWeaponDefs": [],
+        "sourcePaths": [
+          "units/Scavengers/Bots/legpede.lua"
+        ],
+        "consumerCount": 1,
+        "writerCount": 0,
+        "consumerLayers": [
+          "runtime-gadget"
+        ],
+        "consumerEvidence": [
+          {
+            "path": "luarules/gadgets/unit_target_on_the_move.lua",
+            "layer": "runtime-gadget",
+            "confidence": "high",
+            "line": 100,
+            "access": "unitDef.customParams"
+          }
+        ],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "boolean",
+          "typeConfidence": "partial",
+          "enumCandidates": [
+            "true"
+          ],
+          "enumConfidence": "weak",
           "comparisonValues": [],
           "defaultCandidates": [],
           "numericRange": null
@@ -99,40 +143,6 @@
             "legmoho"
           ],
           "enumConfidence": "partial",
-          "comparisonValues": [],
-          "defaultCandidates": [],
-          "numericRange": null
-        }
-      },
-      {
-        "key": "area_mext15_def",
-        "occurrences": 2,
-        "valueTypes": [
-          "string"
-        ],
-        "sampleValues": [
-          "legmext15"
-        ],
-        "sampleUnitIds": [
-          "legck",
-          "legcv"
-        ],
-        "sampleWeaponDefs": [],
-        "sourcePaths": [
-          "units/Legion/Constructors/legck.lua"
-        ],
-        "consumerCount": 0,
-        "writerCount": 0,
-        "consumerLayers": [],
-        "consumerEvidence": [],
-        "consumerValueEvidence": [],
-        "valueDiscovery": {
-          "inferredType": "string",
-          "typeConfidence": "strong",
-          "enumCandidates": [
-            "legmext15"
-          ],
-          "enumConfidence": "weak",
           "comparisonValues": [],
           "defaultCandidates": [],
           "numericRange": null
@@ -362,6 +372,220 @@
         }
       },
       {
+        "key": "areaattack_unlimited",
+        "occurrences": 3,
+        "valueTypes": [
+          "boolean"
+        ],
+        "sampleValues": [
+          "true"
+        ],
+        "sampleUnitIds": [
+          "armlance",
+          "cortitan",
+          "legatorpbomber"
+        ],
+        "sampleWeaponDefs": [],
+        "sourcePaths": [
+          "units/ArmAircraft/T2/armlance.lua"
+        ],
+        "consumerCount": 3,
+        "writerCount": 0,
+        "consumerLayers": [
+          "interface",
+          "runtime-gadget"
+        ],
+        "consumerEvidence": [
+          {
+            "path": "luarules/gadgets/unit_areaattack_limiter.lua",
+            "layer": "runtime-gadget",
+            "confidence": "high",
+            "line": 39,
+            "access": "unitDef.customParams"
+          }
+        ],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "boolean",
+          "typeConfidence": "strong",
+          "enumCandidates": [
+            "true"
+          ],
+          "enumConfidence": "partial",
+          "comparisonValues": [],
+          "defaultCandidates": [],
+          "numericRange": null
+        }
+      },
+      {
+        "key": "attached_con_turret",
+        "occurrences": 3,
+        "valueTypes": [
+          "string"
+        ],
+        "sampleValues": [
+          "corvacct",
+          "legmohobpct",
+          "legmohoconct"
+        ],
+        "sampleUnitIds": [
+          "corvac",
+          "legmohobp",
+          "legmohocon"
+        ],
+        "sampleWeaponDefs": [],
+        "sourcePaths": [
+          "units/CorVehicles/T2/corvac.lua"
+        ],
+        "consumerCount": 2,
+        "writerCount": 0,
+        "consumerLayers": [
+          "runtime-gadget"
+        ],
+        "consumerEvidence": [
+          {
+            "path": "luarules/gadgets/unit_attached_con_turret_mex.lua",
+            "layer": "runtime-gadget",
+            "confidence": "high",
+            "line": 30,
+            "access": "ud.customParams"
+          }
+        ],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "string",
+          "typeConfidence": "strong",
+          "enumCandidates": [
+            "corvacct",
+            "legmohobpct",
+            "legmohoconct"
+          ],
+          "enumConfidence": "partial",
+          "comparisonValues": [],
+          "defaultCandidates": [],
+          "numericRange": null
+        }
+      },
+      {
+        "key": "attached_con_turret_mex",
+        "occurrences": 1,
+        "valueTypes": [
+          "string"
+        ],
+        "sampleValues": [
+          "legmohoconin"
+        ],
+        "sampleUnitIds": [
+          "legmohocon"
+        ],
+        "sampleWeaponDefs": [],
+        "sourcePaths": [
+          "units/Legion/Economy/legmohocon.lua"
+        ],
+        "consumerCount": 2,
+        "writerCount": 0,
+        "consumerLayers": [
+          "runtime-gadget"
+        ],
+        "consumerEvidence": [
+          {
+            "path": "luarules/gadgets/unit_attached_con_turret_mex.lua",
+            "layer": "runtime-gadget",
+            "confidence": "high",
+            "line": 31,
+            "access": "ud.customParams"
+          }
+        ],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "string",
+          "typeConfidence": "partial",
+          "enumCandidates": [
+            "legmohoconin"
+          ],
+          "enumConfidence": "weak",
+          "comparisonValues": [],
+          "defaultCandidates": [],
+          "numericRange": null
+        }
+      },
+      {
+        "key": "attached_con_turret_noselect",
+        "occurrences": 1,
+        "valueTypes": [
+          "boolean"
+        ],
+        "sampleValues": [
+          "true"
+        ],
+        "sampleUnitIds": [
+          "corvac"
+        ],
+        "sampleWeaponDefs": [],
+        "sourcePaths": [
+          "units/CorVehicles/T2/corvac.lua"
+        ],
+        "consumerCount": 0,
+        "writerCount": 0,
+        "consumerLayers": [],
+        "consumerEvidence": [],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "boolean",
+          "typeConfidence": "partial",
+          "enumCandidates": [
+            "true"
+          ],
+          "enumConfidence": "weak",
+          "comparisonValues": [],
+          "defaultCandidates": [],
+          "numericRange": null
+        }
+      },
+      {
+        "key": "attached_con_turret_piece",
+        "occurrences": 1,
+        "valueTypes": [
+          "string"
+        ],
+        "sampleValues": [
+          "rotor"
+        ],
+        "sampleUnitIds": [
+          "legmohobp"
+        ],
+        "sampleWeaponDefs": [],
+        "sourcePaths": [
+          "units/Legion/Economy/legmohobp.lua"
+        ],
+        "consumerCount": 1,
+        "writerCount": 0,
+        "consumerLayers": [
+          "runtime-gadget"
+        ],
+        "consumerEvidence": [
+          {
+            "path": "luarules/gadgets/include/unit_attachments.lua",
+            "layer": "runtime-gadget",
+            "confidence": "high",
+            "line": 25,
+            "access": "unitDef.customParams"
+          }
+        ],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "string",
+          "typeConfidence": "partial",
+          "enumCandidates": [
+            "rotor"
+          ],
+          "enumConfidence": "weak",
+          "comparisonValues": [],
+          "defaultCandidates": [],
+          "numericRange": null
+        }
+      },
+      {
         "key": "attacksafetydistance",
         "occurrences": 15,
         "valueTypes": [
@@ -475,7 +699,7 @@
             "path": "luaui/widgets/gui_ground_ao_plates_gl4.lua",
             "layer": "interface",
             "confidence": "high",
-            "line": 131,
+            "line": 132,
             "access": "UD.customParams"
           }
         ],
@@ -487,7 +711,7 @@
             "value": "1.0",
             "occurrences": 1,
             "sourcePath": "luaui/widgets/gui_ground_ao_plates_gl4.lua",
-            "line": 131
+            "line": 132
           }
         ],
         "valueDiscovery": {
@@ -576,7 +800,7 @@
             "path": "luaui/widgets/gui_ground_ao_plates_gl4.lua",
             "layer": "interface",
             "confidence": "high",
-            "line": 129,
+            "line": 130,
             "access": "UD.customParams"
           }
         ],
@@ -588,7 +812,7 @@
             "value": "0.0",
             "occurrences": 1,
             "sourcePath": "luaui/widgets/gui_ground_ao_plates_gl4.lua",
-            "line": 129
+            "line": 130
           }
         ],
         "valueDiscovery": {
@@ -638,7 +862,7 @@
             "path": "luaui/widgets/gui_ground_ao_plates_gl4.lua",
             "layer": "interface",
             "confidence": "high",
-            "line": 130,
+            "line": 131,
             "access": "UD.customParams"
           }
         ],
@@ -650,7 +874,7 @@
             "value": "0.0",
             "occurrences": 1,
             "sourcePath": "luaui/widgets/gui_ground_ao_plates_gl4.lua",
-            "line": 130
+            "line": 131
           }
         ],
         "valueDiscovery": {
@@ -700,7 +924,7 @@
             "path": "luaui/widgets/gui_ground_ao_plates_gl4.lua",
             "layer": "interface",
             "confidence": "high",
-            "line": 121,
+            "line": 122,
             "access": "UD.customParams"
           }
         ],
@@ -743,7 +967,7 @@
             "path": "luarules/gadgets/unit_areaattack.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 34,
+            "line": 40,
             "access": "unitDef.customParams"
           }
         ],
@@ -828,8 +1052,53 @@
             "path": "luarules/gadgets/game_territorial_domination.lua",
             "layer": "runtime-gadget",
             "confidence": "medium",
-            "line": 130,
+            "line": 159,
             "access": "def.customParams"
+          }
+        ],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "boolean",
+          "typeConfidence": "strong",
+          "enumCandidates": [
+            "true"
+          ],
+          "enumConfidence": "partial",
+          "comparisonValues": [],
+          "defaultCandidates": [],
+          "numericRange": null
+        }
+      },
+      {
+        "key": "canwearcosmetics",
+        "occurrences": 6,
+        "valueTypes": [
+          "boolean"
+        ],
+        "sampleValues": [
+          "true"
+        ],
+        "sampleUnitIds": [
+          "armcom",
+          "armdecom",
+          "corcom"
+        ],
+        "sampleWeaponDefs": [],
+        "sourcePaths": [
+          "units/ArmBots/T2/armdecom.lua"
+        ],
+        "consumerCount": 1,
+        "writerCount": 0,
+        "consumerLayers": [
+          "runtime-gadget"
+        ],
+        "consumerEvidence": [
+          {
+            "path": "luarules/gadgets/unit_hats.lua",
+            "layer": "runtime-gadget",
+            "confidence": "high",
+            "line": 434,
+            "access": "ud.customParams"
           }
         ],
         "consumerValueEvidence": [],
@@ -971,7 +1240,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "medium",
-            "line": 436,
+            "line": 485,
             "access": "customParams"
           }
         ],
@@ -983,7 +1252,7 @@
             "value": "1000",
             "occurrences": 1,
             "sourcePath": "gamedata/alldefs_post.lua",
-            "line": 436
+            "line": 485
           }
         ],
         "valueDiscovery": {
@@ -1151,7 +1420,7 @@
         "sourcePaths": [
           "units/other/chip.lua"
         ],
-        "consumerCount": 10,
+        "consumerCount": 11,
         "writerCount": 0,
         "consumerLayers": [
           "interface",
@@ -1202,7 +1471,7 @@
         "sourcePaths": [
           "units/ArmBots/T2/armdecom.lua"
         ],
-        "consumerCount": 13,
+        "consumerCount": 11,
         "writerCount": 0,
         "consumerLayers": [
           "interface",
@@ -1213,7 +1482,7 @@
             "path": "luarules/gadgets/cmd_dev_helpers.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 2737,
+            "line": 2735,
             "access": "cp"
           }
         ],
@@ -1225,7 +1494,7 @@
             "value": "armfus",
             "occurrences": 1,
             "sourcePath": "luarules/gadgets/raptor_spawner_defense.lua",
-            "line": 1748
+            "line": 1742
           }
         ],
         "valueDiscovery": {
@@ -1519,7 +1788,7 @@
         "sourcePaths": [
           "units/ArmBuildings/LandEconomy/armmakr.lua"
         ],
-        "consumerCount": 21,
+        "consumerCount": 25,
         "writerCount": 1,
         "consumerLayers": [
           "definition-transform",
@@ -1531,7 +1800,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "medium",
-            "line": 336,
+            "line": 385,
             "access": "customParams"
           }
         ],
@@ -1572,7 +1841,7 @@
         "sourcePaths": [
           "units/ArmBuildings/LandEconomy/armmakr.lua"
         ],
-        "consumerCount": 11,
+        "consumerCount": 12,
         "writerCount": 1,
         "consumerLayers": [
           "definition-transform",
@@ -1584,7 +1853,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "medium",
-            "line": 336,
+            "line": 385,
             "access": "customParams"
           }
         ],
@@ -1622,7 +1891,7 @@
         "sourcePaths": [
           "units/Scavengers/Buildings/Economy/armwint2.lua"
         ],
-        "consumerCount": 6,
+        "consumerCount": 5,
         "writerCount": 4,
         "consumerLayers": [
           "definition-transform",
@@ -1633,7 +1902,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "medium",
-            "line": 702,
+            "line": 741,
             "access": "customParams"
           }
         ],
@@ -1683,7 +1952,7 @@
             "path": "luaui/widgets/gui_info.lua",
             "layer": "interface",
             "confidence": "high",
-            "line": 459,
+            "line": 444,
             "access": "unitDef.customParams"
           }
         ],
@@ -1732,7 +2001,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "medium",
-            "line": 438,
+            "line": 487,
             "access": "customParams"
           }
         ],
@@ -1789,7 +2058,7 @@
             "value": "timer",
             "occurrences": 1,
             "sourcePath": "gamedata/alldefs_post.lua",
-            "line": 438
+            "line": 487
           }
         ],
         "valueDiscovery": {
@@ -1845,7 +2114,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "medium",
-            "line": 440,
+            "line": 489,
             "access": "customParams"
           }
         ],
@@ -1875,7 +2144,7 @@
             "value": "flat",
             "occurrences": 1,
             "sourcePath": "gamedata/alldefs_post.lua",
-            "line": 440
+            "line": 489
           }
         ],
         "valueDiscovery": {
@@ -1926,7 +2195,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "medium",
-            "line": 442,
+            "line": 491,
             "access": "customParams"
           }
         ],
@@ -1977,7 +2246,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "medium",
-            "line": 443,
+            "line": 492,
             "access": "customParams"
           }
         ],
@@ -2028,7 +2297,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "medium",
-            "line": 435,
+            "line": 484,
             "access": "customParams"
           }
         ],
@@ -2097,7 +2366,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "medium",
-            "line": 444,
+            "line": 493,
             "access": "customParams"
           }
         ],
@@ -2458,7 +2727,7 @@
             "path": "luarules/gadgets/cmd_dev_helpers.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 2587,
+            "line": 2585,
             "access": "cp"
           }
         ],
@@ -2493,7 +2762,7 @@
         "sourcePaths": [
           "units/ArmBuildings/LandEconomy/armageo.lua"
         ],
-        "consumerCount": 3,
+        "consumerCount": 7,
         "writerCount": 0,
         "consumerLayers": [
           "interface",
@@ -2501,11 +2770,11 @@
         ],
         "consumerEvidence": [
           {
-            "path": "luarules/gadgets/gfx_energy_explosion_particles_gl4.lua",
+            "path": "luarules/gadgets/api_teamstats.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 1359,
-            "access": "ud.customParams"
+            "line": 155,
+            "access": "cp"
           }
         ],
         "consumerValueEvidence": [],
@@ -2522,6 +2791,94 @@
             "lowerBound": null,
             "upperBound": null
           }
+        }
+      },
+      {
+        "key": "guards_own_builder",
+        "occurrences": 1,
+        "valueTypes": [
+          "boolean"
+        ],
+        "sampleValues": [
+          "true"
+        ],
+        "sampleUnitIds": [
+          "leginfestor"
+        ],
+        "sampleWeaponDefs": [],
+        "sourcePaths": [
+          "units/Legion/Bots/T2 Bots/leginfestor.lua"
+        ],
+        "consumerCount": 1,
+        "writerCount": 0,
+        "consumerLayers": [
+          "runtime-gadget"
+        ],
+        "consumerEvidence": [
+          {
+            "path": "luarules/gadgets/unit_infestor_spawn.lua",
+            "layer": "runtime-gadget",
+            "confidence": "high",
+            "line": 27,
+            "access": "unitDef.customParams"
+          }
+        ],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "boolean",
+          "typeConfidence": "partial",
+          "enumCandidates": [
+            "true"
+          ],
+          "enumConfidence": "weak",
+          "comparisonValues": [],
+          "defaultCandidates": [],
+          "numericRange": null
+        }
+      },
+      {
+        "key": "hasdeathanimation",
+        "occurrences": 15,
+        "valueTypes": [
+          "boolean"
+        ],
+        "sampleValues": [
+          "true"
+        ],
+        "sampleUnitIds": [
+          "armck",
+          "armfast",
+          "armfido"
+        ],
+        "sampleWeaponDefs": [],
+        "sourcePaths": [
+          "units/ArmBots/armck.lua"
+        ],
+        "consumerCount": 1,
+        "writerCount": 0,
+        "consumerLayers": [
+          "runtime-gadget"
+        ],
+        "consumerEvidence": [
+          {
+            "path": "luarules/gadgets/unit_death_animations.lua",
+            "layer": "runtime-gadget",
+            "confidence": "high",
+            "line": 28,
+            "access": "ud.customParams"
+          }
+        ],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "boolean",
+          "typeConfidence": "strong",
+          "enumCandidates": [
+            "true"
+          ],
+          "enumConfidence": "partial",
+          "comparisonValues": [],
+          "defaultCandidates": [],
+          "numericRange": null
         }
       },
       {
@@ -2819,7 +3176,7 @@
         "sourcePaths": [
           "units/armcom.lua"
         ],
-        "consumerCount": 46,
+        "consumerCount": 51,
         "writerCount": 1,
         "consumerLayers": [
           "definition-transform",
@@ -2831,7 +3188,53 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "high",
-            "line": 504,
+            "line": 553,
+            "access": "customParams"
+          }
+        ],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "boolean",
+          "typeConfidence": "strong",
+          "enumCandidates": [
+            "true"
+          ],
+          "enumConfidence": "partial",
+          "comparisonValues": [],
+          "defaultCandidates": [],
+          "numericRange": null
+        }
+      },
+      {
+        "key": "iscritter",
+        "occurrences": 8,
+        "valueTypes": [
+          "boolean"
+        ],
+        "sampleValues": [
+          "true"
+        ],
+        "sampleUnitIds": [
+          "critter_ant",
+          "critter_crab",
+          "critter_duck"
+        ],
+        "sampleWeaponDefs": [],
+        "sourcePaths": [
+          "units/other/critters/critter_ant.lua"
+        ],
+        "consumerCount": 5,
+        "writerCount": 0,
+        "consumerLayers": [
+          "definition-transform",
+          "runtime-gadget"
+        ],
+        "consumerEvidence": [
+          {
+            "path": "gamedata/alldefs_post.lua",
+            "layer": "definition-transform",
+            "confidence": "medium",
+            "line": 294,
             "access": "customParams"
           }
         ],
@@ -2866,7 +3269,7 @@
         "sourcePaths": [
           "units/ArmBots/T2/armdecom.lua"
         ],
-        "consumerCount": 5,
+        "consumerCount": 4,
         "writerCount": 1,
         "consumerLayers": [
           "definition-transform",
@@ -2920,7 +3323,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "medium",
-            "line": 504,
+            "line": 553,
             "access": "customParams"
           }
         ],
@@ -2932,6 +3335,97 @@
             "true"
           ],
           "enumConfidence": "weak",
+          "comparisonValues": [],
+          "defaultCandidates": [],
+          "numericRange": null
+        }
+      },
+      {
+        "key": "islrpc",
+        "occurrences": 8,
+        "valueTypes": [
+          "boolean"
+        ],
+        "sampleValues": [
+          "true"
+        ],
+        "sampleUnitIds": [
+          "armbotrail",
+          "armbrtha",
+          "armvulc"
+        ],
+        "sampleWeaponDefs": [],
+        "sourcePaths": [
+          "units/ArmBuildings/LandDefenceOffence/armbrtha.lua"
+        ],
+        "consumerCount": 4,
+        "writerCount": 0,
+        "consumerLayers": [
+          "runtime-gadget"
+        ],
+        "consumerEvidence": [
+          {
+            "path": "luarules/gadgets/api_teamstats.lua",
+            "layer": "runtime-gadget",
+            "confidence": "high",
+            "line": 196,
+            "access": "cp"
+          }
+        ],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "boolean",
+          "typeConfidence": "strong",
+          "enumCandidates": [
+            "true"
+          ],
+          "enumConfidence": "partial",
+          "comparisonValues": [],
+          "defaultCandidates": [],
+          "numericRange": null
+        }
+      },
+      {
+        "key": "isnanoturret",
+        "occurrences": 13,
+        "valueTypes": [
+          "boolean"
+        ],
+        "sampleValues": [
+          "true"
+        ],
+        "sampleUnitIds": [
+          "armnanotc",
+          "armnanotc2plat",
+          "armnanotcplat"
+        ],
+        "sampleWeaponDefs": [],
+        "sourcePaths": [
+          "units/ArmBuildings/LandUtil/armnanotc.lua"
+        ],
+        "consumerCount": 6,
+        "writerCount": 0,
+        "consumerLayers": [
+          "interface",
+          "runtime-gadget"
+        ],
+        "consumerEvidence": [
+          {
+            "path": "luarules/gadgets/unit_nanoradarpos.lua",
+            "layer": "runtime-gadget",
+            "confidence": "medium",
+            "line": 18,
+            "access": "defs.customParams"
+          }
+        ],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "boolean",
+          "typeConfidence": "strong",
+          "enumCandidates": [
+            "true"
+          ],
+          "enumConfidence": "partial",
           "comparisonValues": [],
           "defaultCandidates": [],
           "numericRange": null
@@ -2959,6 +3453,142 @@
         "writerCount": 0,
         "consumerLayers": [],
         "consumerEvidence": [],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "boolean",
+          "typeConfidence": "strong",
+          "enumCandidates": [
+            "true"
+          ],
+          "enumConfidence": "partial",
+          "comparisonValues": [],
+          "defaultCandidates": [],
+          "numericRange": null
+        }
+      },
+      {
+        "key": "israptor",
+        "occurrences": 127,
+        "valueTypes": [
+          "boolean"
+        ],
+        "sampleValues": [
+          "true"
+        ],
+        "sampleUnitIds": [
+          "raptor_6legged_l",
+          "raptor_air_bomber_acid_t2_v1",
+          "raptor_air_bomber_basic_t1_v1"
+        ],
+        "sampleWeaponDefs": [],
+        "sourcePaths": [
+          "units/other/raptors/Acid/raptor_air_bomber_acid_t2_v1.lua"
+        ],
+        "consumerCount": 7,
+        "writerCount": 0,
+        "consumerLayers": [
+          "definition-transform",
+          "runtime-gadget"
+        ],
+        "consumerEvidence": [
+          {
+            "path": "gamedata/alldefs_post.lua",
+            "layer": "definition-transform",
+            "confidence": "medium",
+            "line": 291,
+            "access": "customParams"
+          }
+        ],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "boolean",
+          "typeConfidence": "strong",
+          "enumCandidates": [
+            "true"
+          ],
+          "enumConfidence": "partial",
+          "comparisonValues": [],
+          "defaultCandidates": [],
+          "numericRange": null
+        }
+      },
+      {
+        "key": "juno_deny",
+        "occurrences": 10,
+        "valueTypes": [
+          "boolean"
+        ],
+        "sampleValues": [
+          "true"
+        ],
+        "sampleUnitIds": [
+          "armfav",
+          "armflea",
+          "corfav"
+        ],
+        "sampleWeaponDefs": [],
+        "sourcePaths": [
+          "units/ArmBots/armflea.lua"
+        ],
+        "consumerCount": 3,
+        "writerCount": 0,
+        "consumerLayers": [
+          "runtime-gadget"
+        ],
+        "consumerEvidence": [
+          {
+            "path": "luarules/gadgets/unit_juno_damage_mini.lua",
+            "layer": "runtime-gadget",
+            "confidence": "high",
+            "line": 36,
+            "access": "cp"
+          }
+        ],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "boolean",
+          "typeConfidence": "strong",
+          "enumCandidates": [
+            "true"
+          ],
+          "enumConfidence": "partial",
+          "comparisonValues": [],
+          "defaultCandidates": [],
+          "numericRange": null
+        }
+      },
+      {
+        "key": "juno_kill",
+        "occurrences": 45,
+        "valueTypes": [
+          "boolean"
+        ],
+        "sampleValues": [
+          "true"
+        ],
+        "sampleUnitIds": [
+          "armarad",
+          "armaser",
+          "armason"
+        ],
+        "sampleWeaponDefs": [],
+        "sourcePaths": [
+          "units/ArmBots/armflea.lua"
+        ],
+        "consumerCount": 3,
+        "writerCount": 0,
+        "consumerLayers": [
+          "runtime-gadget"
+        ],
+        "consumerEvidence": [
+          {
+            "path": "luarules/gadgets/unit_juno_damage_mini.lua",
+            "layer": "runtime-gadget",
+            "confidence": "high",
+            "line": 33,
+            "access": "cp"
+          }
+        ],
         "consumerValueEvidence": [],
         "valueDiscovery": {
           "inferredType": "boolean",
@@ -3173,7 +3803,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "medium",
-            "line": 320,
+            "line": 369,
             "access": "customParams"
           }
         ],
@@ -3221,7 +3851,7 @@
         "sourcePaths": [
           "units/ArmBuildings/LandUtil/armmine1.lua"
         ],
-        "consumerCount": 3,
+        "consumerCount": 7,
         "writerCount": 0,
         "consumerLayers": [
           "interface",
@@ -3244,6 +3874,50 @@
             "true"
           ],
           "enumConfidence": "partial",
+          "comparisonValues": [],
+          "defaultCandidates": [],
+          "numericRange": null
+        }
+      },
+      {
+        "key": "mine_resistant",
+        "occurrences": 2,
+        "valueTypes": [
+          "boolean"
+        ],
+        "sampleValues": [
+          "true"
+        ],
+        "sampleUnitIds": [
+          "cormando",
+          "cormandot4"
+        ],
+        "sampleWeaponDefs": [],
+        "sourcePaths": [
+          "units/CorBots/T2/cormando.lua"
+        ],
+        "consumerCount": 1,
+        "writerCount": 0,
+        "consumerLayers": [
+          "runtime-gadget"
+        ],
+        "consumerEvidence": [
+          {
+            "path": "luarules/gadgets/unit_commando_watch.lua",
+            "layer": "runtime-gadget",
+            "confidence": "high",
+            "line": 42,
+            "access": "cp"
+          }
+        ],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "boolean",
+          "typeConfidence": "strong",
+          "enumCandidates": [
+            "true"
+          ],
+          "enumConfidence": "weak",
           "comparisonValues": [],
           "defaultCandidates": [],
           "numericRange": null
@@ -3338,7 +4012,7 @@
       },
       {
         "key": "model_author",
-        "occurrences": 913,
+        "occurrences": 914,
         "valueTypes": [
           "string"
         ],
@@ -3418,7 +4092,7 @@
       },
       {
         "key": "nohealthbars",
-        "occurrences": 29,
+        "occurrences": 30,
         "valueTypes": [
           "boolean",
           "number"
@@ -3436,17 +4110,17 @@
         "sourcePaths": [
           "units/ArmAircraft/armdrone.lua"
         ],
-        "consumerCount": 3,
+        "consumerCount": 2,
         "writerCount": 0,
         "consumerLayers": [
           "interface"
         ],
         "consumerEvidence": [
           {
-            "path": "luaui/widgets/api_unit_tracker_gl4.lua",
+            "path": "luaui/widgets/gui_healthbars_gl4.lua",
             "layer": "interface",
             "confidence": "high",
-            "line": 78,
+            "line": 506,
             "access": "unitDef.customParams"
           }
         ],
@@ -3541,7 +4215,7 @@
       },
       {
         "key": "normaltex",
-        "occurrences": 930,
+        "occurrences": 931,
         "valueTypes": [
           "string"
         ],
@@ -3569,7 +4243,7 @@
             "path": "luarules/gadgets/cus_gl4.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 1043,
+            "line": 1072,
             "access": "featureDef.customParams"
           }
         ],
@@ -3777,7 +4451,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "high",
-            "line": 203,
+            "line": 200,
             "access": "uDef.customParams"
           }
         ],
@@ -3789,7 +4463,7 @@
             "value": "0",
             "occurrences": 1,
             "sourcePath": "gamedata/alldefs_post.lua",
-            "line": 203
+            "line": 200
           },
           {
             "kind": "comparison",
@@ -3830,6 +4504,51 @@
         }
       },
       {
+        "key": "paralyzetime_uncapped",
+        "occurrences": 6,
+        "valueTypes": [
+          "boolean"
+        ],
+        "sampleValues": [
+          "true"
+        ],
+        "sampleUnitIds": [
+          "armantiship",
+          "armcarry",
+          "armscab"
+        ],
+        "sampleWeaponDefs": [],
+        "sourcePaths": [
+          "units/ArmBots/T2/armscab.lua"
+        ],
+        "consumerCount": 1,
+        "writerCount": 0,
+        "consumerLayers": [
+          "runtime-gadget"
+        ],
+        "consumerEvidence": [
+          {
+            "path": "luarules/gadgets/unit_paralyze_damage_limit.lua",
+            "layer": "runtime-gadget",
+            "confidence": "high",
+            "line": 101,
+            "access": "ud.customParams"
+          }
+        ],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "boolean",
+          "typeConfidence": "strong",
+          "enumCandidates": [
+            "true"
+          ],
+          "enumConfidence": "partial",
+          "comparisonValues": [],
+          "defaultCandidates": [],
+          "numericRange": null
+        }
+      },
+      {
         "key": "paratrooper",
         "occurrences": 11,
         "valueTypes": [
@@ -3847,18 +4566,18 @@
         "sourcePaths": [
           "units/CorBots/T2/cormando.lua"
         ],
-        "consumerCount": 1,
+        "consumerCount": 4,
         "writerCount": 0,
         "consumerLayers": [
           "runtime-gadget"
         ],
         "consumerEvidence": [
           {
-            "path": "luarules/gadgets/unit_transport_dies_load_dies.lua",
+            "path": "luarules/gadgets/game_awards.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 33,
-            "access": "ud.customParams"
+            "line": 36,
+            "access": "cp"
           }
         ],
         "consumerValueEvidence": [],
@@ -3934,6 +4653,51 @@
           "defaultCandidates": [
             " "
           ],
+          "numericRange": null
+        }
+      },
+      {
+        "key": "quickstart_discountable",
+        "occurrences": 18,
+        "valueTypes": [
+          "boolean"
+        ],
+        "sampleValues": [
+          "true"
+        ],
+        "sampleUnitIds": [
+          "armap",
+          "armfhp",
+          "armhp"
+        ],
+        "sampleWeaponDefs": [],
+        "sourcePaths": [
+          "units/ArmBuildings/LandFactories/armap.lua"
+        ],
+        "consumerCount": 1,
+        "writerCount": 0,
+        "consumerLayers": [
+          "runtime-gadget"
+        ],
+        "consumerEvidence": [
+          {
+            "path": "luarules/gadgets/game_quick_start.lua",
+            "layer": "runtime-gadget",
+            "confidence": "high",
+            "line": 98,
+            "access": "unitDef.customParams"
+          }
+        ],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "boolean",
+          "typeConfidence": "strong",
+          "enumCandidates": [
+            "true"
+          ],
+          "enumConfidence": "partial",
+          "comparisonValues": [],
+          "defaultCandidates": [],
           "numericRange": null
         }
       },
@@ -4087,6 +4851,101 @@
         }
       },
       {
+        "key": "reaim_spam",
+        "occurrences": 5,
+        "valueTypes": [
+          "boolean"
+        ],
+        "sampleValues": [
+          "true"
+        ],
+        "sampleUnitIds": [
+          "armfav",
+          "armflea",
+          "armpw"
+        ],
+        "sampleWeaponDefs": [],
+        "sourcePaths": [
+          "units/ArmBots/armflea.lua"
+        ],
+        "consumerCount": 1,
+        "writerCount": 0,
+        "consumerLayers": [
+          "runtime-gadget"
+        ],
+        "consumerEvidence": [
+          {
+            "path": "luarules/gadgets/unit_continuous_aim.lua",
+            "layer": "runtime-gadget",
+            "confidence": "high",
+            "line": 36,
+            "access": "unitDef.customParams"
+          }
+        ],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "boolean",
+          "typeConfidence": "strong",
+          "enumCandidates": [
+            "true"
+          ],
+          "enumConfidence": "partial",
+          "comparisonValues": [],
+          "defaultCandidates": [],
+          "numericRange": null
+        }
+      },
+      {
+        "key": "reaimtime",
+        "occurrences": 124,
+        "valueTypes": [
+          "number"
+        ],
+        "sampleValues": [
+          "1",
+          "2",
+          "3"
+        ],
+        "sampleUnitIds": [
+          "armamb",
+          "armamph",
+          "armanavaldefturret"
+        ],
+        "sampleWeaponDefs": [],
+        "sourcePaths": [
+          "units/ArmBots/armflea.lua"
+        ],
+        "consumerCount": 1,
+        "writerCount": 0,
+        "consumerLayers": [
+          "runtime-gadget"
+        ],
+        "consumerEvidence": [
+          {
+            "path": "luarules/gadgets/unit_continuous_aim.lua",
+            "layer": "runtime-gadget",
+            "confidence": "high",
+            "line": 29,
+            "access": "unitDef.customParams"
+          }
+        ],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "number",
+          "typeConfidence": "strong",
+          "enumCandidates": [],
+          "enumConfidence": "none",
+          "comparisonValues": [],
+          "defaultCandidates": [],
+          "numericRange": {
+            "observedMin": 1,
+            "observedMax": 9,
+            "lowerBound": null,
+            "upperBound": null
+          }
+        }
+      },
+      {
         "key": "removestop",
         "occurrences": 162,
         "valueTypes": [
@@ -4133,7 +4992,7 @@
       },
       {
         "key": "removewait",
-        "occurrences": 264,
+        "occurrences": 265,
         "valueTypes": [
           "boolean"
         ],
@@ -4294,7 +5153,7 @@
       },
       {
         "key": "restrictions_inclusion",
-        "occurrences": 43,
+        "occurrences": 42,
         "valueTypes": [
           "string"
         ],
@@ -4322,7 +5181,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "medium",
-            "line": 299,
+            "line": 326,
             "access": "customParams"
           }
         ],
@@ -4465,18 +5324,18 @@
         "sourcePaths": [
           "units/Legion/Economy/legmohocon.lua"
         ],
-        "consumerCount": 5,
+        "consumerCount": 6,
         "writerCount": 0,
         "consumerLayers": [
           "runtime-gadget"
         ],
         "consumerEvidence": [
           {
-            "path": "luarules/gadgets/scav_spawner_defense.lua",
+            "path": "luarules/gadgets/game_zombies.lua",
             "layer": "runtime-gadget",
-            "confidence": "medium",
-            "line": 3078,
-            "access": "customParams"
+            "confidence": "high",
+            "line": 166,
+            "access": "unitDef.customParams"
           }
         ],
         "consumerValueEvidence": [
@@ -4485,9 +5344,9 @@
             "operator": "==",
             "type": "string",
             "value": "delete",
-            "occurrences": 1,
-            "sourcePath": "luarules/gadgets/scav_spawner_defense.lua",
-            "line": 3094
+            "occurrences": 2,
+            "sourcePath": "luarules/gadgets/game_zombies.lua",
+            "line": 167
           },
           {
             "kind": "comparison",
@@ -4496,7 +5355,7 @@
             "value": "null",
             "occurrences": 1,
             "sourcePath": "luarules/gadgets/scav_spawner_defense.lua",
-            "line": 3096
+            "line": 3104
           }
         ],
         "valueDiscovery": {
@@ -4545,7 +5404,7 @@
             "path": "luarules/gadgets/scav_spawner_defense.lua",
             "layer": "runtime-gadget",
             "confidence": "medium",
-            "line": 2131,
+            "line": 2128,
             "access": "customParams"
           }
         ],
@@ -4557,7 +5416,7 @@
             "value": "delete",
             "occurrences": 1,
             "sourcePath": "luarules/gadgets/scav_spawner_defense.lua",
-            "line": 2147
+            "line": 2144
           },
           {
             "kind": "comparison",
@@ -4566,7 +5425,7 @@
             "value": "null",
             "occurrences": 1,
             "sourcePath": "luarules/gadgets/scav_spawner_defense.lua",
-            "line": 2149
+            "line": 2146
           }
         ],
         "valueDiscovery": {
@@ -4707,7 +5566,7 @@
             "path": "luarules/gadgets/gfx_unit_shield_effects.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 690,
+            "line": 770,
             "access": "ud.customParams"
           }
         ],
@@ -4758,7 +5617,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "medium",
-            "line": 772,
+            "line": 811,
             "access": "customParams"
           }
         ],
@@ -4808,7 +5667,7 @@
             "path": "luarules/gadgets/gfx_unit_shield_effects.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 661,
+            "line": 741,
             "access": "ud.customParams"
           }
         ],
@@ -4882,7 +5741,7 @@
         "sourcePaths": [
           "units/ArmBuildings/LandEconomy/armadvsol.lua"
         ],
-        "consumerCount": 4,
+        "consumerCount": 5,
         "writerCount": 0,
         "consumerLayers": [
           "runtime-gadget"
@@ -4902,6 +5761,55 @@
           "typeConfidence": "strong",
           "enumCandidates": [
             "true"
+          ],
+          "enumConfidence": "partial",
+          "comparisonValues": [],
+          "defaultCandidates": [],
+          "numericRange": null
+        }
+      },
+      {
+        "key": "spawnpad_unit",
+        "occurrences": 3,
+        "valueTypes": [
+          "string"
+        ],
+        "sampleValues": [
+          "armrespawn",
+          "correspawn",
+          "legnanotcbase"
+        ],
+        "sampleUnitIds": [
+          "armcom",
+          "corcom",
+          "legcom"
+        ],
+        "sampleWeaponDefs": [],
+        "sourcePaths": [
+          "units/armcom.lua"
+        ],
+        "consumerCount": 1,
+        "writerCount": 0,
+        "consumerLayers": [
+          "runtime-gadget"
+        ],
+        "consumerEvidence": [
+          {
+            "path": "luarules/gadgets/game_commander_builder.lua",
+            "layer": "runtime-gadget",
+            "confidence": "high",
+            "line": 14,
+            "access": "unitDef.customParams"
+          }
+        ],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "string",
+          "typeConfidence": "strong",
+          "enumCandidates": [
+            "armrespawn",
+            "correspawn",
+            "legnanotcbase"
           ],
           "enumConfidence": "partial",
           "comparisonValues": [],
@@ -5047,7 +5955,7 @@
             "path": "luaui/widgets/api_resource_spot_builder.lua",
             "layer": "interface",
             "confidence": "medium",
-            "line": 70,
+            "line": 89,
             "access": "customParams"
           }
         ],
@@ -5065,8 +5973,140 @@
         }
       },
       {
+        "key": "stealths_passengers",
+        "occurrences": 1,
+        "valueTypes": [
+          "boolean"
+        ],
+        "sampleValues": [
+          "true"
+        ],
+        "sampleUnitIds": [
+          "armdfly"
+        ],
+        "sampleWeaponDefs": [],
+        "sourcePaths": [
+          "units/ArmAircraft/T2/armdfly.lua"
+        ],
+        "consumerCount": 1,
+        "writerCount": 0,
+        "consumerLayers": [
+          "runtime-gadget"
+        ],
+        "consumerEvidence": [
+          {
+            "path": "luarules/gadgets/unit_stealthy_passengers.lua",
+            "layer": "runtime-gadget",
+            "confidence": "high",
+            "line": 25,
+            "access": "ud.customParams"
+          }
+        ],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "boolean",
+          "typeConfidence": "partial",
+          "enumCandidates": [
+            "true"
+          ],
+          "enumConfidence": "weak",
+          "comparisonValues": [],
+          "defaultCandidates": [],
+          "numericRange": null
+        }
+      },
+      {
+        "key": "stealths_transport",
+        "occurrences": 2,
+        "valueTypes": [
+          "boolean"
+        ],
+        "sampleValues": [
+          "true"
+        ],
+        "sampleUnitIds": [
+          "cormando",
+          "cormandot4"
+        ],
+        "sampleWeaponDefs": [],
+        "sourcePaths": [
+          "units/CorBots/T2/cormando.lua"
+        ],
+        "consumerCount": 1,
+        "writerCount": 0,
+        "consumerLayers": [
+          "runtime-gadget"
+        ],
+        "consumerEvidence": [
+          {
+            "path": "luarules/gadgets/unit_commando_watch.lua",
+            "layer": "runtime-gadget",
+            "confidence": "high",
+            "line": 45,
+            "access": "cp"
+          }
+        ],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "boolean",
+          "typeConfidence": "strong",
+          "enumCandidates": [
+            "true"
+          ],
+          "enumConfidence": "weak",
+          "comparisonValues": [],
+          "defaultCandidates": [],
+          "numericRange": null
+        }
+      },
+      {
+        "key": "stompable",
+        "occurrences": 6,
+        "valueTypes": [
+          "boolean"
+        ],
+        "sampleValues": [
+          "true"
+        ],
+        "sampleUnitIds": [
+          "armfav",
+          "armflea",
+          "armpw"
+        ],
+        "sampleWeaponDefs": [],
+        "sourcePaths": [
+          "units/ArmBots/armflea.lua"
+        ],
+        "consumerCount": 1,
+        "writerCount": 0,
+        "consumerLayers": [
+          "runtime-gadget"
+        ],
+        "consumerEvidence": [
+          {
+            "path": "luarules/gadgets/unit_stomp.lua",
+            "layer": "runtime-gadget",
+            "confidence": "high",
+            "line": 21,
+            "access": "ud.customParams"
+          }
+        ],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "boolean",
+          "typeConfidence": "strong",
+          "enumCandidates": [
+            "true"
+          ],
+          "enumConfidence": "partial",
+          "comparisonValues": [],
+          "defaultCandidates": [],
+          "numericRange": null
+        }
+      },
+      {
         "key": "subfolder",
-        "occurrences": 947,
+        "occurrences": 953,
         "valueTypes": [
           "string"
         ],
@@ -5084,7 +6124,7 @@
         "sourcePaths": [
           "units/ArmAircraft/armatlas.lua"
         ],
-        "consumerCount": 20,
+        "consumerCount": 18,
         "writerCount": 2,
         "consumerLayers": [
           "definition-transform",
@@ -5096,7 +6136,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "medium",
-            "line": 267,
+            "line": 284,
             "access": "customParams"
           }
         ],
@@ -5124,9 +6164,9 @@
             "operator": "==",
             "type": "string",
             "value": "other/raptors",
-            "occurrences": 2,
+            "occurrences": 1,
             "sourcePath": "luarules/gadgets/gfx_energy_explosion_particles_gl4.lua",
-            "line": 57
+            "line": 940
           }
         ],
         "valueDiscovery": {
@@ -5162,7 +6202,7 @@
         "sourcePaths": [
           "units/ArmAircraft/T2/armaca.lua"
         ],
-        "consumerCount": 21,
+        "consumerCount": 25,
         "writerCount": 1,
         "consumerLayers": [
           "definition-transform",
@@ -5174,7 +6214,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "medium",
-            "line": 264,
+            "line": 281,
             "access": "customParams"
           }
         ],
@@ -5186,7 +6226,7 @@
             "value": "2",
             "occurrences": 2,
             "sourcePath": "luaui/widgets/snd_notifications.lua",
-            "line": 360
+            "line": 359
           },
           {
             "kind": "comparison",
@@ -5195,7 +6235,7 @@
             "value": "3",
             "occurrences": 1,
             "sourcePath": "luaui/widgets/snd_notifications.lua",
-            "line": 371
+            "line": 370
           },
           {
             "kind": "comparison",
@@ -5204,7 +6244,7 @@
             "value": "4",
             "occurrences": 1,
             "sourcePath": "luaui/widgets/snd_notifications.lua",
-            "line": 374
+            "line": 373
           }
         ],
         "valueDiscovery": {
@@ -5217,6 +6257,55 @@
             "3",
             "4"
           ],
+          "defaultCandidates": [],
+          "numericRange": null
+        }
+      },
+      {
+        "key": "tombstone",
+        "occurrences": 38,
+        "valueTypes": [
+          "string"
+        ],
+        "sampleValues": [
+          "armstone",
+          "corstone",
+          "legstone"
+        ],
+        "sampleUnitIds": [
+          "armcom",
+          "armcomcon",
+          "armcomlvl10"
+        ],
+        "sampleWeaponDefs": [],
+        "sourcePaths": [
+          "units/armcom.lua"
+        ],
+        "consumerCount": 1,
+        "writerCount": 0,
+        "consumerLayers": [
+          "runtime-gadget"
+        ],
+        "consumerEvidence": [
+          {
+            "path": "luarules/gadgets/unit_tombstones.lua",
+            "layer": "runtime-gadget",
+            "confidence": "medium",
+            "line": 23,
+            "access": "def.customParams"
+          }
+        ],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "string",
+          "typeConfidence": "strong",
+          "enumCandidates": [
+            "armstone",
+            "corstone",
+            "legstone"
+          ],
+          "enumConfidence": "partial",
+          "comparisonValues": [],
           "defaultCandidates": [],
           "numericRange": null
         }
@@ -5285,7 +6374,7 @@
             "path": "luarules/gadgets/cus_gl4.lua",
             "layer": "runtime-gadget",
             "confidence": "medium",
-            "line": 1134,
+            "line": 1163,
             "access": "featureDef.customParams"
           }
         ],
@@ -5297,7 +6386,7 @@
             "value": "yes",
             "occurrences": 1,
             "sourcePath": "luarules/gadgets/cus_gl4.lua",
-            "line": 1134
+            "line": 1163
           }
         ],
         "valueDiscovery": {
@@ -5352,7 +6441,7 @@
       },
       {
         "key": "unitgroup",
-        "occurrences": 767,
+        "occurrences": 773,
         "valueTypes": [
           "string"
         ],
@@ -5370,7 +6459,7 @@
         "sourcePaths": [
           "units/ArmAircraft/armca.lua"
         ],
-        "consumerCount": 21,
+        "consumerCount": 26,
         "writerCount": 0,
         "consumerLayers": [
           "definition-transform",
@@ -5382,7 +6471,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "medium",
-            "line": 295,
+            "line": 322,
             "access": "customParams"
           }
         ],
@@ -5394,15 +6483,15 @@
             "value": "aa",
             "occurrences": 3,
             "sourcePath": "gamedata/alldefs_post.lua",
-            "line": 295
+            "line": 322
           },
           {
             "kind": "comparison",
             "operator": "==",
             "type": "string",
             "value": "antinuke",
-            "occurrences": 2,
-            "sourcePath": "luarules/gadgets/raptor_spawner_defense.lua",
+            "occurrences": 4,
+            "sourcePath": "luarules/gadgets/api_teamstats.lua",
             "line": 104
           },
           {
@@ -5437,8 +6526,8 @@
             "operator": "==",
             "type": "string",
             "value": "energy",
-            "occurrences": 4,
-            "sourcePath": "luarules/gadgets/cmd_dev_helpers.lua",
+            "occurrences": 5,
+            "sourcePath": "luarules/gadgets/api_teamstats.lua",
             "line": 40
           },
           {
@@ -5448,15 +6537,15 @@
             "value": "explo",
             "occurrences": 2,
             "sourcePath": "luaui/widgets/dbg_unit_csv_export.lua",
-            "line": 314
+            "line": 298
           },
           {
             "kind": "comparison",
             "operator": "==",
             "type": "string",
             "value": "metal",
-            "occurrences": 4,
-            "sourcePath": "luarules/gadgets/cmd_dev_helpers.lua",
+            "occurrences": 5,
+            "sourcePath": "luarules/gadgets/api_teamstats.lua",
             "line": 40
           },
           {
@@ -5464,17 +6553,17 @@
             "operator": "==",
             "type": "string",
             "value": "nuke",
-            "occurrences": 1,
-            "sourcePath": "luarules/gadgets/raptor_spawner_defense.lua",
-            "line": 1764
+            "occurrences": 4,
+            "sourcePath": "luarules/gadgets/api_teamstats.lua",
+            "line": 184
           },
           {
             "kind": "comparison",
             "operator": "==",
             "type": "string",
             "value": "util",
-            "occurrences": 3,
-            "sourcePath": "luarules/gadgets/cmd_dev_helpers.lua",
+            "occurrences": 5,
+            "sourcePath": "luarules/gadgets/api_teamstats.lua",
             "line": 103
           }
         ],
@@ -5545,7 +6634,7 @@
             "path": "luaui/widgets/gui_ground_ao_plates_gl4.lua",
             "layer": "interface",
             "confidence": "high",
-            "line": 121,
+            "line": 122,
             "access": "UD.customParams"
           }
         ],
@@ -5589,7 +6678,7 @@
             "path": "luarules/gadgets/cus_gl4.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 1231,
+            "line": 1260,
             "access": "unitDef.customParams"
           }
         ],
@@ -6031,7 +7120,7 @@
             "path": "luaui/widgets/gfx_decals_gl4.lua",
             "layer": "interface",
             "confidence": "high",
-            "line": 1075,
+            "line": 1093,
             "access": "weaponDef.customParams"
           }
         ],
@@ -6086,7 +7175,7 @@
             "path": "luaui/widgets/gui_info.lua",
             "layer": "interface",
             "confidence": "high",
-            "line": 406,
+            "line": 391,
             "access": "def.customParams"
           }
         ],
@@ -6226,7 +7315,7 @@
             "path": "luaui/widgets/gfx_decals_gl4.lua",
             "layer": "interface",
             "confidence": "high",
-            "line": 1047,
+            "line": 1065,
             "access": "weaponDef.customParams"
           }
         ],
@@ -6238,7 +7327,7 @@
             "value": "_RAPTORACID_",
             "occurrences": 1,
             "sourcePath": "luaui/widgets/gfx_decals_gl4.lua",
-            "line": 1047
+            "line": 1065
           },
           {
             "kind": "comparison",
@@ -6247,7 +7336,7 @@
             "value": "fire",
             "occurrences": 2,
             "sourcePath": "luaui/widgets/gfx_decals_gl4.lua",
-            "line": 1065
+            "line": 1058
           }
         ],
         "valueDiscovery": {
@@ -6300,7 +7389,7 @@
             "path": "luaui/widgets/gui_info.lua",
             "layer": "interface",
             "confidence": "high",
-            "line": 408,
+            "line": 393,
             "access": "def.customParams"
           }
         ],
@@ -6350,7 +7439,7 @@
             "path": "luarules/gadgets/unit_carrier_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 230,
+            "line": 234,
             "access": "wdcp"
           }
         ],
@@ -6401,7 +7490,7 @@
             "path": "luarules/gadgets/unit_carrier_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 229,
+            "line": 233,
             "access": "wdcp"
           }
         ],
@@ -6443,7 +7532,7 @@
         "sourcePaths": [
           "units/ArmBots/armjeth.lua"
         ],
-        "consumerCount": 12,
+        "consumerCount": 13,
         "writerCount": 0,
         "consumerLayers": [
           "definition-transform",
@@ -6455,7 +7544,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "high",
-            "line": 876,
+            "line": 915,
             "access": "weaponDef.customParams"
           }
         ],
@@ -6474,9 +7563,9 @@
             "operator": "==",
             "type": "string",
             "value": "1",
-            "occurrences": 3,
+            "occurrences": 2,
             "sourcePath": "luaui/widgets/gui_attackrange_gl4.lua",
-            "line": 30
+            "line": 219
           }
         ],
         "valueDiscovery": {
@@ -6515,7 +7604,7 @@
         "sourcePaths": [
           "units/ArmShips/T2/armdronecarry.lua"
         ],
-        "consumerCount": 11,
+        "consumerCount": 14,
         "writerCount": 1,
         "consumerLayers": [
           "definition-transform",
@@ -6527,7 +7616,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "high",
-            "line": 881,
+            "line": 331,
             "access": "weaponDef.customParams"
           }
         ],
@@ -6582,7 +7671,7 @@
             "path": "luarules/gadgets/unit_carrier_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 234,
+            "line": 238,
             "access": "wdcp"
           }
         ],
@@ -6673,7 +7762,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "high",
-            "line": 99,
+            "line": 96,
             "access": "weaponDef.customParams"
           }
         ],
@@ -6728,7 +7817,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "high",
-            "line": 101,
+            "line": 98,
             "access": "weaponDef.customParams"
           }
         ],
@@ -6740,7 +7829,7 @@
             "value": "5",
             "occurrences": 1,
             "sourcePath": "gamedata/alldefs_post.lua",
-            "line": 101
+            "line": 98
           }
         ],
         "valueDiscovery": {
@@ -6791,7 +7880,7 @@
             "path": "luarules/gadgets/unit_carrier_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 246,
+            "line": 250,
             "access": "wdcp"
           }
         ],
@@ -6842,7 +7931,7 @@
             "path": "luarules/gadgets/unit_carrier_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 247,
+            "line": 251,
             "access": "wdcp"
           }
         ],
@@ -6934,7 +8023,7 @@
             "path": "luarules/gadgets/unit_carrier_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 221,
+            "line": 225,
             "access": "wdcp"
           }
         ],
@@ -6949,6 +8038,88 @@
           "numericRange": {
             "observedMin": 900,
             "observedMax": 1500,
+            "lowerBound": null,
+            "upperBound": null
+          }
+        }
+      },
+      {
+        "key": "cruise_and_verticalize",
+        "occurrences": 20,
+        "valueTypes": [
+          "boolean"
+        ],
+        "sampleValues": [
+          "true"
+        ],
+        "sampleUnitIds": [
+          "armemp",
+          "armjuno",
+          "armmerl"
+        ],
+        "sampleWeaponDefs": [
+          "armemp_weapon",
+          "armmh_weapon",
+          "armtruck_rocket"
+        ],
+        "sourcePaths": [
+          "units/ArmBuildings/LandDefenceOffence/armemp.lua"
+        ],
+        "consumerCount": 0,
+        "writerCount": 0,
+        "consumerLayers": [],
+        "consumerEvidence": [],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "boolean",
+          "typeConfidence": "strong",
+          "enumCandidates": [
+            "true"
+          ],
+          "enumConfidence": "partial",
+          "comparisonValues": [],
+          "defaultCandidates": [],
+          "numericRange": null
+        }
+      },
+      {
+        "key": "cruise_chase_factor",
+        "occurrences": 15,
+        "valueTypes": [
+          "number"
+        ],
+        "sampleValues": [
+          "0.1",
+          "0.5"
+        ],
+        "sampleUnitIds": [
+          "armmerl",
+          "armmh",
+          "armseadragon"
+        ],
+        "sampleWeaponDefs": [
+          "armmh_weapon",
+          "armtruck_rocket",
+          "corhrk_rocket"
+        ],
+        "sourcePaths": [
+          "units/ArmBuildings/LandDefenceOffence/armsilo.lua"
+        ],
+        "consumerCount": 0,
+        "writerCount": 0,
+        "consumerLayers": [],
+        "consumerEvidence": [],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "number",
+          "typeConfidence": "strong",
+          "enumCandidates": [],
+          "enumConfidence": "none",
+          "comparisonValues": [],
+          "defaultCandidates": [],
+          "numericRange": {
+            "observedMin": 0.1,
+            "observedMax": 0.5,
             "lowerBound": null,
             "upperBound": null
           }
@@ -7060,7 +8231,7 @@
             "path": "luarules/gadgets/unit_carrier_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 232,
+            "line": 236,
             "access": "wdcp"
           }
         ],
@@ -7112,7 +8283,7 @@
             "path": "luarules/gadgets/unit_carrier_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 231,
+            "line": 235,
             "access": "wdcp"
           }
         ],
@@ -7160,7 +8331,7 @@
             "path": "luarules/gadgets/unit_custom_weapons_behaviours.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 102,
+            "line": 101,
             "access": "weaponDef.customParams"
           }
         ],
@@ -7250,7 +8421,7 @@
             "path": "luarules/gadgets/unit_carrier_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 227,
+            "line": 231,
             "access": "wdcp"
           }
         ],
@@ -7304,7 +8475,7 @@
             "path": "luarules/gadgets/unit_carrier_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 228,
+            "line": 232,
             "access": "wdcp"
           }
         ],
@@ -7356,7 +8527,7 @@
             "path": "luarules/gadgets/unit_carrier_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 226,
+            "line": 230,
             "access": "wdcp"
           }
         ],
@@ -7410,7 +8581,7 @@
             "path": "luarules/gadgets/unit_carrier_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 203,
+            "line": 207,
             "access": "wdcp"
           }
         ],
@@ -7422,7 +8593,7 @@
             "value": "1",
             "occurrences": 2,
             "sourcePath": "luarules/gadgets/unit_carrier_spawner.lua",
-            "line": 203
+            "line": 207
           }
         ],
         "valueDiscovery": {
@@ -7483,7 +8654,7 @@
             "path": "luarules/gadgets/unit_carrier_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 225,
+            "line": 229,
             "access": "wdcp"
           }
         ],
@@ -7537,7 +8708,7 @@
             "path": "luarules/gadgets/unit_carrier_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 233,
+            "line": 237,
             "access": "wdcp"
           }
         ],
@@ -7591,7 +8762,7 @@
             "path": "luarules/gadgets/unit_carrier_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 208,
+            "line": 212,
             "access": "wdcp"
           }
         ],
@@ -7645,7 +8816,7 @@
             "path": "luarules/gadgets/unit_carrier_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 210,
+            "line": 214,
             "access": "wdcp"
           }
         ],
@@ -7657,7 +8828,7 @@
             "value": "0",
             "occurrences": 1,
             "sourcePath": "luarules/gadgets/unit_carrier_spawner.lua",
-            "line": 210
+            "line": 214
           }
         ],
         "valueDiscovery": {
@@ -7705,7 +8876,7 @@
             "path": "luarules/gadgets/unit_carrier_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 209,
+            "line": 213,
             "access": "wdcp"
           }
         ],
@@ -7757,7 +8928,7 @@
             "path": "luarules/gadgets/unit_carrier_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 243,
+            "line": 247,
             "access": "wdcp"
           }
         ],
@@ -7806,7 +8977,7 @@
             "path": "luarules/gadgets/unit_carrier_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 223,
+            "line": 227,
             "access": "wdcp"
           }
         ],
@@ -7857,7 +9028,7 @@
             "path": "luarules/gadgets/unit_carrier_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 207,
+            "line": 211,
             "access": "wdcp"
           }
         ],
@@ -7901,9 +9072,10 @@
         "sourcePaths": [
           "units/ArmShips/T2/armdronecarry.lua"
         ],
-        "consumerCount": 1,
+        "consumerCount": 2,
         "writerCount": 0,
         "consumerLayers": [
+          "interface",
           "runtime-gadget"
         ],
         "consumerEvidence": [
@@ -7911,7 +9083,7 @@
             "path": "luarules/gadgets/unit_carrier_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 222,
+            "line": 226,
             "access": "wdcp"
           }
         ],
@@ -7964,7 +9136,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "medium",
-            "line": 1169,
+            "line": 1214,
             "access": "customParams"
           }
         ],
@@ -8051,7 +9223,7 @@
             "path": "luaui/widgets/gui_attack_aoe.lua",
             "layer": "interface",
             "confidence": "high",
-            "line": 1085,
+            "line": 1072,
             "access": "weaponDef.customParams"
           }
         ],
@@ -8063,7 +9235,7 @@
             "value": "mini",
             "occurrences": 1,
             "sourcePath": "luaui/widgets/gui_attack_aoe.lua",
-            "line": 1087
+            "line": 1074
           }
         ],
         "valueDiscovery": {
@@ -8079,6 +9251,58 @@
           ],
           "defaultCandidates": [],
           "numericRange": null
+        }
+      },
+      {
+        "key": "land_damage_mult",
+        "occurrences": 9,
+        "valueTypes": [
+          "number"
+        ],
+        "sampleValues": [
+          "0.2"
+        ],
+        "sampleUnitIds": [
+          "armlance",
+          "armseap",
+          "armtdrone"
+        ],
+        "sampleWeaponDefs": [
+          "armair_torpedo",
+          "armseap_weapon1",
+          "atdronewep"
+        ],
+        "sourcePaths": [
+          "units/ArmAircraft/T2/armlance.lua"
+        ],
+        "consumerCount": 1,
+        "writerCount": 0,
+        "consumerLayers": [
+          "runtime-gadget"
+        ],
+        "consumerEvidence": [
+          {
+            "path": "luarules/gadgets/unit_no_land_damage.lua",
+            "layer": "runtime-gadget",
+            "confidence": "high",
+            "line": 27,
+            "access": "wd.customParams"
+          }
+        ],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "number",
+          "typeConfidence": "strong",
+          "enumCandidates": [],
+          "enumConfidence": "none",
+          "comparisonValues": [],
+          "defaultCandidates": [],
+          "numericRange": {
+            "observedMin": 0.2,
+            "observedMax": 0.2,
+            "lowerBound": null,
+            "upperBound": null
+          }
         }
       },
       {
@@ -8119,17 +9343,21 @@
       },
       {
         "key": "max_range_reduction",
-        "occurrences": 1,
+        "occurrences": 2,
         "valueTypes": [
+          "number",
           "string"
         ],
         "sampleValues": [
+          "0.115",
           "0.30"
         ],
         "sampleUnitIds": [
-          "cortrem"
+          "cortrem",
+          "leginf"
         ],
         "sampleWeaponDefs": [
+          "rapidnapalm",
           "tremor_spread_fire"
         ],
         "sourcePaths": [
@@ -8145,18 +9373,16 @@
             "path": "luaui/widgets/gui_attack_aoe.lua",
             "layer": "interface",
             "confidence": "high",
-            "line": 1083,
+            "line": 1070,
             "access": "weaponDef.customParams"
           }
         ],
         "consumerValueEvidence": [],
         "valueDiscovery": {
-          "inferredType": "string",
-          "typeConfidence": "partial",
-          "enumCandidates": [
-            "0.30"
-          ],
-          "enumConfidence": "weak",
+          "inferredType": "mixed",
+          "typeConfidence": "uncertain",
+          "enumCandidates": [],
+          "enumConfidence": "none",
           "comparisonValues": [],
           "defaultCandidates": [],
           "numericRange": null
@@ -8198,7 +9424,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "high",
-            "line": 379,
+            "line": 428,
             "access": "weaponDef.customParams"
           }
         ],
@@ -8210,7 +9436,7 @@
             "value": "1",
             "occurrences": 1,
             "sourcePath": "luaui/widgets/gui_info.lua",
-            "line": 638
+            "line": 606
           },
           {
             "kind": "default",
@@ -8219,7 +9445,7 @@
             "value": "1",
             "occurrences": 2,
             "sourcePath": "luarules/gadgets/unit_carrier_spawner.lua",
-            "line": 204
+            "line": 208
           }
         ],
         "valueDiscovery": {
@@ -8268,7 +9494,7 @@
             "path": "luarules/gadgets/unit_carrier_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 206,
+            "line": 210,
             "access": "wdcp"
           }
         ],
@@ -8330,7 +9556,7 @@
       },
       {
         "key": "noattackrangearc",
-        "occurrences": 48,
+        "occurrences": 43,
         "valueTypes": [
           "number"
         ],
@@ -8360,7 +9586,7 @@
             "path": "luaui/widgets/gui_attackrange_gl4.lua",
             "layer": "interface",
             "confidence": "high",
-            "line": 371,
+            "line": 375,
             "access": "weaponDef.customParams"
           }
         ],
@@ -8414,7 +9640,7 @@
             "path": "luaui/widgets/gfx_decals_gl4.lua",
             "layer": "interface",
             "confidence": "high",
-            "line": 872,
+            "line": 890,
             "access": "weaponDef.customParams"
           }
         ],
@@ -8461,7 +9687,7 @@
             "path": "luaui/configs/deferredlightsgl4weaponsconfig.lua",
             "layer": "interface",
             "confidence": "high",
-            "line": 967,
+            "line": 964,
             "access": "weaponDef.customParams"
           }
         ],
@@ -8568,7 +9794,7 @@
       },
       {
         "key": "norangering",
-        "occurrences": 28,
+        "occurrences": 29,
         "valueTypes": [
           "number"
         ],
@@ -8598,7 +9824,7 @@
             "path": "luaui/widgets/gui_attackrange_gl4.lua",
             "layer": "interface",
             "confidence": "high",
-            "line": 344,
+            "line": 347,
             "access": "weaponDef.customParams"
           }
         ],
@@ -8651,7 +9877,7 @@
             "path": "luarules/gadgets/unit_target_on_the_move.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 103,
+            "line": 115,
             "access": "weaponDef.customParams"
           }
         ],
@@ -8701,7 +9927,7 @@
             "path": "luaui/widgets/gui_info.lua",
             "layer": "interface",
             "confidence": "high",
-            "line": 512,
+            "line": 497,
             "access": "weaponDef.customParams"
           }
         ],
@@ -8713,7 +9939,7 @@
             "value": "1",
             "occurrences": 1,
             "sourcePath": "luaui/widgets/gui_info.lua",
-            "line": 512
+            "line": 497
           }
         ],
         "valueDiscovery": {
@@ -8813,7 +10039,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "medium",
-            "line": 1378,
+            "line": 1423,
             "access": "customParams"
           }
         ],
@@ -8914,7 +10140,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "medium",
-            "line": 1169,
+            "line": 1214,
             "access": "customParams"
           }
         ],
@@ -8936,7 +10162,7 @@
       },
       {
         "key": "projectile_destruction_method",
-        "occurrences": 47,
+        "occurrences": 38,
         "valueTypes": [
           "string"
         ],
@@ -9148,7 +10374,7 @@
             "path": "luarules/gadgets/unit_shield_behaviour.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 220,
+            "line": 231,
             "access": "weaponDef.customParams"
           }
         ],
@@ -9187,7 +10413,7 @@
         "sourcePaths": [
           "units/ArmBuildings/LandDefenceOffence/armamb.lua"
         ],
-        "consumerCount": 5,
+        "consumerCount": 4,
         "writerCount": 2,
         "consumerLayers": [
           "definition-transform",
@@ -9199,7 +10425,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "high",
-            "line": 841,
+            "line": 880,
             "access": "customParams"
           }
         ],
@@ -9250,7 +10476,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "high",
-            "line": 839,
+            "line": 878,
             "access": "customParams"
           }
         ],
@@ -9287,7 +10513,7 @@
         "sourcePaths": [
           "units/ArmBuildings/LandDefenceOffence/armamb.lua"
         ],
-        "consumerCount": 5,
+        "consumerCount": 4,
         "writerCount": 2,
         "consumerLayers": [
           "definition-transform",
@@ -9299,7 +10525,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "high",
-            "line": 843,
+            "line": 882,
             "access": "customParams"
           }
         ],
@@ -9344,7 +10570,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "high",
-            "line": 929,
+            "line": 968,
             "access": "wd.customParams"
           }
         ],
@@ -9617,7 +10843,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "high",
-            "line": 369,
+            "line": 418,
             "access": "weaponDef.customParams"
           }
         ],
@@ -9667,7 +10893,7 @@
             "path": "luarules/gadgets/unit_explosion_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 92,
+            "line": 93,
             "access": "wdcp"
           }
         ],
@@ -9679,6 +10905,52 @@
             "scav-spawnexplo-medium"
           ],
           "enumConfidence": "partial",
+          "comparisonValues": [],
+          "defaultCandidates": [],
+          "numericRange": null
+        }
+      },
+      {
+        "key": "spawns_debris",
+        "occurrences": 1,
+        "valueTypes": [
+          "string"
+        ],
+        "sampleValues": [
+          "armpw_wings"
+        ],
+        "sampleUnitIds": [
+          "armbotrail"
+        ],
+        "sampleWeaponDefs": [
+          "arm_botrail"
+        ],
+        "sourcePaths": [
+          "units/Scavengers/Buildings/DefenseOffense/armbotrail.lua"
+        ],
+        "consumerCount": 6,
+        "writerCount": 1,
+        "consumerLayers": [
+          "definition-transform",
+          "runtime-gadget"
+        ],
+        "consumerEvidence": [
+          {
+            "path": "gamedata/scavengers/weapondef_post.lua",
+            "layer": "definition-transform",
+            "confidence": "high",
+            "line": 81,
+            "access": "wDef.customParams"
+          }
+        ],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "string",
+          "typeConfidence": "partial",
+          "enumCandidates": [
+            "armpw_wings"
+          ],
+          "enumConfidence": "weak",
           "comparisonValues": [],
           "defaultCandidates": [],
           "numericRange": null
@@ -9718,7 +10990,7 @@
             "path": "luarules/gadgets/unit_explosion_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 88,
+            "line": 89,
             "access": "wdcp"
           }
         ],
@@ -9770,7 +11042,7 @@
             "path": "luarules/gadgets/unit_explosion_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 91,
+            "line": 92,
             "access": "wdcp"
           }
         ],
@@ -9883,7 +11155,7 @@
             "path": "luarules/gadgets/unit_explosion_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 93,
+            "line": 94,
             "access": "wdcp"
           }
         ],
@@ -9937,7 +11209,7 @@
             "path": "luarules/gadgets/unit_carrier_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 215,
+            "line": 219,
             "access": "wdcp"
           }
         ],
@@ -9958,7 +11230,7 @@
       },
       {
         "key": "speceffect",
-        "occurrences": 16,
+        "occurrences": 17,
         "valueTypes": [
           "string"
         ],
@@ -9991,7 +11263,7 @@
             "path": "luarules/gadgets/unit_custom_weapons_behaviours.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 79,
+            "line": 78,
             "access": "weaponDef.customParams"
           }
         ],
@@ -10003,7 +11275,7 @@
             "value": "cruise",
             "occurrences": 1,
             "sourcePath": "luarules/gadgets/unit_custom_weapons_behaviours.lua",
-            "line": 689
+            "line": 688
           },
           {
             "kind": "comparison",
@@ -10012,7 +11284,7 @@
             "value": "sector_fire",
             "occurrences": 1,
             "sourcePath": "luaui/widgets/gui_attack_aoe.lua",
-            "line": 1080
+            "line": 1067
           },
           {
             "kind": "comparison",
@@ -10021,7 +11293,7 @@
             "value": "split",
             "occurrences": 1,
             "sourcePath": "luaui/widgets/gui_info.lua",
-            "line": 509
+            "line": 494
           }
         ],
         "valueDiscovery": {
@@ -10075,7 +11347,7 @@
             "path": "luaui/widgets/gui_info.lua",
             "layer": "interface",
             "confidence": "high",
-            "line": 511,
+            "line": 496,
             "access": "weaponDef.customParams"
           }
         ],
@@ -10131,17 +11403,21 @@
       },
       {
         "key": "spread_angle",
-        "occurrences": 1,
+        "occurrences": 2,
         "valueTypes": [
+          "number",
           "string"
         ],
         "sampleValues": [
-          "22"
+          "22",
+          "25"
         ],
         "sampleUnitIds": [
-          "cortrem"
+          "cortrem",
+          "leginf"
         ],
         "sampleWeaponDefs": [
+          "rapidnapalm",
           "tremor_spread_fire"
         ],
         "sourcePaths": [
@@ -10157,18 +11433,16 @@
             "path": "luaui/widgets/gui_attack_aoe.lua",
             "layer": "interface",
             "confidence": "high",
-            "line": 1082,
+            "line": 1069,
             "access": "weaponDef.customParams"
           }
         ],
         "consumerValueEvidence": [],
         "valueDiscovery": {
-          "inferredType": "string",
-          "typeConfidence": "partial",
-          "enumCandidates": [
-            "22"
-          ],
-          "enumConfidence": "weak",
+          "inferredType": "mixed",
+          "typeConfidence": "uncertain",
+          "enumCandidates": [],
+          "enumConfidence": "none",
           "comparisonValues": [],
           "defaultCandidates": [],
           "numericRange": null
@@ -10198,7 +11472,7 @@
         "sourcePaths": [
           "units/ArmShips/T2/armdronecarry.lua"
         ],
-        "consumerCount": 2,
+        "consumerCount": 3,
         "writerCount": 0,
         "consumerLayers": [
           "definition-transform",
@@ -10209,7 +11483,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "high",
-            "line": 380,
+            "line": 337,
             "access": "weaponDef.customParams"
           }
         ],
@@ -10221,7 +11495,7 @@
             "value": "0",
             "occurrences": 2,
             "sourcePath": "luarules/gadgets/unit_carrier_spawner.lua",
-            "line": 534
+            "line": 627
           },
           {
             "kind": "default",
@@ -10230,7 +11504,7 @@
             "value": "0",
             "occurrences": 1,
             "sourcePath": "luarules/gadgets/unit_carrier_spawner.lua",
-            "line": 205
+            "line": 209
           }
         ],
         "valueDiscovery": {
@@ -10279,7 +11553,7 @@
             "path": "luarules/gadgets/unit_carrier_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 245,
+            "line": 249,
             "access": "wdcp"
           }
         ],
@@ -10333,7 +11607,7 @@
             "path": "luarules/gadgets/unit_carrier_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 242,
+            "line": 246,
             "access": "wdcp"
           }
         ],
@@ -10387,7 +11661,7 @@
             "path": "luarules/gadgets/unit_carrier_spawner.lua",
             "layer": "runtime-gadget",
             "confidence": "high",
-            "line": 244,
+            "line": 248,
             "access": "wdcp"
           }
         ],
@@ -10469,10 +11743,20 @@
         "sourcePaths": [
           "units/Legion/Air/T2 Air/legphoenix.lua"
         ],
-        "consumerCount": 0,
+        "consumerCount": 1,
         "writerCount": 0,
-        "consumerLayers": [],
-        "consumerEvidence": [],
+        "consumerLayers": [
+          "shared-runtime"
+        ],
+        "consumerEvidence": [
+          {
+            "path": "common/weapons.lua",
+            "layer": "shared-runtime",
+            "confidence": "high",
+            "line": 21,
+            "access": "weaponDef.customParams"
+          }
+        ],
         "consumerValueEvidence": [],
         "valueDiscovery": {
           "inferredType": "number",
@@ -10491,7 +11775,7 @@
       },
       {
         "key": "sweepfire_reloadtime",
-        "occurrences": 1,
+        "occurrences": 2,
         "valueTypes": [
           "number"
         ],
@@ -10499,6 +11783,7 @@
           "3.0"
         ],
         "sampleUnitIds": [
+          "legaheattank",
           "legamph"
         ],
         "sampleWeaponDefs": [
@@ -10507,14 +11792,24 @@
         "sourcePaths": [
           "units/Legion/Bots/T2 Bots/legamph.lua"
         ],
-        "consumerCount": 0,
+        "consumerCount": 1,
         "writerCount": 0,
-        "consumerLayers": [],
-        "consumerEvidence": [],
+        "consumerLayers": [
+          "shared-runtime"
+        ],
+        "consumerEvidence": [
+          {
+            "path": "common/weapons.lua",
+            "layer": "shared-runtime",
+            "confidence": "high",
+            "line": 26,
+            "access": "weaponDef.customParams"
+          }
+        ],
         "consumerValueEvidence": [],
         "valueDiscovery": {
           "inferredType": "number",
-          "typeConfidence": "partial",
+          "typeConfidence": "strong",
           "enumCandidates": [],
           "enumConfidence": "none",
           "comparisonValues": [],
@@ -10695,6 +11990,50 @@
         }
       },
       {
+        "key": "uptime_max",
+        "occurrences": 20,
+        "valueTypes": [
+          "number"
+        ],
+        "sampleValues": [
+          "12",
+          "3",
+          "5"
+        ],
+        "sampleUnitIds": [
+          "armemp",
+          "armjuno",
+          "armmerl"
+        ],
+        "sampleWeaponDefs": [
+          "armemp_weapon",
+          "armmh_weapon",
+          "armtruck_rocket"
+        ],
+        "sourcePaths": [
+          "units/ArmBuildings/LandDefenceOffence/armemp.lua"
+        ],
+        "consumerCount": 0,
+        "writerCount": 0,
+        "consumerLayers": [],
+        "consumerEvidence": [],
+        "consumerValueEvidence": [],
+        "valueDiscovery": {
+          "inferredType": "number",
+          "typeConfidence": "strong",
+          "enumCandidates": [],
+          "enumConfidence": "none",
+          "comparisonValues": [],
+          "defaultCandidates": [],
+          "numericRange": {
+            "observedMin": 3,
+            "observedMax": 12,
+            "lowerBound": null,
+            "upperBound": null
+          }
+        }
+      },
+      {
         "key": "vtol",
         "occurrences": 1,
         "valueTypes": [
@@ -10852,7 +12191,7 @@
       },
       {
         "key": "weapons_group",
-        "occurrences": 213,
+        "occurrences": 211,
         "valueTypes": [
           "number"
         ],
@@ -10873,7 +12212,7 @@
         "sourcePaths": [
           "units/ArmBots/T2/armdecom.lua"
         ],
-        "consumerCount": 5,
+        "consumerCount": 4,
         "writerCount": 1,
         "consumerLayers": [
           "definition-transform",
@@ -10884,7 +12223,7 @@
             "path": "gamedata/alldefs_post.lua",
             "layer": "definition-transform",
             "confidence": "high",
-            "line": 824,
+            "line": 863,
             "access": "weaponDef.customParams"
           }
         ],
@@ -10905,7 +12244,7 @@
             "value": "0",
             "occurrences": 1,
             "sourcePath": "gamedata/alldefs_post.lua",
-            "line": 824
+            "line": 863
           }
         ],
         "valueDiscovery": {
@@ -10948,7 +12287,7 @@
         "sourcePaths": [
           "units/ArmBots/T2/armamph.lua"
         ],
-        "consumerCount": 2,
+        "consumerCount": 1,
         "writerCount": 0,
         "consumerLayers": [
           "interface"
@@ -10958,7 +12297,7 @@
             "path": "luaui/widgets/gui_info.lua",
             "layer": "interface",
             "confidence": "high",
-            "line": 607,
+            "line": 575,
             "access": "weaponDef.customParams"
           }
         ],
@@ -10970,7 +12309,7 @@
             "value": "secondary",
             "occurrences": 1,
             "sourcePath": "luaui/widgets/gui_info.lua",
-            "line": 607
+            "line": 575
           }
         ],
         "valueDiscovery": {
@@ -11033,7 +12372,94 @@
           "path": "gamedata/armordefs.lua",
           "layer": "definition-transform",
           "confidence": "high",
-          "line": 783,
+          "line": 767,
+          "access": "unitDef.customParams"
+        }
+      ],
+      "consumerValueEvidence": [],
+      "valueDiscovery": {
+        "inferredType": "unknown",
+        "typeConfidence": "uncertain",
+        "enumCandidates": [],
+        "enumConfidence": "none",
+        "comparisonValues": [],
+        "defaultCandidates": [],
+        "numericRange": null
+      }
+    },
+    {
+      "key": "attach_piece",
+      "scope": "unit",
+      "declared": false,
+      "consumerCount": 1,
+      "writerCount": 0,
+      "consumerLayers": [
+        "runtime-gadget"
+      ],
+      "consumerEvidence": [
+        {
+          "path": "luarules/gadgets/include/unit_attachments.lua",
+          "layer": "runtime-gadget",
+          "confidence": "high",
+          "line": 30,
+          "access": "unitDef.customParams"
+        }
+      ],
+      "consumerValueEvidence": [],
+      "valueDiscovery": {
+        "inferredType": "unknown",
+        "typeConfidence": "uncertain",
+        "enumCandidates": [],
+        "enumConfidence": "none",
+        "comparisonValues": [],
+        "defaultCandidates": [],
+        "numericRange": null
+      }
+    },
+    {
+      "key": "attached_con_turret_select",
+      "scope": "unit",
+      "declared": false,
+      "consumerCount": 1,
+      "writerCount": 0,
+      "consumerLayers": [
+        "runtime-gadget"
+      ],
+      "consumerEvidence": [
+        {
+          "path": "luarules/gadgets/unit_attached_con_turret.lua",
+          "layer": "runtime-gadget",
+          "confidence": "high",
+          "line": 244,
+          "access": "ud.customParams"
+        }
+      ],
+      "consumerValueEvidence": [],
+      "valueDiscovery": {
+        "inferredType": "unknown",
+        "typeConfidence": "uncertain",
+        "enumCandidates": [],
+        "enumConfidence": "none",
+        "comparisonValues": [],
+        "defaultCandidates": [],
+        "numericRange": null
+      }
+    },
+    {
+      "key": "buildsquare_yardmap",
+      "scope": "unit",
+      "declared": false,
+      "consumerCount": 1,
+      "writerCount": 1,
+      "consumerLayers": [
+        "interface"
+      ],
+      "consumerEvidence": [
+        {
+          "path": "luaui/tests/unitdefs/test_mobile_yardmap.lua",
+          "layer": "interface",
+          "confidence": "high",
+          "line": 6,
           "access": "unitDef.customParams"
         }
       ],
@@ -11120,7 +12546,7 @@
           "path": "luaui/widgets/cmd_startpos_tool.lua",
           "layer": "interface",
           "confidence": "high",
-          "line": 399,
+          "line": 414,
           "access": "cp"
         }
       ],
@@ -11342,17 +12768,47 @@
       "key": "fromunit",
       "scope": "unit",
       "declared": false,
-      "consumerCount": 2,
+      "consumerCount": 3,
       "writerCount": 0,
       "consumerLayers": [
-        "interface"
+        "interface",
+        "source"
       ],
       "consumerEvidence": [
         {
-          "path": "luaui/configs/buildmenu_sorting.lua",
-          "layer": "interface",
+          "path": "luarules/configs/collisionvolumes.lua",
+          "layer": "source",
           "confidence": "high",
-          "line": 859,
+          "line": 217,
+          "access": "unitDef.customParams"
+        }
+      ],
+      "consumerValueEvidence": [],
+      "valueDiscovery": {
+        "inferredType": "unknown",
+        "typeConfidence": "uncertain",
+        "enumCandidates": [],
+        "enumConfidence": "none",
+        "comparisonValues": [],
+        "defaultCandidates": [],
+        "numericRange": null
+      }
+    },
+    {
+      "key": "holidayhatcount",
+      "scope": "unit",
+      "declared": false,
+      "consumerCount": 1,
+      "writerCount": 0,
+      "consumerLayers": [
+        "runtime-gadget"
+      ],
+      "consumerEvidence": [
+        {
+          "path": "luarules/gadgets/unit_intergrated_hats.lua",
+          "layer": "runtime-gadget",
+          "confidence": "high",
+          "line": 34,
           "access": "unitDef.customParams"
         }
       ],
@@ -11410,7 +12866,7 @@
           "path": "luaui/widgets/cmd_startpos_tool.lua",
           "layer": "interface",
           "confidence": "high",
-          "line": 399,
+          "line": 414,
           "access": "cp"
         }
       ],
@@ -11429,7 +12885,7 @@
       "key": "isscavcommander",
       "scope": "unit",
       "declared": false,
-      "consumerCount": 11,
+      "consumerCount": 10,
       "writerCount": 1,
       "consumerLayers": [
         "interface",
@@ -11440,7 +12896,7 @@
           "path": "luarules/gadgets/cmd_dev_helpers.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 2733,
+          "line": 2731,
           "access": "cp"
         }
       ],
@@ -11459,7 +12915,7 @@
       "key": "isscavdecoycommander",
       "scope": "unit",
       "declared": false,
-      "consumerCount": 3,
+      "consumerCount": 2,
       "writerCount": 1,
       "consumerLayers": [
         "interface"
@@ -11469,7 +12925,7 @@
           "path": "luaui/widgets/gui_pip.lua",
           "layer": "interface",
           "confidence": "high",
-          "line": 9131,
+          "line": 9222,
           "access": "uDef.customParams"
         }
       ],
@@ -11488,19 +12944,20 @@
       "key": "isscavenger",
       "scope": "unit",
       "declared": false,
-      "consumerCount": 7,
+      "consumerCount": 14,
       "writerCount": 1,
       "consumerLayers": [
         "interface",
-        "runtime-gadget"
+        "runtime-gadget",
+        "source"
       ],
       "consumerEvidence": [
         {
-          "path": "luarules/gadgets/gfx_fire_gl4.lua",
-          "layer": "runtime-gadget",
+          "path": "luarules/configs/collisionvolumes.lua",
+          "layer": "source",
           "confidence": "high",
-          "line": 1406,
-          "access": "cp"
+          "line": 217,
+          "access": "unitDef.customParams"
         }
       ],
       "consumerValueEvidence": [],
@@ -11528,7 +12985,7 @@
           "path": "luarules/gadgets/api_build_blocking.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 281,
+          "line": 303,
           "access": "unitDef.customParams"
         }
       ],
@@ -11991,7 +13448,7 @@
           "path": "luarules/configs/scav_spawn_defs.lua",
           "layer": "source",
           "confidence": "high",
-          "line": 2933,
+          "line": 2931,
           "access": "unitDef.customParams"
         }
       ],
@@ -12003,7 +13460,7 @@
           "value": "1",
           "occurrences": 1,
           "sourcePath": "luarules/configs/scav_spawn_defs.lua",
-          "line": 2933
+          "line": 2931
         }
       ],
       "valueDiscovery": {
@@ -12034,7 +13491,7 @@
           "path": "luarules/configs/scav_spawn_defs.lua",
           "layer": "source",
           "confidence": "high",
-          "line": 2944,
+          "line": 2942,
           "access": "unitDef.customParams"
         }
       ],
@@ -12046,7 +13503,7 @@
           "value": "artillery",
           "occurrences": 1,
           "sourcePath": "luarules/configs/scav_spawn_defs.lua",
-          "line": 2979
+          "line": 2977
         },
         {
           "kind": "comparison",
@@ -12055,7 +13512,7 @@
           "value": "berserk",
           "occurrences": 1,
           "sourcePath": "luarules/configs/scav_spawn_defs.lua",
-          "line": 2945
+          "line": 2943
         },
         {
           "kind": "comparison",
@@ -12064,7 +13521,7 @@
           "value": "healer",
           "occurrences": 3,
           "sourcePath": "luarules/configs/scav_spawn_defs.lua",
-          "line": 2967
+          "line": 2965
         },
         {
           "kind": "comparison",
@@ -12073,7 +13530,7 @@
           "value": "kamikaze",
           "occurrences": 1,
           "sourcePath": "luarules/configs/scav_spawn_defs.lua",
-          "line": 2997
+          "line": 2995
         },
         {
           "kind": "comparison",
@@ -12082,7 +13539,7 @@
           "value": "skirmisher",
           "occurrences": 1,
           "sourcePath": "luarules/configs/scav_spawn_defs.lua",
-          "line": 2952
+          "line": 2950
         }
       ],
       "valueDiscovery": {
@@ -12121,7 +13578,7 @@
           "path": "luarules/configs/scav_spawn_defs.lua",
           "layer": "source",
           "confidence": "high",
-          "line": 2947,
+          "line": 2945,
           "access": "unitDef.customParams"
         }
       ],
@@ -12150,7 +13607,7 @@
           "path": "luarules/configs/scav_spawn_defs.lua",
           "layer": "source",
           "confidence": "high",
-          "line": 2948,
+          "line": 2946,
           "access": "unitDef.customParams"
         }
       ],
@@ -12179,7 +13636,7 @@
           "path": "luarules/configs/scav_spawn_defs.lua",
           "layer": "source",
           "confidence": "high",
-          "line": 3023,
+          "line": 3021,
           "access": "unitDef.customParams"
         }
       ],
@@ -12208,7 +13665,7 @@
           "path": "luarules/configs/scav_spawn_defs.lua",
           "layer": "source",
           "confidence": "high",
-          "line": 3024,
+          "line": 3022,
           "access": "unitDef.customParams"
         }
       ],
@@ -12237,7 +13694,7 @@
           "path": "luarules/configs/scav_spawn_defs.lua",
           "layer": "source",
           "confidence": "high",
-          "line": 2941,
+          "line": 2939,
           "access": "unitDef.customParams"
         }
       ],
@@ -12266,7 +13723,7 @@
           "path": "luarules/configs/scav_spawn_defs.lua",
           "layer": "source",
           "confidence": "high",
-          "line": 2940,
+          "line": 2938,
           "access": "unitDef.customParams"
         }
       ],
@@ -12295,7 +13752,7 @@
           "path": "luarules/configs/scav_spawn_defs.lua",
           "layer": "source",
           "confidence": "high",
-          "line": 3021,
+          "line": 3019,
           "access": "unitDef.customParams"
         }
       ],
@@ -12307,7 +13764,7 @@
           "value": "basic",
           "occurrences": 2,
           "sourcePath": "luarules/configs/scav_spawn_defs.lua",
-          "line": 3021
+          "line": 3019
         }
       ],
       "valueDiscovery": {
@@ -12338,7 +13795,7 @@
           "path": "luarules/configs/scav_spawn_defs.lua",
           "layer": "source",
           "confidence": "high",
-          "line": 3012,
+          "line": 3010,
           "access": "unitDef.customParams"
         }
       ],
@@ -12350,7 +13807,7 @@
           "value": "land",
           "occurrences": 1,
           "sourcePath": "luarules/configs/scav_spawn_defs.lua",
-          "line": 3013
+          "line": 3011
         },
         {
           "kind": "comparison",
@@ -12359,7 +13816,7 @@
           "value": "mixed",
           "occurrences": 2,
           "sourcePath": "luarules/configs/scav_spawn_defs.lua",
-          "line": 3014
+          "line": 3012
         },
         {
           "kind": "comparison",
@@ -12368,7 +13825,7 @@
           "value": "sea",
           "occurrences": 1,
           "sourcePath": "luarules/configs/scav_spawn_defs.lua",
-          "line": 3045
+          "line": 3043
         }
       ],
       "valueDiscovery": {
@@ -12403,7 +13860,7 @@
           "path": "luarules/configs/scav_spawn_defs.lua",
           "layer": "source",
           "confidence": "high",
-          "line": 2937,
+          "line": 2935,
           "access": "unitDef.customParams"
         }
       ],
@@ -12432,7 +13889,7 @@
           "path": "luarules/configs/scav_spawn_defs.lua",
           "layer": "source",
           "confidence": "high",
-          "line": 2942,
+          "line": 2940,
           "access": "unitDef.customParams"
         }
       ],
@@ -12461,7 +13918,7 @@
           "path": "luarules/gadgets/gfx_unit_shield_effects.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 686,
+          "line": 766,
           "access": "ud.customParams"
         }
       ],
@@ -12490,7 +13947,7 @@
           "path": "luarules/gadgets/gfx_unit_shield_effects.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 687,
+          "line": 767,
           "access": "ud.customParams"
         }
       ],
@@ -12519,7 +13976,7 @@
           "path": "luarules/gadgets/unit_weapon_smart_select_helper.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 115,
+          "line": 121,
           "access": "unitDef.customParams"
         }
       ],
@@ -12564,6 +14021,35 @@
       }
     },
     {
+      "key": "tweaked_from",
+      "scope": "unit",
+      "declared": false,
+      "consumerCount": 1,
+      "writerCount": 1,
+      "consumerLayers": [
+        "definition-transform"
+      ],
+      "consumerEvidence": [
+        {
+          "path": "gamedata/unitdefs_post.lua",
+          "layer": "definition-transform",
+          "confidence": "high",
+          "line": 355,
+          "access": "ud.customParams"
+        }
+      ],
+      "consumerValueEvidence": [],
+      "valueDiscovery": {
+        "inferredType": "unknown",
+        "typeConfidence": "uncertain",
+        "enumCandidates": [],
+        "enumConfidence": "none",
+        "comparisonValues": [],
+        "defaultCandidates": [],
+        "numericRange": null
+      }
+    },
+    {
       "key": "unittype",
       "scope": "unit",
       "declared": false,
@@ -12577,7 +14063,7 @@
           "path": "luarules/gadgets/cmd_dev_helpers.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 2398,
+          "line": 2396,
           "access": "cp"
         }
       ],
@@ -12596,7 +14082,7 @@
       "key": "weapons_smart_select",
       "scope": "unit",
       "declared": false,
-      "consumerCount": 4,
+      "consumerCount": 3,
       "writerCount": 0,
       "consumerLayers": [
         "interface",
@@ -12607,7 +14093,7 @@
           "path": "luarules/gadgets/unit_weapon_smart_select_helper.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 112,
+          "line": 118,
           "access": "unitDef.customParams"
         }
       ],
@@ -12633,10 +14119,10 @@
       ],
       "consumerEvidence": [
         {
-          "path": "luarules/gadgets/unit_zombies.lua",
+          "path": "luarules/gadgets/game_zombies.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 246,
+          "line": 177,
           "access": "unitDef.customParams"
         }
       ],
@@ -12665,7 +14151,7 @@
           "path": "luarules/gadgets/gfx_beam_laser_gl4.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 198,
+          "line": 195,
           "access": "cp"
         }
       ],
@@ -12694,7 +14180,7 @@
           "path": "luarules/gadgets/gfx_beam_laser_gl4.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 199,
+          "line": 196,
           "access": "cp"
         }
       ],
@@ -12723,7 +14209,7 @@
           "path": "luarules/gadgets/gfx_beam_laser_gl4.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 197,
+          "line": 194,
           "access": "cp"
         }
       ],
@@ -12798,7 +14284,7 @@
           "path": "luarules/gadgets/unit_carrier_spawner.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 207,
+          "line": 211,
           "access": "wdcp"
         }
       ],
@@ -12827,7 +14313,7 @@
           "path": "luarules/gadgets/unit_carrier_spawner.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 206,
+          "line": 210,
           "access": "wdcp"
         }
       ],
@@ -12856,7 +14342,7 @@
           "path": "luaui/widgets/gui_info.lua",
           "layer": "interface",
           "confidence": "high",
-          "line": 479,
+          "line": 464,
           "access": "weaponDef.customParams"
         }
       ],
@@ -12885,7 +14371,7 @@
           "path": "luarules/gadgets/unit_carrier_spawner.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 239,
+          "line": 243,
           "access": "wdcp"
         }
       ],
@@ -12914,7 +14400,7 @@
           "path": "luarules/gadgets/unit_carrier_spawner.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 240,
+          "line": 244,
           "access": "wdcp"
         }
       ],
@@ -12943,7 +14429,7 @@
           "path": "luarules/gadgets/unit_carrier_spawner.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 238,
+          "line": 242,
           "access": "wdcp"
         }
       ],
@@ -12972,7 +14458,7 @@
           "path": "luarules/gadgets/unit_carrier_spawner.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 237,
+          "line": 241,
           "access": "wdcp"
         }
       ],
@@ -13001,7 +14487,7 @@
           "path": "luarules/gadgets/unit_carrier_spawner.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 236,
+          "line": 240,
           "access": "wdcp"
         }
       ],
@@ -13030,7 +14516,7 @@
           "path": "luaui/widgets/gui_info.lua",
           "layer": "interface",
           "confidence": "high",
-          "line": 531,
+          "line": 516,
           "access": "weaponDef.customParams"
         }
       ],
@@ -13059,7 +14545,7 @@
           "path": "luarules/gadgets/unit_carrier_spawner.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 202,
+          "line": 206,
           "access": "wdcp"
         }
       ],
@@ -13071,16 +14557,25 @@
           "value": "abductor",
           "occurrences": 1,
           "sourcePath": "luarules/gadgets/unit_carrier_spawner.lua",
-          "line": 1842
+          "line": 1911
+        },
+        {
+          "kind": "comparison",
+          "operator": "~=",
+          "type": "string",
+          "value": "bomber",
+          "occurrences": 2,
+          "sourcePath": "luarules/gadgets/unit_carrier_spawner.lua",
+          "line": 1018
         },
         {
           "kind": "comparison",
           "operator": "==",
           "type": "string",
           "value": "bomber",
-          "occurrences": 2,
+          "occurrences": 1,
           "sourcePath": "luarules/gadgets/unit_carrier_spawner.lua",
-          "line": 972
+          "line": 1062
         },
         {
           "kind": "comparison",
@@ -13089,7 +14584,7 @@
           "value": "infantry",
           "occurrences": 1,
           "sourcePath": "luarules/gadgets/unit_carrier_spawner.lua",
-          "line": 360
+          "line": 453
         },
         {
           "kind": "comparison",
@@ -13098,16 +14593,16 @@
           "value": "printer",
           "occurrences": 2,
           "sourcePath": "luarules/gadgets/unit_carrier_spawner.lua",
-          "line": 387
+          "line": 480
         },
         {
           "kind": "comparison",
-          "operator": "==",
+          "operator": "~=",
           "type": "string",
           "value": "turret",
           "occurrences": 1,
           "sourcePath": "luarules/gadgets/unit_carrier_spawner.lua",
-          "line": 1856
+          "line": 1925
         },
         {
           "kind": "default",
@@ -13116,7 +14611,7 @@
           "value": "default",
           "occurrences": 2,
           "sourcePath": "luarules/gadgets/unit_carrier_spawner.lua",
-          "line": 202
+          "line": 206
         }
       ],
       "valueDiscovery": {
@@ -13158,7 +14653,7 @@
           "path": "luarules/gadgets/unit_carrier_spawner.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 248,
+          "line": 252,
           "access": "wdcp"
         }
       ],
@@ -13187,7 +14682,7 @@
           "path": "gamedata/alldefs_post.lua",
           "layer": "definition-transform",
           "confidence": "high",
-          "line": 1253,
+          "line": 1298,
           "access": "cp"
         }
       ],
@@ -13199,7 +14694,7 @@
           "value": "1",
           "occurrences": 1,
           "sourcePath": "gamedata/alldefs_post.lua",
-          "line": 1253
+          "line": 1298
         }
       ],
       "valueDiscovery": {
@@ -13230,7 +14725,7 @@
           "path": "luarules/gadgets/gfx_flamethrower_gl4.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 264,
+          "line": 268,
           "access": "cp"
         }
       ],
@@ -13259,7 +14754,7 @@
           "path": "luarules/gadgets/gfx_flamethrower_gl4.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 266,
+          "line": 270,
           "access": "cp"
         }
       ],
@@ -13288,7 +14783,7 @@
           "path": "luarules/gadgets/gfx_flamethrower_gl4.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 256,
+          "line": 260,
           "access": "cp"
         }
       ],
@@ -13317,7 +14812,7 @@
           "path": "luarules/gadgets/gfx_flamethrower_gl4.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 262,
+          "line": 266,
           "access": "cp"
         }
       ],
@@ -13346,7 +14841,7 @@
           "path": "luarules/gadgets/gfx_flamethrower_gl4.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 265,
+          "line": 269,
           "access": "cp"
         }
       ],
@@ -13375,7 +14870,7 @@
           "path": "luarules/gadgets/gfx_flamethrower_gl4.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 263,
+          "line": 267,
           "access": "cp"
         }
       ],
@@ -13404,7 +14899,7 @@
           "path": "luarules/gadgets/unit_carrier_spawner.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 235,
+          "line": 239,
           "access": "wdcp"
         }
       ],
@@ -13433,7 +14928,7 @@
           "path": "luaui/widgets/gui_info.lua",
           "layer": "interface",
           "confidence": "high",
-          "line": 640,
+          "line": 608,
           "access": "droneDef"
         }
       ],
@@ -13940,7 +15435,7 @@
           "path": "luarules/gadgets/unit_carrier_spawner.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 241,
+          "line": 245,
           "access": "wdcp"
         }
       ],
@@ -13969,7 +15464,7 @@
           "path": "luarules/gadgets/unit_cloak.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 84,
+          "line": 89,
           "access": "wd.customParams"
         }
       ],
@@ -14085,7 +15580,7 @@
           "path": "luarules/gadgets/gfx_plasma_cannon_gl4.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 128,
+          "line": 147,
           "access": "cp"
         }
       ],
@@ -14126,7 +15621,7 @@
           "value": "0",
           "occurrences": 2,
           "sourcePath": "luarules/gadgets/unit_shield_behaviour.lua",
-          "line": 225
+          "line": 236
         }
       ],
       "valueDiscovery": {
@@ -14160,7 +15655,7 @@
           "path": "luarules/gadgets/unit_weapon_smart_select_helper.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 105,
+          "line": 111,
           "access": "weaponDef.customParams"
         }
       ],
@@ -14172,7 +15667,7 @@
           "value": "0",
           "occurrences": 1,
           "sourcePath": "luarules/gadgets/unit_weapon_smart_select_helper.lua",
-          "line": 105
+          "line": 111
         }
       ],
       "valueDiscovery": {
@@ -14206,7 +15701,7 @@
           "path": "gamedata/alldefs_post.lua",
           "layer": "definition-transform",
           "confidence": "high",
-          "line": 943,
+          "line": 982,
           "access": "wd.customParams"
         }
       ],
@@ -14235,7 +15730,7 @@
           "path": "gamedata/alldefs_post.lua",
           "layer": "definition-transform",
           "confidence": "high",
-          "line": 950,
+          "line": 989,
           "access": "wd.customParams"
         }
       ],
@@ -14264,7 +15759,7 @@
           "path": "gamedata/alldefs_post.lua",
           "layer": "definition-transform",
           "confidence": "high",
-          "line": 936,
+          "line": 975,
           "access": "wd.customParams"
         }
       ],
@@ -14293,7 +15788,7 @@
           "path": "luarules/gadgets/unit_carrier_spawner.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 254,
+          "line": 258,
           "access": "wdcp"
         }
       ],
@@ -14322,37 +15817,8 @@
           "path": "luarules/gadgets/unit_carrier_spawner.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 214,
+          "line": 218,
           "access": "wdcp"
-        }
-      ],
-      "consumerValueEvidence": [],
-      "valueDiscovery": {
-        "inferredType": "unknown",
-        "typeConfidence": "uncertain",
-        "enumCandidates": [],
-        "enumConfidence": "none",
-        "comparisonValues": [],
-        "defaultCandidates": [],
-        "numericRange": null
-      }
-    },
-    {
-      "key": "sweepfire",
-      "scope": "weapon",
-      "declared": false,
-      "consumerCount": 3,
-      "writerCount": 0,
-      "consumerLayers": [
-        "interface"
-      ],
-      "consumerEvidence": [
-        {
-          "path": "luaui/widgets/gui_info.lua",
-          "layer": "interface",
-          "confidence": "high",
-          "line": 548,
-          "access": "weaponDef.customParams"
         }
       ],
       "consumerValueEvidence": [],
@@ -14380,7 +15846,7 @@
           "path": "luaui/configs/deferredlightsgl4weaponsconfig.lua",
           "layer": "interface",
           "confidence": "high",
-          "line": 940,
+          "line": 937,
           "access": "weaponDef.customParams"
         }
       ],
@@ -14409,7 +15875,7 @@
           "path": "luaui/widgets/gui_attackrange_gl4.lua",
           "layer": "interface",
           "confidence": "high",
-          "line": 320,
+          "line": 324,
           "access": "weaponDef.customParams"
         }
       ],
@@ -14421,7 +15887,7 @@
           "value": "true",
           "occurrences": 1,
           "sourcePath": "luaui/widgets/gui_attackrange_gl4.lua",
-          "line": 320
+          "line": 324
         }
       ],
       "valueDiscovery": {
@@ -14452,7 +15918,7 @@
           "path": "luarules/gadgets/unit_custom_weapons_behaviours.lua",
           "layer": "runtime-gadget",
           "confidence": "high",
-          "line": 102,
+          "line": 101,
           "access": "weaponDef.customParams"
         }
       ],
@@ -14494,10 +15960,11 @@
     },
     {
       "key": "category",
-      "occurrences": 6,
+      "occurrences": 7,
       "sourcePaths": [
         "luarules/gadgets/cmd_dev_helpers.lua",
         "luarules/gadgets/feature_dead_explosion.lua",
+        "luarules/gadgets/gfx_tree_feller.lua",
         "luaui/i18nhelpers.lua"
       ]
     },
@@ -14611,9 +16078,10 @@
     },
     {
       "key": "isscavenger",
-      "occurrences": 3,
+      "occurrences": 4,
       "sourcePaths": [
-        "luarules/gadgets/scav_spawner_defense.lua"
+        "luarules/gadgets/scav_spawner_defense.lua",
+        "luarules/gadgets/unit_tombstones.lua"
       ]
     },
     {
@@ -14633,11 +16101,16 @@
     },
     {
       "key": "lua",
-      "occurrences": 3,
+      "occurrences": 1,
       "sourcePaths": [
-        "gamedata/explosions_post.lua",
-        "gamedata/unitdefs_post.lua",
-        "gamedata/weapondefs_post.lua"
+        "gamedata/explosions_post.lua"
+      ]
+    },
+    {
+      "key": "modoption_blocked",
+      "occurrences": 1,
+      "sourcePaths": [
+        "luarules/gadgets/ai_ruins.lua"
       ]
     },
     {
@@ -14673,6 +16146,20 @@
       "occurrences": 1,
       "sourcePaths": [
         "gamedata/alldefs_post.lua"
+      ]
+    },
+    {
+      "key": "tweak_errors",
+      "occurrences": 1,
+      "sourcePaths": [
+        "luaui/widgets/gui_gameinfo.lua"
+      ]
+    },
+    {
+      "key": "tweaked_from",
+      "occurrences": 1,
+      "sourcePaths": [
+        "luaui/widgets/gui_gameinfo.lua"
       ]
     }
   ]

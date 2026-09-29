@@ -1,43 +1,43 @@
 {
   "version": 2,
   "schemaVersion": 2,
-  "snapshotId": "bar-c91b81d4665b",
+  "snapshotId": "bar-e3a0b89d8a08",
   "sourceRepository": "beyond-all-reason/Beyond-All-Reason",
-  "sourceCommit": "c91b81d4665b2443106387c2c15851cba3539ade",
-  "sourceDate": "2026-08-22T00:09:42Z",
+  "sourceCommit": "e3a0b89d8a08647ce42f4dc7314f5830e53e3725",
+  "sourceDate": "2026-09-29T13:53:11Z",
   "counts": {
-    "units": 1790,
-    "descriptions": 1790,
-    "defaults": 1790,
-    "weaponDefs": 1883,
-    "categories": 1790,
+    "units": 1792,
+    "descriptions": 1792,
+    "defaults": 1792,
+    "weaponDefs": 1885,
+    "categories": 1792,
     "rosters": 170,
     "explosions": 133,
-    "artwork": 1790,
-    "tacticalIcons": 991,
-    "assetReferences": 4889,
-    "customParameters": 219
+    "artwork": 1792,
+    "tacticalIcons": 990,
+    "assetReferences": 4890,
+    "customParameters": 248
   },
   "files": {
     "units": {
       "path": "src/data/units.json",
       "schemaVersion": 2,
-      "sha256": "e0a61ff69963abc96e56ef3c71915da2529d3e907d74f4a94886018b3334c71f"
+      "sha256": "ebb0f876959b0bf4b2c316605e46b94e6ad1cf2ac98ec07c789ab95e9445c8c2"
     },
     "defaults": {
       "path": "src/data/unit-defaults.json",
       "schemaVersion": 2,
-      "sha256": "9482b1eda446670dc2fbca1922a0a40595af767112e7c3d519bc8654ebb92b90"
+      "sha256": "7da55e43af1a201210c4f951b92af357c5acd561eca8553915a947dbf8db22ef"
     },
     "categories": {
       "path": "src/data/unit-categories.json",
       "schemaVersion": 2,
-      "sha256": "afb9483c3271ad6904e6854ca64595abaa0a5fcead816715cb5e9e951d41e921"
+      "sha256": "2ada148d7ad7f6de77b69e165326cc0a06d74a610c57ef41c769dbf36dcfb363"
     },
     "rosters": {
       "path": "src/data/factory-rosters.json",
       "schemaVersion": 2,
-      "sha256": "ed47e111fb4a38c2f07bc4b6b2618c69a98aeacf30e38bbf8cbdb608290304cb"
+      "sha256": "7ea90f9d1c82c49b46d6aa13a48369dab88cbd8011d406dd530396f67675a9cb"
     },
     "explosions": {
       "path": "src/data/explosion-profiles.json",
@@ -47,22 +47,22 @@
     "artwork": {
       "path": "src/data/unitpic-manifest.json",
       "schemaVersion": 2,
-      "sha256": "2cd518abeee8ab086a4605b882cdceca770b5ed612affa19b92f713964b28ec4"
+      "sha256": "756e0fa121e311207ec2edb1bd220197bbbc7aa683ec2312f6e17fb5a6834006"
     },
     "tacticalIcons": {
       "path": "src/data/tactical-icon-manifest.json",
       "schemaVersion": 2,
-      "sha256": "8b65501765750e54c5d8d8b371c93a9c3ed19d13951009c13a50507544943aef"
+      "sha256": "ced508903abe37c17fd87d0d31a91e474019951afedbbd2672f0c376025485d3"
     },
     "assets": {
       "path": "src/data/bar-asset-manifest.json",
       "schemaVersion": 2,
-      "sha256": "2c771ebb9ef37704e45c36d82204b5d95381ccd82114ee834402c1a07707021e"
+      "sha256": "b37b92681693127b6a29dafd219dd8bd6be606231fef289c5715ed6db6e3c8f6"
     },
     "customParameters": {
       "path": "src/data/custom-parameter-discovery.json",
       "schemaVersion": 2,
-      "sha256": "7052b39afc0c1c5425b35caa027aaf0ccd93ddbfd9cc49557c57922075e2a1af"
+      "sha256": "7b64c72d2c2f796eb457f5ee4df28fa160e692052f9c55f674b7835f42ca14ec"
     }
   }
 }

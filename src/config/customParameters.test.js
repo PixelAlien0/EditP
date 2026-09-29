@@ -79,7 +79,7 @@ describe('advanced custom parameter metadata', () => {
       expect(parameter.promotion.evidence.some(item => item.kind === 'consumer-discovery')).toBe(true);
     }
     expect(getCustomParameterConsumers('airfactory', 'unit')).toEqual(expect.arrayContaining([
-      expect.objectContaining({ path: 'luaui/widgets/cmd_fac_holdposition.lua', layer: 'interface' }),
+      expect.objectContaining({ path: 'luarules/gadgets/unit_air_plants.lua', layer: 'runtime-gadget' }),
     ]));
   });
 

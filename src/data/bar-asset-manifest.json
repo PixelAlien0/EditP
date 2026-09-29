@@ -1,7 +1,7 @@
 {
   "version": 1,
   "sourceRepository": "beyond-all-reason/Beyond-All-Reason",
-  "sourceCommit": "c91b81d4665b2443106387c2c15851cba3539ade",
+  "sourceCommit": "e3a0b89d8a08647ce42f4dc7314f5830e53e3725",
   "categories": {
     "unitModel": [
       "chip.s3o",
@@ -318,6 +318,7 @@
       "Units/armprowl.s3o",
       "Units/ARMPSHIP.s3o",
       "Units/ARMPT.s3o",
+      "Units/armpw_wings.s3o",
       "Units/ARMPW.s3o",
       "Units/ARMRAD.s3o",
       "Units/ARMRAZ.s3o",
@@ -1114,6 +1115,7 @@
       "Units/armprowl.cob",
       "Units/ARMPSHIP.cob",
       "Units/ARMPT.cob",
+      "Units/armpw_wings.cob",
       "Units/ARMPW.cob",
       "Units/ARMRAD.cob",
       "Units/armraz.cob",
@@ -2266,7 +2268,6 @@
       "LEGMINEB.DDS",
       "legmlv.DDS",
       "legmoho.DDS",
-      "LEGMOHOBP.DDS",
       "LEGMOHOCON.DDS",
       "LEGMOS.DDS",
       "LEGMRV.DDS",
@@ -3460,7 +3461,7 @@
       "airbombt2",
       "airbombt2.s3o",
       "akbomb.s3o",
-      "armpw_anim_projectile.s3o",
+      "armpw_wings_projectile.s3o",
       "artshell-large.s3o",
       "banishermissile.s3o",
       "catapultmissile.s3o",

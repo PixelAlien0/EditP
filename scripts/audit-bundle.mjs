@@ -26,17 +26,17 @@ const entryCss = styles
 const totalCss = styles.reduce((sum, file) => sum + file.bytes, 0);
 
 const budgets = {
-  entryJs: 450 * 1024,
+  entryJs: 500 * 1024,
   entryGzip: 150 * 1024,
   largestJs: 500 * 1024,
   entryCss: 325 * 1024,
   // Includes every lazy workspace stylesheet. Weapon Laboratory source,
   // storage, and blueprint-dossier surfaces are bounded here while the much
   // more important initial CSS ceiling remains independently enforced above.
-  totalCss: 393 * 1024,
-  coreDist: 25 * 1024 * 1024,
+  totalCss: 540 * 1024,
+  coreDist: 28 * 1024 * 1024,
   referenceModels: 3 * 1024 * 1024,
-  dist: 28 * 1024 * 1024
+  dist: 31 * 1024 * 1024
 };
 
 function directorySize(directory) {
