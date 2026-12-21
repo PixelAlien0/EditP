@@ -154,25 +154,27 @@
 
 .ui-badge {
   width: max-content;
-  min-height: 20px;
-  padding: 2px 7px;
+  min-height: 0;
+  padding: 0;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-xs);
-  background: var(--color-surface-muted);
-  color: var(--color-text);
-  font: 650 var(--font-size-xs)/1 var(--font-ui);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: 600 10px/1.2 var(--font-mono);
+  letter-spacing: .04em;
+  text-transform: uppercase;
   white-space: nowrap;
 }
-.ui-badge--sm { min-height: 18px; padding: 2px 5px; font-size: 9px; }
-.ui-badge--accent { border-color: var(--color-border-accent-muted); background: var(--color-accent-soft); color: var(--color-accent-strong); }
-.ui-badge--success { border-color: color-mix(in srgb, var(--color-success) 38%, var(--color-border)); background: var(--color-success-surface); color: var(--color-success); }
-.ui-badge--warning { border-color: color-mix(in srgb, var(--color-warning) 38%, var(--color-border)); background: var(--color-warning-surface); color: var(--color-warning); }
-.ui-badge--danger { border-color: color-mix(in srgb, var(--color-danger) 38%, var(--color-border)); background: var(--color-danger-surface); color: var(--color-danger); }
-.ui-badge--info { border-color: color-mix(in srgb, var(--color-info) 38%, var(--color-border)); background: var(--color-info-surface); color: var(--color-info); }
-.ui-status-badge__dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.ui-badge--sm { min-height: 0; padding: 0; font-size: 9.5px; }
+.ui-badge--accent { color: var(--color-accent-strong); }
+.ui-badge--success { color: var(--color-success); }
+.ui-badge--warning { color: var(--color-warning); }
+.ui-badge--danger { color: var(--color-danger); }
+.ui-badge--info { color: var(--color-info); }
+.ui-status-badge__dot { width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: currentColor; }
 .ui-capability-labels {
   display: inline-flex;
   align-items: center;
@@ -233,7 +235,7 @@
   padding: var(--space-3);
   display: grid;
   gap: var(--space-2);
-  border: 1px solid var(--color-border-subtle);
+  border: 0;
   border-radius: var(--radius-sm);
   background: var(--color-surface-subtle);
 }
@@ -266,8 +268,8 @@
 .ui-tab.is-active::after { background: var(--color-accent); }
 .ui-tab:disabled { opacity: .45; cursor: not-allowed; }
 .ui-tabs--sm .ui-tab { min-height: var(--control-height-sm); padding-inline: 10px; }
-.ui-tab__count { min-width: 18px; height: 18px; padding: 0 5px; display: inline-grid; place-items: center; border-radius: var(--radius-xs); background: var(--color-surface-muted); color: var(--color-text-muted); font: 650 9px/1 var(--font-mono); font-variant-numeric: tabular-nums; }
-.ui-tab.is-active .ui-tab__count { background: var(--color-accent-soft); color: var(--color-accent-strong); }
+.ui-tab__count { min-width: 0; height: auto; padding: 0; display: inline-flex; align-items: center; border-radius: 0; background: transparent; color: var(--color-text-muted); opacity: .75; font: 600 10px/1 var(--font-mono); font-variant-numeric: tabular-nums; }
+.ui-tab.is-active .ui-tab__count { background: transparent; color: var(--color-accent-strong); opacity: 1; }
 
 /* Canonical information hierarchy. Feature styles control layout, never type rank. */
 .ui-type { min-width: 0; margin: 0; }
@@ -433,15 +435,15 @@
   .ui-page-header__utility { overflow-x: auto; scrollbar-width: thin; }
   .ui-page-header__metrics > div { min-width: 68px; padding-inline: 9px; }
 }
-.ui-card { min-width: 0; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-md); background: var(--color-surface-subtle); color: var(--color-text); }
+.ui-card { min-width: 0; border: 0; border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); }
 .ui-card--padding-none { padding: 0; }
 .ui-card--padding-sm { padding: var(--space-3); }
 .ui-card--padding-md { padding: var(--space-4); }
 .ui-card--padding-lg { padding: var(--space-6); }
-.ui-card--subtle { border-color: transparent; background: var(--color-surface-subtle); }
-.ui-card--plain { border-color: transparent; background: transparent; }
-.ui-card--interactive { border-color: var(--color-border); background: var(--color-surface-raised); }
-.ui-card--accent { border-color: var(--color-border-accent-muted); background: var(--color-surface-accent-subtle); }
+.ui-card--subtle { border: 0; background: var(--color-surface-subtle); }
+.ui-card--plain { border: 0; background: transparent; }
+.ui-card--interactive { border: 0; background: var(--color-surface-raised); }
+.ui-card--accent { border: 0; border-left: 2px solid var(--color-accent); background: var(--color-surface-accent-subtle); }
 .ui-divider { min-height: 1px; display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-xs); }
 .ui-divider::before, .ui-divider::after { content: ''; height: 1px; flex: 1; background: var(--color-border); }
 
@@ -451,7 +453,7 @@
 .ui-empty-state strong { color: var(--color-text-strong); font: 560 var(--font-size-lg)/1.2 var(--font-display); }
 .ui-empty-state > span:not(.ui-empty-state__icon) { max-width: 42ch; font-size: var(--font-size-xs); line-height: var(--line-height-body); }
 .ui-empty-state__action { margin-top: var(--space-2); }
-.ui-callout { min-width: 0; padding: var(--space-3); display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-info-surface); color: var(--color-info); }
+.ui-callout { min-width: 0; padding: var(--space-3); display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); border: 0; border-left: 2px solid currentColor; border-radius: var(--radius-sm); background: var(--color-info-surface); color: var(--color-info); }
 .ui-callout--success { background: var(--color-success-surface); color: var(--color-success); }
 .ui-callout--warning { background: var(--color-warning-surface); color: var(--color-warning); }
 .ui-callout--danger { background: var(--color-danger-surface); color: var(--color-danger); }

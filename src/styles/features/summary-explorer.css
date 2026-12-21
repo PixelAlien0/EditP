@@ -259,9 +259,9 @@
 .summary-explorer-row__title span {
   flex: 0 0 auto;
   padding: 3px 6px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-subtle);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--color-text-muted);
   font: 700 var(--font-size-xs)/1 var(--font-ui);
 }

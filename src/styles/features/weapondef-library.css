@@ -61,7 +61,7 @@
 .weapondef-editor__group-heading > div { min-width: 0; display: grid; gap: var(--space-1); }
 .weapondef-editor__source-stats { flex: 0 0 auto; color: var(--color-text-muted); font: var(--font-size-xs)/1 var(--font-mono); }
 .weapondef-editor__identity { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); align-items: start; }
-.weapondef-editor__export-policy { padding: var(--space-3) var(--space-4); display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-sm); background: var(--color-surface-subtle); }
+.weapondef-editor__export-policy { padding: var(--space-3) var(--space-4); display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); border: 0; border-radius: var(--radius-sm); background: var(--color-surface-subtle); }
 .weapondef-editor__export-policy > div { min-width: 0; display: grid; gap: var(--space-1); }
 .weapondef-editor__export-policy strong { color: var(--color-text-strong); font-size: var(--font-size-sm); }
 .weapondef-editor__export-policy span { color: var(--color-text-muted); font-size: var(--font-size-xs); line-height: 1.45; }

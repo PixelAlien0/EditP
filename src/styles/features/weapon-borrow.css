@@ -90,9 +90,9 @@
   display: inline-flex;
   align-items: center;
   flex: 0 0 auto;
-  border: 1px solid var(--color-border-accent-muted);
-  border-radius: var(--radius-pill);
-  background: var(--color-accent-soft);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--color-accent-strong);
   font: 700 9px/1 var(--font-mono);
   letter-spacing: .05em;
@@ -484,9 +484,9 @@
   display: inline-flex;
   align-items: center;
   flex: 0 0 auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-subtle);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--color-text-muted);
   font: 700 8px/1 var(--font-ui);
   letter-spacing: .04em;
@@ -712,8 +712,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid currentColor;
-  border-radius: var(--radius-pill);
+  border: 0;
+  border-radius: 0;
   font: 700 8px/1 var(--font-mono);
   opacity: .8;
 }
@@ -1044,14 +1044,14 @@
 
 .weapon-substitution-status {
   flex: 0 0 auto;
-  padding: 2px 6px;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: var(--color-surface-raised);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--color-text-muted);
-  font-family: var(--font-ui);
-  font-size: 8px;
-  font-weight: 650;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
   letter-spacing: .04em;
   line-height: 1.25;
   text-transform: uppercase;

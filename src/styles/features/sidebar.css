@@ -413,7 +413,7 @@
 .unit-library-pane .unit-item-icon {
   width: 36px;
   height: 36px;
-  border: 1px solid var(--color-border-subtle);
+  border: 0;
   border-radius: var(--radius-sm);
   background: var(--color-surface-muted);
 }

@@ -6,7 +6,7 @@
   align-items: center;
   justify-content: center;
   padding: var(--space-4);
-  background: rgba(0, 0, 0, 0.75);
+  background: var(--color-overlay);
   backdrop-filter: blur(4px);
 }
 
@@ -19,7 +19,7 @@
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-lg);
   background: var(--color-surface-raised);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  box-shadow: var(--shadow-float);
   overflow: hidden;
 }
 
@@ -127,9 +127,9 @@
 
 .formula-mutator__token-chip {
   padding: 3px 8px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--color-text-muted);
   font: 600 11px/1.2 var(--font-mono);
   cursor: pointer;
@@ -166,10 +166,11 @@
 
 .formula-mutator__error {
   padding: var(--space-3) var(--space-4);
-  border: 1px solid rgba(239, 68, 68, 0.4);
-  border-radius: var(--radius-md);
-  background: rgba(239, 68, 68, 0.1);
-  color: #f87171;
+  border: 0;
+  border-left: 2px solid var(--color-danger);
+  border-radius: var(--radius-sm);
+  background: var(--color-danger-surface);
+  color: var(--color-danger);
   font-size: var(--font-size-xs);
 }
 

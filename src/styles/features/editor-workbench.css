@@ -399,7 +399,7 @@
 .main-layout.editor-shell .parameter-card--featured {
   min-height: 92px;
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border-subtle);
+  border: 0;
   border-radius: var(--radius-lg);
   background: var(--color-surface);
 }
@@ -443,7 +443,7 @@
   break-inside: avoid;
   vertical-align: top;
   min-width: 0;
-  border: 1px solid var(--color-border-subtle);
+  border: 0;
   border-radius: var(--radius-md);
   background: var(--color-surface);
   overflow: hidden;
@@ -812,8 +812,8 @@
 .editor-inspector-tabs small {
   min-width: 18px;
   padding: 3px 5px;
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-muted);
+  border-radius: 0;
+  background: transparent;
   font: 700 9px/1 var(--font-mono);
 }
 
@@ -1116,7 +1116,7 @@
   min-width: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  border: 1px solid var(--color-border-subtle);
+  border: 0;
   border-radius: var(--radius-sm);
 }
 
@@ -1433,8 +1433,8 @@
   height: 14px;
   display: grid;
   place-items: center;
-  border-radius: var(--radius-pill);
-  background: var(--color-accent-soft);
+  border-radius: 0;
+  background: transparent;
   color: var(--color-accent-strong);
   font: 700 8px/1 var(--font-mono);
 }

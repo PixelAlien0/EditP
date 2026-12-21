@@ -426,8 +426,8 @@
   flex: 0 0 auto;
   min-width: 20px;
   padding: 2px var(--space-1);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-pill);
+  border: 0;
+  border-radius: 0;
   color: var(--color-text-muted);
   font: 700 var(--font-size-metadata)/1 var(--font-mono);
   text-align: center;
@@ -839,9 +839,9 @@
   justify-self: end;
   align-self: end;
   padding: 3px 6px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-muted);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   font: 700 8px/1 var(--font-mono);
   letter-spacing: .06em;
   text-transform: uppercase;
@@ -933,11 +933,12 @@
 
 .advanced-custom-parameters__count {
   flex: none;
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  font: 600 9px/1.2 var(--font-mono);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font: 600 10px/1.2 var(--font-mono);
   color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .advanced-custom-parameters__summary {
@@ -1156,17 +1157,16 @@
 .advanced-custom-parameter__identity strong { color: var(--color-text-strong); font-size: 12px; }
 .advanced-custom-parameter__identity code { color: var(--color-text-muted); font-size: 10px; }
 .advanced-custom-parameter__status {
-  padding: 3px 6px;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
   color: var(--color-text-muted);
-  font: 650 8px/1 var(--font-mono);
-  letter-spacing: .06em;
+  font: 600 9.5px/1 var(--font-mono);
+  letter-spacing: .04em;
   text-transform: uppercase;
 }
 .advanced-custom-parameter__status.is-documented,
 .advanced-custom-parameter__status.is-editor-supported {
-  border-color: var(--color-border-accent-muted);
   color: var(--color-accent-strong);
 }
 
@@ -1419,7 +1419,7 @@
 .target-filter-row {
   --target-tone: var(--color-text-muted);
   padding: 9px 10px;
-  border: 1px solid var(--color-border-subtle);
+  border: 0;
   border-radius: var(--radius-sm);
   background: var(--color-surface-raised);
   transition: border-color 0.15s ease, background 0.15s ease;

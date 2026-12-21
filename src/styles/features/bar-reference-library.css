@@ -55,7 +55,7 @@
 
 .bar-reference-library__categories button small {
   padding: 2px 5px;
-  border-radius: var(--radius-pill);
+  border-radius: 0;
   color: var(--color-text-muted);
   font: 650 8px/1.2 var(--font-mono);
   text-align: center;
