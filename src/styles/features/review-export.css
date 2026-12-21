@@ -2152,9 +2152,11 @@
 }
 
 .review-rail-scroll {
+  min-width: 0;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
-  padding-right: 2px;
+  padding-right: 4px;
 }
 
 .review-patch-tree__empty {
@@ -2165,15 +2167,22 @@
 }
 
 .review-patch-tree__list {
+  min-width: 0;
   padding: 6px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   border: 0;
   border-radius: var(--radius-md);
   background: var(--color-surface);
 }
 
+.review-patch-node {
+  min-width: 0;
+}
+
 .review-patch-node summary {
+  min-width: 0;
   padding: 7px 9px;
   display: flex;
   align-items: center;
@@ -2195,6 +2204,7 @@
 }
 
 .review-patch-node__name {
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2202,17 +2212,21 @@
 }
 
 .review-patch-node summary code {
+  flex-shrink: 0;
   color: var(--color-text-muted);
   font: 550 10.5px/1 var(--font-mono);
 }
 
 .review-patch-node__body {
-  padding: 4px 8px 8px 14px;
+  min-width: 0;
+  padding: 4px 9px 8px 12px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
 }
 
 .review-patch-kv {
+  min-width: 0;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -2221,6 +2235,7 @@
 }
 
 .review-patch-kv span {
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   color: var(--color-text-muted);
@@ -2229,8 +2244,20 @@
 }
 
 .review-patch-kv code {
+  flex: 0 1 auto;
+  max-width: 45%;
+  overflow: hidden;
   color: var(--color-accent-strong);
+  text-align: right;
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.review-patch-node__body .text-button {
+  justify-self: start;
+  margin-top: 2px;
+  padding: 2px 0;
+  font-size: 11px;
 }
 
 .review-patch-more {

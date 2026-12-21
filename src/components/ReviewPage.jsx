@@ -376,16 +376,19 @@ export default function ReviewPage({
                     ) : sortedPatchedUnits.map(unit => (
                       <details key={unit.id} className="review-patch-node">
                         <summary>
-                          <span className="review-patch-node__name">{unit.name}</span>
+                          <span className="review-patch-node__name" title={unit.name}>{unit.name}</span>
                           <code>{unit.entries.length}</code>
                         </summary>
                         <div className="review-patch-node__body">
-                          {unit.entries.slice(0, 12).map(([key, val]) => (
-                            <div key={key} className="review-patch-kv">
-                              <span>{key}</span>
-                              <code>{formatPatchValue(val)}</code>
-                            </div>
-                          ))}
+                          {unit.entries.slice(0, 12).map(([key, val]) => {
+                            const formattedValue = formatPatchValue(val);
+                            return (
+                              <div key={key} className="review-patch-kv">
+                                <span title={key}>{key}</span>
+                                <code title={formattedValue}>{formattedValue}</code>
+                              </div>
+                            );
+                          })}
                           {unit.entries.length > 12 && (
                             <small className="review-patch-more">+{unit.entries.length - 12} more</small>
                           )}
