@@ -44,6 +44,7 @@ export default function AppHeader({
   onCommunity,
   onExport,
   onImport,
+  onPrefetchWorkspace,
 }) {
   const [toolsOpen, setToolsOpen] = useState(false);
   const toolsRef = useRef(null);
@@ -107,6 +108,8 @@ export default function AppHeader({
               className={activeWorkspace === workspace.id ? 'active' : ''}
               aria-current={activeWorkspace === workspace.id ? 'page' : undefined}
               title={progress?.label}
+              onPointerEnter={() => onPrefetchWorkspace?.(workspace.id)}
+              onFocus={() => onPrefetchWorkspace?.(workspace.id)}
               onClick={() => onWorkspaceChange(workspace.id)}
             >
               <span className="workflow-nav__step">{workspace.step}</span>

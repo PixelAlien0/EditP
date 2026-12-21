@@ -131,8 +131,8 @@
   --shadow-focus: 0 0 0 3px var(--color-focus-ring);
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-decelerate: cubic-bezier(0, 0, 0, 1);
-  --motion-fast: 150ms ease;
-  --motion-pane: 250ms cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-fast: 120ms cubic-bezier(0.2, 0, 0, 1);
+  --motion-pane: 180ms cubic-bezier(0.16, 1, 0.3, 1);
 
   /* Temporary semantic aliases for legacy surfaces still being migrated. */
   --bg-0: var(--color-canvas);

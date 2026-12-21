@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useMemo, useEffect, useCallback } from 'react';
+import { lazy, startTransition, Suspense, useState, useMemo, useEffect, useCallback } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { BUILD_MENU_PACKS } from './data/build-menu-packs.js';
 import { useOnlinePresence } from './hooks/useOnlinePresence.js';
@@ -56,18 +56,39 @@ const WEAPON_LAB_ENABLED = isFeatureFlagEnabled('weapon-lab');
 const BATCH_ADJUST_ENABLED = isFeatureFlagEnabled('batch-adjust');
 const MUTATOR_TOOLS_ENABLED = isFeatureFlagEnabled('mutator-tools');
 
-const LazyDesignerPage = lazy(() => import('./components/DesignerPage.jsx'));
-const LazyCollectionsPage = lazy(() => import('./components/CollectionsPage.jsx'));
-const LazyPresetGalleryPage = lazy(() => import('./components/PresetGalleryPage.jsx'));
-const LazyReviewPage = lazy(() => import('./components/ReviewPage.jsx'));
+const ROUTE_LOADERS = Object.freeze({
+  designer: () => import('./components/DesignerPage.jsx'),
+  collections: () => import('./components/CollectionsPage.jsx'),
+  'preset-gallery': () => import('./components/PresetGalleryPage.jsx'),
+  review: () => import('./components/ReviewPage.jsx'),
+  'tweak-lab': () => import('./components/TweakPackageLabPage.jsx'),
+  'ai-audit': () => import('./components/BarbarianAiAuditPage.jsx'),
+  'weapondef-library': () => import('./components/WeaponDefLibraryPage.jsx'),
+  'reference-library': () => import('./components/BarReferenceLibraryPage.jsx'),
+  'update-center': () => import('./components/BarUpdateCenterPage.jsx'),
+  community: () => import('./components/CommunityGalleryPage.jsx'),
+  'weapon-lab': () => import('./components/WeaponLaboratoryPage.jsx'),
+});
+const prefetchedRoutes = new Set();
+function prefetchRoute(routeId) {
+  const loader = ROUTE_LOADERS[routeId];
+  if (!loader || prefetchedRoutes.has(routeId)) return;
+  prefetchedRoutes.add(routeId);
+  loader().catch(() => prefetchedRoutes.delete(routeId));
+}
+
+const LazyDesignerPage = lazy(ROUTE_LOADERS.designer);
+const LazyCollectionsPage = lazy(ROUTE_LOADERS.collections);
+const LazyPresetGalleryPage = lazy(ROUTE_LOADERS['preset-gallery']);
+const LazyReviewPage = lazy(ROUTE_LOADERS.review);
 const LazyBatchAdjustDialog = lazy(() => import('./components/BatchAdjustDialog.jsx'));
 const LazySummaryExplorerDialog = lazy(() => import('./components/SummaryExplorerDialog.jsx'));
-const LazyTweakPackageLabPage = lazy(() => import('./components/TweakPackageLabPage.jsx'));
-const LazyBarbarianAiAuditPage = lazy(() => import('./components/BarbarianAiAuditPage.jsx'));
-const LazyWeaponDefLibraryPage = lazy(() => import('./components/WeaponDefLibraryPage.jsx'));
-const LazyBarReferenceLibraryPage = lazy(() => import('./components/BarReferenceLibraryPage.jsx'));
-const LazyBarUpdateCenterPage = lazy(() => import('./components/BarUpdateCenterPage.jsx'));
-const LazyCommunityGalleryPage = lazy(() => import('./components/CommunityGalleryPage.jsx'));
+const LazyTweakPackageLabPage = lazy(ROUTE_LOADERS['tweak-lab']);
+const LazyBarbarianAiAuditPage = lazy(ROUTE_LOADERS['ai-audit']);
+const LazyWeaponDefLibraryPage = lazy(ROUTE_LOADERS['weapondef-library']);
+const LazyBarReferenceLibraryPage = lazy(ROUTE_LOADERS['reference-library']);
+const LazyBarUpdateCenterPage = lazy(ROUTE_LOADERS['update-center']);
+const LazyCommunityGalleryPage = lazy(ROUTE_LOADERS.community);
 const LazyFormulaMutatorDialog = MUTATOR_TOOLS_ENABLED
   ? lazy(() => import('./components/FormulaMutatorDialog.jsx'))
   : null;
@@ -75,7 +96,7 @@ const LazyCarrierDroneWorkbenchDialog = lazy(() => import('./components/CarrierD
 const LazyMutationLabDialog = MUTATOR_TOOLS_ENABLED
   ? lazy(() => import('./components/MutationLabDialog.jsx'))
   : null;
-const LazyWeaponLaboratoryPage = lazy(() => import('./components/WeaponLaboratoryPage.jsx'));
+const LazyWeaponLaboratoryPage = lazy(ROUTE_LOADERS['weapon-lab']);
 
 export default function App() {
   const {
@@ -108,6 +129,30 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [showModifiedOnly, setShowModifiedOnly] = useState(false);
   const [selectedUnitId, setSelectedUnitId] = useState('armdfly');
+
+  const openWorkspaceFromMenu = useCallback(workspaceId => {
+    prefetchRoute(workspaceId);
+    startTransition(() => {
+      setShowDesignerPanel(workspaceId === 'designer');
+      setShowPresetGallery(workspaceId === 'preset-gallery');
+      setActiveWorkspace(workspaceId);
+      setShowMainMenu(false);
+    });
+  }, []);
+
+  useEffect(() => {
+    const warm = () => {
+      prefetchRoute('designer');
+      prefetchRoute('collections');
+      prefetchRoute('review');
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(warm, { timeout: 1800 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = window.setTimeout(warm, 600);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const {
     state: projectStore,
@@ -1241,72 +1286,18 @@ export default function App() {
           gameDataSnapshot={gameDataSnapshot}
           onToggleTheme={() => setThemeMode(mode => mode === 'dark' ? 'light' : 'dark')}
           onOpenCredits={() => setShowCreditsModal(true)}
-          onEditUnits={() => {
-            setShowDesignerPanel(false);
-            setShowPresetGallery(false);
-            setActiveWorkspace('edit');
-            setShowMainMenu(false);
-          }}
-          onBuildMenus={() => {
-            setShowPresetGallery(false);
-            setShowDesignerPanel(true);
-            setActiveWorkspace('designer');
-            setShowMainMenu(false);
-          }}
-          onReviewExport={() => {
-            setShowDesignerPanel(false);
-            setShowPresetGallery(false);
-            setActiveWorkspace('review');
-            setShowMainMenu(false);
-          }}
-          onCollections={() => {
-            setShowDesignerPanel(false);
-            setShowPresetGallery(false);
-            setActiveWorkspace('collections');
-            setShowMainMenu(false);
-          }}
-          onPresetGallery={() => {
-            setShowDesignerPanel(false);
-            setShowPresetGallery(true);
-            setActiveWorkspace('preset-gallery');
-            setShowMainMenu(false);
-          }}
-          onTweakLab={() => {
-            setShowDesignerPanel(false);
-            setShowPresetGallery(false);
-            setActiveWorkspace('tweak-lab');
-            setShowMainMenu(false);
-          }}
-          onAiAudit={() => {
-            setShowDesignerPanel(false);
-            setShowPresetGallery(false);
-            setActiveWorkspace('ai-audit');
-            setShowMainMenu(false);
-          }}
-          onWeaponDefLibrary={() => {
-            setShowDesignerPanel(false);
-            setShowPresetGallery(false);
-            setActiveWorkspace('weapondef-library');
-            setShowMainMenu(false);
-          }}
-          onReferenceLibrary={() => {
-            setShowDesignerPanel(false);
-            setShowPresetGallery(false);
-            setActiveWorkspace('reference-library');
-            setShowMainMenu(false);
-          }}
-          onUpdateCenter={() => {
-            setShowDesignerPanel(false);
-            setShowPresetGallery(false);
-            setActiveWorkspace('update-center');
-            setShowMainMenu(false);
-          }}
-          onCommunity={() => {
-            setShowDesignerPanel(false);
-            setShowPresetGallery(false);
-            setActiveWorkspace('community');
-            setShowMainMenu(false);
-          }}
+          onEditUnits={() => openWorkspaceFromMenu('edit')}
+          onBuildMenus={() => openWorkspaceFromMenu('designer')}
+          onReviewExport={() => openWorkspaceFromMenu('review')}
+          onCollections={() => openWorkspaceFromMenu('collections')}
+          onPresetGallery={() => openWorkspaceFromMenu('preset-gallery')}
+          onTweakLab={() => openWorkspaceFromMenu('tweak-lab')}
+          onAiAudit={() => openWorkspaceFromMenu('ai-audit')}
+          onWeaponDefLibrary={() => openWorkspaceFromMenu('weapondef-library')}
+          onReferenceLibrary={() => openWorkspaceFromMenu('reference-library')}
+          onUpdateCenter={() => openWorkspaceFromMenu('update-center')}
+          onCommunity={() => openWorkspaceFromMenu('community')}
+          onPrefetchWorkspace={prefetchRoute}
           onLoadProject={handleImportConfig}
           onSaveProject={handleExportConfig}
         />
@@ -1352,9 +1343,13 @@ export default function App() {
         batchAdjustEnabled={BATCH_ADJUST_ENABLED}
         mutatorToolsEnabled={MUTATOR_TOOLS_ENABLED}
         onWorkspaceChange={workspaceId => {
-          setShowDesignerPanel(workspaceId === 'designer');
-          setActiveWorkspace(workspaceId);
+          prefetchRoute(workspaceId);
+          startTransition(() => {
+            setShowDesignerPanel(workspaceId === 'designer');
+            setActiveWorkspace(workspaceId);
+          });
         }}
+        onPrefetchWorkspace={prefetchRoute}
         onMainMenu={() => setShowMainMenu(true)}
         onToggleTheme={() => setThemeMode(mode => mode === 'dark' ? 'light' : 'dark')}
         onUndo={handleUndo}

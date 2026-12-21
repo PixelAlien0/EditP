@@ -103,6 +103,7 @@ export default function MainMenu({
   onCommunity,
   onLoadProject,
   onSaveProject,
+  onPrefetchWorkspace,
 }) {
   const hasWork = projectChangeCount > 0;
   const currentProjectName = projectName?.trim() || 'Untitled BAR project';
@@ -111,6 +112,7 @@ export default function MainMenu({
   const workspaces = [
     {
       id: 'edit',
+      routeId: 'edit',
       title: 'Edit units',
       description: 'Tune stats, weapons, behavior, assets, and custom clones.',
       meta: hasWork ? `${projectChangeCount.toLocaleString()} edited` : `${unitCount.toLocaleString()} units`,
@@ -119,6 +121,7 @@ export default function MainMenu({
     },
     {
       id: 'build',
+      routeId: 'designer',
       title: 'Build menus',
       description: 'Compose factory and builder production rosters.',
       meta: rosterCount ? `${rosterCount} rosters changed` : 'No roster edits',
@@ -127,6 +130,7 @@ export default function MainMenu({
     },
     {
       id: 'review',
+      routeId: 'review',
       title: 'Review & export',
       description: 'Validate definitions, inspect Lua, and copy lobby commands.',
       meta: hasWork ? 'Ready for review' : 'No pending changes',
@@ -136,14 +140,14 @@ export default function MainMenu({
   ];
 
   const tools = [
-    { id: 'community', title: 'Community', description: 'Public creator projects', onSelect: onCommunity },
-    { id: 'collections', title: 'Collections', description: 'Reusable unit sets', onSelect: onCollections },
-    { id: 'presets', title: 'Preset Gallery', description: 'Saved snapshots', onSelect: onPresetGallery },
-    { id: 'tweak-lab', title: 'Tweak Package Lab', description: 'Static Lua analysis', onSelect: onTweakLab },
-    { id: 'ai-audit', title: 'AI Package Audit', description: 'Skirmish AI checks', onSelect: onAiAudit },
-    { id: 'weapondefs', title: 'WeaponDef Library', description: 'Supporting defs', onSelect: onWeaponDefLibrary },
-    { id: 'reference', title: 'BAR Reference Library', description: 'Verified game data', onSelect: onReferenceLibrary },
-    { id: 'updates', title: 'BAR Update Center', description: 'Snapshot deltas', onSelect: onUpdateCenter },
+    { id: 'community', routeId: 'community', title: 'Community', description: 'Public creator projects', onSelect: onCommunity },
+    { id: 'collections', routeId: 'collections', title: 'Collections', description: 'Reusable unit sets', onSelect: onCollections },
+    { id: 'presets', routeId: 'preset-gallery', title: 'Preset Gallery', description: 'Saved snapshots', onSelect: onPresetGallery },
+    { id: 'tweak-lab', routeId: 'tweak-lab', title: 'Tweak Package Lab', description: 'Static Lua analysis', onSelect: onTweakLab },
+    { id: 'ai-audit', routeId: 'ai-audit', title: 'AI Package Audit', description: 'Skirmish AI checks', onSelect: onAiAudit },
+    { id: 'weapondefs', routeId: 'weapondef-library', title: 'WeaponDef Library', description: 'Supporting defs', onSelect: onWeaponDefLibrary },
+    { id: 'reference', routeId: 'reference-library', title: 'BAR Reference Library', description: 'Verified game data', onSelect: onReferenceLibrary },
+    { id: 'updates', routeId: 'update-center', title: 'BAR Update Center', description: 'Snapshot deltas', onSelect: onUpdateCenter },
   ];
 
   return (
@@ -240,6 +244,8 @@ export default function MainMenu({
                   key={item.id}
                   type="button"
                   className="main-menu__workspace-card"
+                  onPointerEnter={() => onPrefetchWorkspace?.(item.routeId)}
+                  onFocus={() => onPrefetchWorkspace?.(item.routeId)}
                   onClick={item.onSelect}
                 >
                   <div className="main-menu__workspace-head">
@@ -263,6 +269,8 @@ export default function MainMenu({
                   type="button"
                   key={tool.id}
                   className="main-menu__tool-item"
+                  onPointerEnter={() => onPrefetchWorkspace?.(tool.routeId)}
+                  onFocus={() => onPrefetchWorkspace?.(tool.routeId)}
                   onClick={tool.onSelect}
                 >
                   <span className="main-menu__tool-icon" aria-hidden="true">

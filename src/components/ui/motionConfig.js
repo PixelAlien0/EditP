@@ -1,16 +1,16 @@
 export const MOTION_TIMING = Object.freeze({
   instant: 0,
-  micro: 0.1,
-  feedback: 0.12,
-  exit: 0.14,
-  enter: 0.18,
-  panel: 0.2,
+  micro: 0.08,
+  feedback: 0.1,
+  exit: 0.09,
+  enter: 0.14,
+  panel: 0.16,
 });
 
 export const MOTION_EASE = Object.freeze({
-  standard: 'easeOut',
-  enter: 'easeOut',
-  exit: 'easeIn',
+  standard: Object.freeze([0.16, 1, 0.3, 1]),
+  enter: Object.freeze([0.16, 1, 0.3, 1]),
+  exit: Object.freeze([0.4, 0, 1, 1]),
 });
 
 export const MOTION_DISTANCE = Object.freeze({
