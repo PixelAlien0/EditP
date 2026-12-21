@@ -6,14 +6,14 @@
   "sourceCommit": "eae0d88836ad4add6c6ce4161e849b6f16724fa4",
   "sourceDate": "2026-12-21T15:38:02+01:00",
   "counts": {
-    "units": 1801,
-    "descriptions": 1801,
-    "defaults": 1801,
-    "weaponDefs": 1897,
-    "categories": 1801,
+    "units": 1803,
+    "descriptions": 1803,
+    "defaults": 1803,
+    "weaponDefs": 1931,
+    "categories": 1803,
     "rosters": 170,
     "explosions": 133,
-    "artwork": 1801,
+    "artwork": 1803,
     "tacticalIcons": 966,
     "assetReferences": 4917,
     "customParameters": 258
@@ -22,17 +22,17 @@
     "units": {
       "path": "src/data/units.json",
       "schemaVersion": 2,
-      "sha256": "af6192507ca2b0e8a36a8a2d9559e51f6ffd40238f883c529f6d3fc747cc1709"
+      "sha256": "81c95a57855925f2d4543aeaff7e39916ce6000bdc4e04a483c8c2767afc0ce2"
     },
     "defaults": {
       "path": "src/data/unit-defaults.json",
       "schemaVersion": 2,
-      "sha256": "b45ce65c30da8fa40724b9d6b6d6772f808704ae99b9bf0b4d0b792c35c93688"
+      "sha256": "fcc4275a721982c6ba56dbd876815a3bd3222f512b56d4a14f1ca2de719b7c9b"
     },
     "categories": {
       "path": "src/data/unit-categories.json",
       "schemaVersion": 2,
-      "sha256": "9bfbeaeea53f6118c3c5de28f64d3f024a5891f9a49a0ffc5659e30f7c2e8347"
+      "sha256": "f696b64a063269571cd707bb44c00bf142352510ec41a67d508cbad6e13e8d39"
     },
     "rosters": {
       "path": "src/data/factory-rosters.json",
@@ -47,7 +47,7 @@
     "artwork": {
       "path": "src/data/unitpic-manifest.json",
       "schemaVersion": 2,
-      "sha256": "5b565742b874d6dcb623f73d41bc69def382890e1bbf652a5621709314a84ed8"
+      "sha256": "d169ddb90528804fe21d4d19435e3c2432f09b6484e75a0e6d81552adc8c2399"
     },
     "tacticalIcons": {
       "path": "src/data/tactical-icon-manifest.json",

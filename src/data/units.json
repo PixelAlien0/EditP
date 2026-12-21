@@ -1812,7 +1812,9 @@
     "scav_armminebomber": "scav_armminebomber",
     "armcomnew": "armcomnew",
     "xl": "xl",
-    "corgatr": "corgatr"
+    "corgatr": "corgatr",
+    "scavengerbossv4": "Colossus",
+    "scavengerbossv5": "Devourer"
   },
   "descriptions": {
     "legsplab": "Constructs Seaplanes",
@@ -3615,6 +3617,8 @@
     "scav_armminebomber": "",
     "armcomnew": "",
     "xl": "",
-    "corgatr": ""
+    "corgatr": "",
+    "scavengerbossv4": "Scavenger Doom Warmachine",
+    "scavengerbossv5": "Destroyer of Worlds"
   }
 }

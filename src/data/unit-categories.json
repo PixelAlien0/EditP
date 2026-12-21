@@ -8064,5 +8064,15 @@
   "corgatr": [
     "defenses",
     "t2"
+  ],
+  "scavengerbossv4": [
+    "bots",
+    "scavenger",
+    "t4"
+  ],
+  "scavengerbossv5": [
+    "bots",
+    "scavenger",
+    "t4"
   ]
 }

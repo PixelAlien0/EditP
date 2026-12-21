@@ -93,7 +93,7 @@ export function ParameterMatrix({
                   {group.description && <small>{group.description}</small>}
                 </span>
                 <span className="parameter-group-heading__meta">
-                  <span><strong>{group.parameters.length}</strong> fields</span>
+                  <span><strong>{group.parameters.length}</strong> {group.parameters.length === 1 ? 'field' : 'fields'}</span>
                   {modifiedCount > 0 && <span className="is-edited"><strong>{modifiedCount}</strong> edited</span>}
                 </span>
                 <span className="parameter-group-heading__chevron" aria-hidden="true">

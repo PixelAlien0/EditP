@@ -11,11 +11,11 @@
     "fit": "contain"
   },
   "stats": {
-    "unitCount": 1801,
+    "unitCount": 1803,
     "sourceCount": 1428,
     "uniqueAssetCount": 1404,
     "assetBytes": 14740358,
-    "unresolvedSourceCount": 23,
+    "unresolvedSourceCount": 17,
     "failedSourceCount": 0,
     "scavengerUnitCount": 775,
     "scavengerResolvedCount": 772,
@@ -1824,7 +1824,9 @@
     "scav_armminebomber": "/unitpics/assets/bd256b0cf86252f72136.webp",
     "armcomnew": "/unitpics/assets/284b191dbc9e8b42d5e5.webp",
     "xl": "/unitpics/assets/2c2e50fef21c579d3774.webp",
-    "corgatr": "/logo.svg"
+    "corgatr": "/logo.svg",
+    "scavengerbossv4": "/unitpics/assets/9c5b6e8abfcafa72ca51.webp",
+    "scavengerbossv5": "/unitpics/assets/11d0166f045797c4cda0.webp"
   },
   "pictures": {
     "LEGESTOR.dds": "/unitpics/assets/2ad8fc90bc7f2f78cab3.webp",

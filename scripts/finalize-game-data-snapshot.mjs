@@ -76,17 +76,35 @@ const pictureLookup = new Map(
     url,
   ])
 );
-const placeholders = [];
-const artworkUnits = reconcileOrdered(datasets.artwork.units, unitId => {
+const pictureByBasename = new Map();
+for (const [picture, url] of pictureLookup.entries()) {
+  const basename = picture.split('/').at(-1);
+  if (basename && !pictureByBasename.has(basename)) {
+    pictureByBasename.set(basename, url);
+  }
+}
+const resolveBuildPic = unitId => {
   const buildPicture = normalizeBuildPicture(datasets.defaults[unitId]?.buildpic);
-  return pictureLookup.get(buildPicture) || '/logo.svg';
-});
+  if (!buildPicture) return '/logo.svg';
+  return pictureLookup.get(buildPicture)
+    || pictureByBasename.get(buildPicture.split('/').at(-1))
+    || '/logo.svg';
+};
+const placeholders = [];
+const artworkUnits = reconcileOrdered(datasets.artwork.units, resolveBuildPic);
 for (const [unitId, resolved] of Object.entries(artworkUnits)) {
-  if (resolved === '/logo.svg' && unitId.startsWith('scav_')) {
-    const baseResolved = artworkUnits[unitId.slice(5)];
-    if (baseResolved && baseResolved !== '/logo.svg') {
-      artworkUnits[unitId] = baseResolved;
+  if (resolved === '/logo.svg') {
+    const byBuildPic = resolveBuildPic(unitId);
+    if (byBuildPic !== '/logo.svg') {
+      artworkUnits[unitId] = byBuildPic;
       continue;
+    }
+    if (unitId.startsWith('scav_')) {
+      const baseResolved = artworkUnits[unitId.slice(5)];
+      if (baseResolved && baseResolved !== '/logo.svg') {
+        artworkUnits[unitId] = baseResolved;
+        continue;
+      }
     }
   }
   if (resolved === '/logo.svg') placeholders.push(unitId);

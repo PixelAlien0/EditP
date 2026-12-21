@@ -5,6 +5,10 @@ import CustomParameterControl from './CustomParameterControl.jsx';
 import CustomParameterContractBundles from './CustomParameterContractBundles.jsx';
 import DiscoveredKeyReviewWorkbench from './DiscoveredKeyReviewWorkbench.jsx';
 import {
+  CUSTOM_PARAMETER_BUNDLES,
+  getCustomParameterBundleState,
+} from '../../config/customParameterBundles.js';
+import {
   CUSTOM_PARAMETER_BY_KEY,
   CUSTOM_PARAMETER_CATALOG,
   coerceCustomParameterValue,
@@ -70,25 +74,25 @@ function ArmorProfileField({ defaults, tweaks, onChange }) {
   return (
     <section className={`armor-profile-field ${modified ? 'is-modified' : ''}`} aria-labelledby="armor-profile-field-title">
       <div className="armor-profile-field__identity">
-        <span>Tweak-defined armor contract</span>
         <h4 id="armor-profile-field-title">Unit armor profile</h4>
-        <p>Weapons with a matching <code>damage.&lt;profile&gt;</code> value use that damage against this unit.</p>
+        <p>Matches weapon <code>damage.&lt;profile&gt;</code> entries against this unit.</p>
       </div>
-      <label>
-        <span>Profile ID</span>
+      <div className="armor-profile-field__control">
         <input
           className="ui-control"
+          aria-label="Unit armor profile ID"
           value={value ?? ''}
-          placeholder="e.g. armored"
-          aria-describedby="armor-profile-field-help"
+          placeholder="e.g. armored (lowercase, _)"
+          title="Lowercase letters, numbers, and underscores. Configure the same ID under a weapon's Custom armor damage section."
           onChange={event => {
             const next = event.target.value.trim().toLowerCase().replace(/[\s-]+/g, '_').replace(/[^a-z0-9_]/g, '');
             onChange(tweakKey, next || undefined);
           }}
         />
-      </label>
-      <Button size="sm" variant="ghost" disabled={!modified} onClick={() => onChange(tweakKey, undefined)}>Reset</Button>
-      <small id="armor-profile-field-help">Lowercase letters, numbers, and underscores. Configure the same ID under a weapon’s Custom armor damage section.</small>
+        {modified && (
+          <Button size="sm" variant="quiet" onClick={() => onChange(tweakKey, undefined)}>Reset</Button>
+        )}
+      </div>
     </section>
   );
 }
@@ -107,6 +111,7 @@ export default function AdvancedCustomParameters({
   const [collapsedGroups, setCollapsedGroups] = useState({});
   const [expandedInfoKeys, setExpandedInfoKeys] = useState({});
   const [showCustomComposer, setShowCustomComposer] = useState(false);
+  const [bundlesOpen, setBundlesOpen] = useState(false);
   const [customKey, setCustomKey] = useState('');
   const [draftType, setDraftType] = useState('string');
   const [draftValue, setDraftValue] = useState('');
@@ -136,6 +141,11 @@ export default function AdvancedCustomParameters({
   const registeredCount = useMemo(
     () => CUSTOM_PARAMETER_CATALOG.filter(param => !CORE_CUSTOM_KEYS.has(param.key)).length,
     [],
+  );
+
+  const configuredBundlesCount = useMemo(
+    () => CUSTOM_PARAMETER_BUNDLES.filter(entry => getCustomParameterBundleState(entry, defaults, tweaks).status !== 'inactive').length,
+    [defaults, tweaks],
   );
 
   const matrixParameters = useMemo(() => {
@@ -242,7 +252,7 @@ export default function AdvancedCustomParameters({
           </div>
         </div>
 
-        <div className="custom-param-matrix-row__control">
+        <div className={`custom-param-matrix-row__control${modified ? ' has-reset' : ''}`}>
           <CustomParameterControl
             definition={definition || { key: shortKey, type }}
             label={label}
@@ -250,14 +260,15 @@ export default function AdvancedCustomParameters({
             onChange={nextValue => onChange(tweakKey, nextValue)}
             referenceCatalogs={referenceCatalogs}
           />
-          <Button
-            size="sm"
-            variant="quiet"
-            disabled={!modified}
-            onClick={() => onChange(tweakKey, undefined)}
-          >
-            {modified ? 'Reset' : '—'}
-          </Button>
+          {modified && (
+            <Button
+              size="sm"
+              variant="quiet"
+              onClick={() => onChange(tweakKey, undefined)}
+            >
+              Reset
+            </Button>
+          )}
         </div>
 
         {infoOpen && (
@@ -289,14 +300,6 @@ export default function AdvancedCustomParameters({
         </div>
 
         <div className="custom-params-toolbar__controls">
-          <input
-            type="search"
-            className="ui-control custom-params-search"
-            aria-label="Filter custom parameters"
-            placeholder="Filter keys or labels…"
-            value={searchQuery}
-            onChange={event => setSearchQuery(event.target.value)}
-          />
           <div className="custom-params-scope" role="group" aria-label="Custom parameter visibility">
             <button
               type="button"
@@ -315,6 +318,14 @@ export default function AdvancedCustomParameters({
               All ({registeredCount})
             </button>
           </div>
+          <input
+            type="search"
+            className="ui-control custom-params-search"
+            aria-label="Filter custom parameters"
+            placeholder="Filter keys…"
+            value={searchQuery}
+            onChange={event => setSearchQuery(event.target.value)}
+          />
           <Button size="sm" variant="secondary" onClick={() => setShowCustomComposer(current => !current)}>
             {showCustomComposer ? 'Close' : '+ Custom key'}
           </Button>
@@ -357,11 +368,34 @@ export default function AdvancedCustomParameters({
         </div>
       )}
 
-      <CustomParameterContractBundles
-        defaults={defaults}
-        tweaks={tweaks}
-        onApplyPatch={onApplyProfile || (patch => Object.entries(patch).forEach(([key, value]) => onChange(key, value)))}
-      />
+      <div className={`custom-params-bundles-drawer${bundlesOpen ? ' is-open' : ''}`}>
+        <button
+          type="button"
+          className="custom-params-bundles-toggle"
+          aria-expanded={bundlesOpen}
+          onClick={() => setBundlesOpen(current => !current)}
+        >
+          <span className="custom-params-bundles-toggle__copy">
+            <strong>Contract bundles</strong>
+            <small>
+              {configuredBundlesCount > 0
+                ? `${configuredBundlesCount} active · ${CUSTOM_PARAMETER_BUNDLES.length} setups`
+                : `${CUSTOM_PARAMETER_BUNDLES.length} starter setups`}
+            </small>
+          </span>
+          <span className="custom-params-bundles-toggle__chevron" aria-hidden="true">
+            <svg viewBox="0 0 16 16"><path d="m4 6 4 4 4-4" /></svg>
+          </span>
+        </button>
+        {bundlesOpen && (
+          <CustomParameterContractBundles
+            compact
+            defaults={defaults}
+            tweaks={tweaks}
+            onApplyPatch={onApplyProfile || (patch => Object.entries(patch).forEach(([key, value]) => onChange(key, value)))}
+          />
+        )}
+      </div>
 
       <ArmorProfileField defaults={defaults} tweaks={tweaks} onChange={onChange} />
 

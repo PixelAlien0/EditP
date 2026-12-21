@@ -73,17 +73,19 @@ function ContractBundleCard({ entry, defaults, tweaks, onApplyPatch }) {
   );
 }
 
-export default function CustomParameterContractBundles({ defaults = {}, tweaks = {}, onApplyPatch }) {
+export default function CustomParameterContractBundles({ defaults = {}, tweaks = {}, compact = false, onApplyPatch }) {
   return (
-    <section className="custom-parameter-bundles" aria-labelledby="custom-parameter-bundles-title">
-      <header className="custom-parameter-bundles__header">
-        <div>
-          <span>Complete runtime setups</span>
-          <h4 id="custom-parameter-bundles-title">Contract bundles</h4>
-          <p>Apply related BAR custom parameters as one validated change, then fine-tune them in their parameter editors.</p>
-        </div>
-        <Badge size="sm">{CUSTOM_PARAMETER_BUNDLES.length} bundles</Badge>
-      </header>
+    <section className={`custom-parameter-bundles${compact ? ' is-compact' : ''}`} aria-label={compact ? 'Contract bundles' : undefined} aria-labelledby={compact ? undefined : 'custom-parameter-bundles-title'}>
+      {!compact && (
+        <header className="custom-parameter-bundles__header">
+          <div>
+            <span>Complete runtime setups</span>
+            <h4 id="custom-parameter-bundles-title">Contract bundles</h4>
+            <p>Apply related BAR custom parameters as one validated change, then fine-tune them in their parameter editors.</p>
+          </div>
+          <Badge size="sm">{CUSTOM_PARAMETER_BUNDLES.length} bundles</Badge>
+        </header>
+      )}
       <div className="custom-parameter-bundles__grid">
         {CUSTOM_PARAMETER_BUNDLES.map(entry => (
           <ContractBundleCard
