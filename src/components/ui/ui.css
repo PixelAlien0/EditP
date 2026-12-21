@@ -154,33 +154,46 @@
 
 .ui-badge {
   width: max-content;
-  min-height: 22px;
-  padding: 3px 7px;
+  min-height: 20px;
+  padding: 2px 7px;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xs);
   background: var(--color-surface-muted);
   color: var(--color-text);
-  font: 700 var(--font-size-xs)/1 var(--font-ui);
+  font: 650 var(--font-size-xs)/1 var(--font-ui);
   white-space: nowrap;
 }
-.ui-badge--sm { min-height: 18px; padding: 2px 5px; font-size: 8px; }
+.ui-badge--sm { min-height: 18px; padding: 2px 5px; font-size: 9px; }
 .ui-badge--accent { border-color: var(--color-border-accent-muted); background: var(--color-accent-soft); color: var(--color-accent-strong); }
-.ui-badge--success { border-color: color-mix(in srgb, var(--color-success) 50%, var(--color-border)); background: var(--color-success-surface); color: var(--color-success); }
-.ui-badge--warning { border-color: color-mix(in srgb, var(--color-warning) 50%, var(--color-border)); background: var(--color-warning-surface); color: var(--color-warning); }
-.ui-badge--danger { border-color: color-mix(in srgb, var(--color-danger) 50%, var(--color-border)); background: var(--color-danger-surface); color: var(--color-danger); }
-.ui-badge--info { border-color: color-mix(in srgb, var(--color-info) 50%, var(--color-border)); background: var(--color-info-surface); color: var(--color-info); }
+.ui-badge--success { border-color: color-mix(in srgb, var(--color-success) 38%, var(--color-border)); background: var(--color-success-surface); color: var(--color-success); }
+.ui-badge--warning { border-color: color-mix(in srgb, var(--color-warning) 38%, var(--color-border)); background: var(--color-warning-surface); color: var(--color-warning); }
+.ui-badge--danger { border-color: color-mix(in srgb, var(--color-danger) 38%, var(--color-border)); background: var(--color-danger-surface); color: var(--color-danger); }
+.ui-badge--info { border-color: color-mix(in srgb, var(--color-info) 38%, var(--color-border)); background: var(--color-info-surface); color: var(--color-info); }
 .ui-status-badge__dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .ui-capability-labels {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  flex-wrap: wrap;
+  gap: 0 5px;
 }
 .ui-capability-label {
-  letter-spacing: .045em;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font: 600 9px/1.2 var(--font-mono);
+  letter-spacing: .03em;
   text-transform: uppercase;
+}
+.ui-capability-label + .ui-capability-label::before {
+  content: '·';
+  margin-right: 5px;
+  color: var(--color-text-muted);
+  opacity: .55;
 }
 .ui-parameter-status {
   min-width: 0;
@@ -235,7 +248,7 @@
 .ui-tab.is-active::after { background: var(--color-accent); }
 .ui-tab:disabled { opacity: .45; cursor: not-allowed; }
 .ui-tabs--sm .ui-tab { min-height: var(--control-height-sm); padding-inline: 10px; }
-.ui-tab__count { min-width: 18px; height: 18px; padding: 0 5px; display: inline-grid; place-items: center; border-radius: var(--radius-pill); background: var(--color-surface-muted); color: var(--color-text-muted); font-size: 8px; }
+.ui-tab__count { min-width: 18px; height: 18px; padding: 0 5px; display: inline-grid; place-items: center; border-radius: var(--radius-xs); background: var(--color-surface-muted); color: var(--color-text-muted); font: 650 9px/1 var(--font-mono); font-variant-numeric: tabular-nums; }
 .ui-tab.is-active .ui-tab__count { background: var(--color-accent-soft); color: var(--color-accent-strong); }
 
 /* Canonical information hierarchy. Feature styles control layout, never type rank. */
@@ -329,21 +342,22 @@
 .section-heading .ui-section-header__actions { padding-bottom: 0; }
 .section-heading__meta,
 .section-heading__status {
-  min-height: 24px;
-  padding-inline: var(--space-2);
+  min-height: 22px;
+  padding-inline: 0;
   display: inline-flex;
   align-items: center;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-subtle);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--color-text-muted);
-  font: 700 var(--font-size-xs)/1 var(--font-mono);
+  font: 650 var(--font-size-xs)/1 var(--font-mono);
   letter-spacing: .04em;
   text-transform: uppercase;
   white-space: nowrap;
 }
 .section-heading__status.is-substituted {
-  border-color: var(--color-border-accent-muted);
+  padding-inline: 7px;
+  border-radius: var(--radius-xs);
   background: var(--color-accent-soft);
   color: var(--color-accent-strong);
 }
@@ -433,7 +447,7 @@
 @keyframes ui-spin { to { transform: rotate(360deg); } }
 .ui-visually-hidden { width: 1px; height: 1px; padding: 0; position: absolute; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .ui-dialog-overlay { padding: var(--space-5); position: fixed; z-index: var(--z-dialog); inset: 0; display: grid; place-items: center; background: var(--color-overlay); }
-.ui-dialog { width: min(680px, 100%); max-height: calc(100vh - 40px); overflow: auto; border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface-raised); color: var(--color-text); box-shadow: var(--shadow-float); }
+.ui-dialog { width: min(680px, 100%); max-height: calc(100vh - 40px); overflow: auto; border: 1px solid var(--color-border-strong); border-radius: var(--radius-lg); background: var(--color-surface-raised); color: var(--color-text); box-shadow: var(--shadow-float); }
 
 @media (prefers-reduced-motion: reduce) {
   .ui-button, .ui-switch-track, .ui-switch-thumb, .ui-control { transition: none; }
@@ -493,7 +507,7 @@ input[type="checkbox"]:not(.ui-switch-input) {
 .floating-panel {
   background: var(--bg-2);
   border: 1px solid var(--b1);
-  border-radius: 3px;
+  border-radius: var(--radius-lg);
 }
 .form-group {
   display: flex;
@@ -511,7 +525,7 @@ input[type="checkbox"]:not(.ui-switch-input) {
 .form-input {
   background: var(--bg-0);
   border: 1px solid var(--b1);
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   padding: 7px 10px;
   color: var(--t0);
   font-family: inherit;
@@ -688,5 +702,28 @@ button:disabled {
 .text-button:hover {
   border-bottom-color: var(--color-accent);
   color: var(--color-accent-strong);
+}
+/* Progressive Apple-style superellipse squircle geometry. */
+@supports (corner-shape: squircle) {
+  :is(
+    .ui-button,
+    .ui-control,
+    .ui-card,
+    .ui-dialog,
+    .ui-callout,
+    .ui-badge,
+    .ui-tab__count,
+    .btn-action,
+    .modal-container,
+    .modal-content,
+    .floating-panel,
+    .form-select,
+    .form-input,
+    .toast,
+    .copy-output-button,
+    .sound-preview-btn
+  ) {
+    corner-shape: squircle;
+  }
 }
 /*  End canonical ui ownership  */

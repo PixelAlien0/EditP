@@ -2,7 +2,6 @@ import { useRef } from 'react';
 import OnlinePresenceBadge from './OnlinePresenceBadge.jsx';
 import MainMenuAtmosphere from './MainMenuAtmosphere.jsx';
 import MainMenuProjectSignal from './MainMenuProjectSignal.jsx';
-import { CapabilityLabels } from './ui.jsx';
 import useMainMenuGsap from '../hooks/useMainMenuGsap.js';
 
 const ArrowIcon = () => (
@@ -260,7 +259,6 @@ export default function MainMenu({
                 <span className="main-menu__workspace-copy">
                   <span className="main-menu__workspace-capabilities">
                     <small>{item.eyebrow}</small>
-                    <CapabilityLabels featureId={item.capabilityId} compact />
                   </span>
                   <strong><EditorialLine>{item.title}</EditorialLine></strong>
                   <p>{item.description}</p>
@@ -286,7 +284,6 @@ export default function MainMenu({
                   <span>
                     <span className="main-menu__tool-title">
                       <strong>{tool.title}</strong>
-                      <CapabilityLabels featureId={tool.capabilityId} compact />
                     </span>
                     <small>{tool.description}</small>
                   </span>

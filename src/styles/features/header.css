@@ -75,15 +75,15 @@
   width: max-content;
   max-width: 100%;
   min-width: 0;
-  min-height: 42px;
-  padding: 3px;
+  min-height: 44px;
+  padding: 4px;
   justify-self: center;
   display: inline-flex;
-  align-items: stretch;
+  align-items: center;
   gap: 2px;
   overflow: hidden;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--color-surface-subtle);
 }
 
@@ -158,12 +158,12 @@
 }
 
 .app-header .workflow-nav__status.has-work {
-  min-width: 17px;
-  min-height: 17px;
-  padding-inline: 4px;
-  border: 1px solid var(--color-border-accent-muted);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface);
+  min-width: 18px;
+  min-height: 18px;
+  padding-inline: 5px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: var(--color-accent-soft);
   color: var(--color-accent-strong);
 }
 
@@ -209,11 +209,11 @@
   justify-content: center;
   gap: 6px;
   border: 1px solid transparent;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-sm);
   background: transparent;
   box-shadow: none;
   color: var(--color-text-muted);
-  font: 650 9px/1 var(--font-ui);
+  font: 650 10px/1 var(--font-ui);
   text-transform: none;
 }
 
@@ -326,7 +326,7 @@
   min-height: 36px;
   height: 36px;
   border: 1px solid transparent;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
@@ -350,7 +350,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background: var(--color-surface-raised);
   box-shadow: var(--shadow-float);
 }
@@ -388,8 +388,8 @@
   display: grid;
   align-content: start;
   gap: var(--space-1);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
   background: var(--color-surface-subtle);
 }
 
@@ -636,6 +636,12 @@
   font-family: var(--font-mono);
   font-weight: 700;
   text-transform: uppercase;
+}
+
+@supports (corner-shape: squircle) {
+  .app-header :is(.app-logo, .workflow-nav, .workflow-nav button, .workflow-nav__status, .header-tools-menu, .header-tools-menu__group, .header-tools-menu button, .header-tools-menu kbd, .header-utility-actions :is(.btn-action, .theme-toggle, .history-controls button, .header-command-action)) {
+    corner-shape: squircle;
+  }
 }
 
 /* End canonical header ownership. */

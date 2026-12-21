@@ -166,10 +166,12 @@
   padding-inline: 5px;
   display: inline-grid;
   place-items: center;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-muted);
   color: var(--color-text-strong);
   font: 700 9px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .workspace-pane-rail-label {
@@ -528,21 +530,21 @@
 
 .parameter-group-heading__meta > span {
   min-height: 20px;
-  padding: 3px 6px;
+  padding: 2px 6px;
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-pill);
+  border: 0;
+  border-radius: var(--radius-xs);
   background: transparent;
   color: var(--color-text-muted);
-  font: 600 8px/1 var(--font-mono);
+  font: 650 9px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .parameter-group-heading__meta > .is-edited {
-  border-color: var(--color-border-accent-muted);
-  background: var(--color-surface-accent-subtle);
+  background: var(--color-accent-soft);
   color: var(--color-accent-strong);
 }
 
@@ -641,23 +643,17 @@
 
 .editor-workspace .stat-card-diff {
   min-height: 18px;
-  padding: 3px 5px;
+  padding: 2px 6px;
   display: inline-flex;
   align-items: center;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-subtle);
-  color: var(--color-text-muted);
-  font: 700 7px/1 var(--font-mono);
-  letter-spacing: .045em;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+  font: 650 8px/1 var(--font-mono);
+  letter-spacing: .03em;
   text-transform: uppercase;
   white-space: nowrap;
-}
-
-.editor-workspace .stat-card-diff {
-  border-color: var(--color-border-accent-muted);
-  background: var(--color-surface-accent-subtle);
-  color: var(--color-accent-strong);
 }
 
 .editor-workspace .stat-card-diff.diff-negative {
