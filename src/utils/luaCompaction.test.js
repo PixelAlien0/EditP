@@ -92,4 +92,23 @@ describe('equivalence-guarded Lua compaction', () => {
       reason: 'disabled',
     });
   });
+
+  it('strips leading comments for wire encoding while keeping comment text inside strings', () => {
+    const source = [
+      '-- Generated header that wastes lobby Base64 bytes',
+      '-- EDITP_UNIT_TWEAKS_BEGIN',
+      'local note = "-- keep me inside string"',
+      'return note',
+    ].join('\n');
+    const result = compactLuaIfEquivalent(source, {
+      kind: 'defs',
+      stripLeadingComments: true,
+    });
+
+    expect(result.applied).toBe(true);
+    expect(result.equivalent).toBe(true);
+    expect(result.lua).not.toContain('Generated header');
+    expect(result.lua).toContain('"-- keep me inside string"');
+    expect(areLuaProgramsEquivalent(source, result.lua, 'defs')).toBe(true);
+  });
 });

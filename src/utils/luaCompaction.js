@@ -70,7 +70,7 @@ function leadingCommentHeader(source) {
   return header.join('\n');
 }
 
-function compactTokens(source) {
+function compactTokens(source, { stripLeadingComments = false } = {}) {
   const tokens = lexLua(source);
   let compacted = '';
   let previous = null;
@@ -79,6 +79,7 @@ function compactTokens(source) {
     compacted += token.raw;
     previous = token;
   });
+  if (stripLeadingComments) return compacted;
   const header = leadingCommentHeader(source);
   return header && compacted ? `${header}\n${compacted}` : compacted || header;
 }
@@ -95,6 +96,7 @@ export function compactLuaIfEquivalent(lua, {
   kind = 'defs',
   enabled = true,
   padding = false,
+  stripLeadingComments = false,
 } = {}) {
   const originalLua = normalizeLua(lua);
   const originalRawBytes = textEncoder.encode(originalLua).byteLength;
@@ -118,7 +120,7 @@ export function compactLuaIfEquivalent(lua, {
 
   let candidateLua;
   try {
-    candidateLua = normalizeLua(compactTokens(originalLua));
+    candidateLua = normalizeLua(compactTokens(originalLua, { stripLeadingComments }));
   } catch {
     return unchanged('tokenization-failed');
   }
