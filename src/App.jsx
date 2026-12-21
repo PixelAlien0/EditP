@@ -1,6 +1,7 @@
 import { lazy, startTransition, Suspense, useState, useMemo, useEffect, useCallback } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { BUILD_MENU_PACKS } from './data/build-menu-packs.js';
+import barUpdateReport from './data/bar-update-report.json' with { type: 'json' };
 import { useOnlinePresence } from './hooks/useOnlinePresence.js';
 import { useTemporaryChat } from './hooks/useTemporaryChat.js';
 import { useProjectPersistence } from './hooks/useProjectPersistence.js';
@@ -128,6 +129,7 @@ export default function App() {
   const [selectedCats, setSelectedCats] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [showModifiedOnly, setShowModifiedOnly] = useState(false);
+  const [barUpdateFilter, setBarUpdateFilter] = useState('all');
   const [selectedUnitId, setSelectedUnitId] = useState('armdfly');
 
   const openWorkspaceFromMenu = useCallback(workspaceId => {
@@ -478,9 +480,24 @@ export default function App() {
   const TYPE_CATEGORIES = useMemo(() => new Set(['bots', 'vehicles', 'aircraft', 'ships', 'hovercraft', 'factories', 'defenses', 'buildings']), []);
   const TIER_CATEGORIES = useMemo(() => new Set(['t1', 't2', 't3', 't4']), []);
 
+  const barUpdateSets = useMemo(() => {
+    const unitDataset = (barUpdateReport?.datasets || []).find(entry => entry.id === 'units');
+    const added = new Set((unitDataset?.added || []).map(id => String(id).toLowerCase()));
+    const changed = new Set((unitDataset?.changed || []).map(id => String(id).toLowerCase()));
+    const combined = new Set([...added, ...changed]);
+    return {
+      added,
+      changed,
+      combined,
+      previousShort: barUpdateReport?.previous?.sourceCommit?.slice(0, 8) || '',
+      currentShort: barUpdateReport?.current?.sourceCommit?.slice(0, 8) || '',
+      totalChangedCount: unitDataset?.changedCount || changed.size,
+    };
+  }, []);
+
   // Filter list
   const filteredUnits = useMemo(() => {
-    return allUnitsList.filter(unit => {
+    const filtered = allUnitsList.filter(unit => {
       if (activeCollectionUnitIds && !activeCollectionUnitIds.has(unit.id)) return false;
       if (selectedFaction !== 'all' && unit.faction !== selectedFaction) {
         return false;
@@ -506,9 +523,16 @@ export default function App() {
         const isDisabled = disabledUnitIds.includes(unit.id);
         if (!hasTweaks && !hasDescription && !isDisabled && !unit.isClone) return false;
       }
+      if (barUpdateFilter === 'new' && !barUpdateSets.added.has(unit.id)) return false;
+      if (barUpdateFilter === 'updated' && !barUpdateSets.combined.has(unit.id)) return false;
       return queryFilterFn(unit);
     });
-  }, [activeCollectionUnitIds, allUnitsList, selectedFaction, selectedCats, TYPE_CATEGORIES, TIER_CATEGORIES, queryFilterFn, showModifiedOnly, tweaks, unitDescriptions, disabledUnitIds]);
+    if (barUpdateFilter === 'all') return filtered;
+    return [...filtered].sort((a, b) => {
+      const rank = id => (barUpdateSets.added.has(id) ? 0 : barUpdateSets.changed.has(id) ? 1 : 2);
+      return rank(a.id) - rank(b.id) || a.name.localeCompare(b.name);
+    });
+  }, [activeCollectionUnitIds, allUnitsList, selectedFaction, selectedCats, TYPE_CATEGORIES, TIER_CATEGORIES, queryFilterFn, showModifiedOnly, barUpdateFilter, barUpdateSets, tweaks, unitDescriptions, disabledUnitIds]);
 
   const bulkTargetUnits = useMemo(() => filteredUnits.filter(unit => {
     const baseId = unit.isClone ? resolveCloneRootId(unit.id) : unit.id;
@@ -520,10 +544,11 @@ export default function App() {
     setSelectedFaction('all');
     setSelectedCats([]);
     setShowModifiedOnly(false);
+    setBarUpdateFilter('all');
     setActiveCollectionId(null);
   }, [setActiveCollectionId]);
 
-  const hasActiveUnitFilters = Boolean(activeCollection || searchQuery.trim() || selectedFaction !== 'all' || selectedCats.length > 0 || showModifiedOnly);
+  const hasActiveUnitFilters = Boolean(activeCollection || searchQuery.trim() || selectedFaction !== 'all' || selectedCats.length > 0 || showModifiedOnly || barUpdateFilter !== 'all');
 
   // Selection defaults
   useEffect(() => {
@@ -1077,6 +1102,8 @@ export default function App() {
     activeRelationshipKey,
     activeWeaponSlotTab,
     allUnitsList,
+    barUpdateFilter,
+    barUpdateSets,
     buildMenuSteps,
     clearUnitFilters,
     clones,
@@ -1142,6 +1169,7 @@ export default function App() {
     setSelectedFaction,
     setSelectedSwapUnitId,
     setSelectedUnitId,
+    setBarUpdateFilter,
     setShowAllUnitParams,
     setShowAllWeaponParams,
     setShowModifiedOnly,
@@ -1170,6 +1198,8 @@ export default function App() {
     activeRelationshipKey,
     activeWeaponSlotTab,
     allUnitsList,
+    barUpdateFilter,
+    barUpdateSets,
     buildMenuSteps,
     clearUnitFilters,
     clones,
@@ -1234,6 +1264,7 @@ export default function App() {
     setSelectedFaction,
     setSelectedSwapUnitId,
     setSelectedUnitId,
+    setBarUpdateFilter,
     setShowAllUnitParams,
     setShowAllWeaponParams,
     setShowModifiedOnly,

@@ -63,6 +63,8 @@ export default function EditUnitsWorkspace({ context }) {
     activeWeaponSlotTab,
     allUnitsList,
     buildMenuSteps,
+    barUpdateFilter = 'all',
+    barUpdateSets = null,
     clearUnitFilters,
     clones,
     compiledLobbyModules,
@@ -115,6 +117,7 @@ export default function EditUnitsWorkspace({ context }) {
     setSelectedUnitId,
     setShowAllUnitParams,
     setShowAllWeaponParams,
+    setBarUpdateFilter,
     setShowModifiedOnly,
     setShowSummaryModal,
     setShowSwapModal,
@@ -137,6 +140,7 @@ export default function EditUnitsWorkspace({ context }) {
     + (selectedFaction !== 'all' ? 1 : 0)
     + selectedCats.length
     + (showModifiedOnly ? 1 : 0)
+    + (barUpdateFilter !== 'all' ? 1 : 0)
   );
   const inspectorParameterStatus = (() => {
     if (!selectedUnit || !activeRelationshipKey) return null;
@@ -334,6 +338,31 @@ export default function EditUnitsWorkspace({ context }) {
                   </div>
                 </div>
 
+                {barUpdateSets && (
+                  <div className="unit-filter-group">
+                    <div className="sidebar-filter-label">
+                      BAR update{barUpdateSets.currentShort ? ` (${barUpdateSets.currentShort})` : ''}
+                    </div>
+                    <div className="category-chips" role="group" aria-label="BAR update filters">
+                      {[
+                        ['all', 'All'],
+                        ['new', `New (${barUpdateSets.added.size})`],
+                        ['updated', `Updated (${barUpdateSets.combined.size})`],
+                      ].map(([id, label]) => (
+                        <button
+                          type="button"
+                          key={id}
+                          className={`category-chip ${barUpdateFilter === id ? 'active' : ''}`}
+                          onClick={() => setBarUpdateFilter?.(id)}
+                          aria-pressed={barUpdateFilter === id}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div className="filter-actions">
                   <button
                     className={`filter-action-btn ${showModifiedOnly ? 'active' : ''}`}
@@ -377,7 +406,7 @@ export default function EditUnitsWorkspace({ context }) {
             getUnitIconUrl={getProjectUnitIconUrl}
             onSelectUnit={setSelectedUnitId}
             onClearFilters={clearUnitFilters}
-            resetKey={`${activeCollectionId || 'all'}|${searchQuery}|${selectedFaction}|${selectedCats.join(',')}|${showModifiedOnly}`}
+            resetKey={`${activeCollectionId || 'all'}|${searchQuery}|${selectedFaction}|${selectedCats.join(',')}|${showModifiedOnly}|${barUpdateFilter}`}
           />
         </UnitLibraryPane>
 
