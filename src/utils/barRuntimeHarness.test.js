@@ -7,6 +7,7 @@ import {
 } from '../../scripts/lib/bar-runtime-harness.mjs';
 import { useCompiledProjectOutputs } from '../hooks/useCompiledProjectOutputs.js';
 import { ADVANCED_MECHANICS_RUNTIME_FIXTURES } from './fixtures/advancedMechanicsRuntimeFixtures.js';
+import { validateCompiledLobbyModules } from './compilerValidation.js';
 import { compileLobbyModules } from './lobbyModules.js';
 import { serializeLuaTable } from './tweakSerializer.js';
 import { compileTweakDefsLua } from './tweakdefsHelper.js';
@@ -560,6 +561,233 @@ describe('BAR runtime compatibility harness', () => {
       unitDefs: {},
       instructionLimit: 1000,
     })).toThrow(/Instruction budget exceeded in tweakdefs/);
+  });
+});
+
+describe('backend compiler overhaul runtime verification', () => {
+  it('applies clone_unit and clone_patch blueprint overrides accurately in Fengari', () => {
+    const blueprint = {
+      id: 'weapon_rose',
+      name: 'Rose Cannon',
+      sourceUnitId: 'armflash',
+      sourceWeaponDefKey: 'laser',
+      overrides: {
+        damage: 240,
+        reload: 2,
+        shieldradius: 900,
+        shieldpower: 8000,
+        tracks: true,
+        turnrate: 42000,
+        soundstart: 'custom_fire',
+        cluster_number: 6,
+        onlytargetcategory: 'SURFACE',
+        maxangledif: 35,
+      },
+    };
+    const generatedTweakDefsLua = compileTweakDefsLua({
+      currentTweakDefsLua: '',
+      customUnitClones: [{
+        baseId: 'armflash',
+        newId: 'rose_clone',
+        displayName: 'Rose Clone',
+        builderIds: [],
+        weaponSwaps: {
+          1: {
+            sourceUnitId: 'armflash',
+            sourceWeaponDefKey: 'laser',
+            libraryWeaponId: blueprint.id,
+          },
+        },
+      }],
+      buildMenuWizardSteps: [],
+      disabledUnitIds: [],
+      unitBuildOptions: {},
+      compileFlags: { includeClones: true, includeRosters: true },
+      weaponLibrary: [blueprint],
+    });
+    const compiled = compileLobbyModules({
+      tweakModules: [],
+      generatedTweakDefsLua,
+      generatedTweakUnitsLua: '{\n}',
+    });
+    const result = executeCompiledBarModules(compiled, {
+      unitDefs: { armflash: baseArmflash },
+    });
+
+    assertRuntimeCompatibility(result, {
+      unitsExist: ['rose_clone'],
+      paths: [
+        { path: 'rose_clone.weapondefs.editp_weapon_rose.damage.default', equals: 240 },
+        { path: 'rose_clone.weapondefs.editp_weapon_rose.reloadtime', equals: 2 },
+        { path: 'rose_clone.weapondefs.editp_weapon_rose.shield.radius', equals: 900 },
+        { path: 'rose_clone.weapondefs.editp_weapon_rose.shield.power', equals: 8000 },
+        { path: 'rose_clone.weapondefs.editp_weapon_rose.tracks', equals: true },
+        { path: 'rose_clone.weapondefs.editp_weapon_rose.turnrate', equals: 42000 },
+        { path: 'rose_clone.weapondefs.editp_weapon_rose.soundstart', equals: 'custom_fire' },
+        { path: 'rose_clone.weapondefs.editp_weapon_rose.customparams.cluster_number', equals: 6 },
+        { path: 'rose_clone.customparams.shield_radius', equals: 900 },
+        { path: 'rose_clone.customparams.shield_power', equals: 8000 },
+        { path: 'rose_clone.weapons.0.onlytargetcategory', equals: 'SURFACE' },
+        { path: 'rose_clone.weapons.0.maxangledif', equals: 35 },
+      ],
+    });
+  });
+
+  it('merges oversized spilled unit patches across tweakunits and tweakdefs without loss', () => {
+    const hugeWeaponDefs = Object.fromEntries(
+      Array.from({ length: 18 }, (_, idx) => [
+        `mega_weapon_${idx}`,
+        { range: 600 + idx, description: 'payload'.repeat(160), damage: { default: 500 + idx } },
+      ]),
+    );
+    const compiled = compileLobbyModules({
+      tweakModules: [],
+      generatedTweakDefsLua: '',
+      generatedTweakUnitsLua: serializeLuaTable({
+        armflash: { health: 90000, weapondefs: hugeWeaponDefs },
+      }),
+    }, { compactGenerated: false, deduplicate: false });
+
+    expect(compiled.overflow).toBe(false);
+    expect(validateCompiledLobbyModules(compiled).canExport).toBe(true);
+    const result = executeCompiledBarModules(compiled, {
+      unitDefs: { armflash: baseArmflash },
+    });
+    assertRuntimeCompatibility(result, {
+      paths: [
+        { path: 'armflash.health', equals: 90000 },
+        ...Array.from({ length: 18 }, (_, idx) => ([
+          { path: `armflash.weapondefs.mega_weapon_${idx}.range`, equals: 600 + idx },
+          { path: `armflash.weapondefs.mega_weapon_${idx}.damage.default`, equals: 500 + idx },
+        ])).flat(),
+      ],
+    });
+  });
+
+  it('compiles and executes a ScavengerBuff-scale 60-unit / 31-clone / 38-roster project in Safe, Balanced, and Maximum', () => {
+    const baseUnits = {};
+    const defaultsDb = {};
+    const allUnitsList = [];
+    const tweaks = {};
+    const clones = [];
+    const buildMenuSteps = [];
+    const activeFactoryRosters = {};
+
+    for (let i = 0; i < 60; i += 1) {
+      const id = `unit_${i}`;
+      baseUnits[id] = {
+        ...structuredClone(baseArmflash),
+        name: `Unit ${i}`,
+        buildoptions: [],
+      };
+      defaultsDb[id] = {
+        health: 500,
+        weaponSlots: [{ slot: 1, defKey: 'laser', range: 300 }],
+      };
+      allUnitsList.push({ id, name: `Unit ${i}`, isClone: false });
+      tweaks[id] = {
+        health: String(1000 + i * 250),
+        mass: String(500 + i * 10),
+        stealth: 'true',
+        'customparams.scavcustomsquad': 'true',
+        'customparams.scavsquadbehavior': i < 40 ? 'berserk' : 'raider',
+        'customparams.scavsquadbehaviorchance': '1',
+        'customparams.scavsquadbehaviordistance': i < 30 ? '1000' : '2000',
+        'customparams.scavsquadrarity': 'basic',
+        'customparams.scavsquadunitsamount': String(10 + (i % 7) * 5),
+        'customparams.scavsquadweight': '100',
+        weapon_slot_1_range: String(400 + i * 5),
+      };
+    }
+
+    for (let i = 0; i < 31; i += 1) {
+      const newId = `scav_clone_${i}`;
+      const baseId = i >= 26 ? `scav_clone_${i - 26}` : `unit_${i}`;
+      clones.push({
+        baseId,
+        newId,
+        displayName: `Scavenger Clone ${i}`,
+        builderIds: [`unit_${i % 38}`],
+        weaponSwaps: i % 3 === 0 ? {
+          1: { sourceUnitId: `unit_${(i + 1) % 60}`, sourceWeaponDefKey: 'laser' },
+        } : undefined,
+      });
+      allUnitsList.push({ id: newId, name: `Scavenger Clone ${i}`, isClone: true });
+    }
+
+    for (let i = 0; i < 38; i += 1) {
+      const builderId = `unit_${i}`;
+      activeFactoryRosters[builderId] = ['unit_0', 'unit_1'];
+      buildMenuSteps.push({
+        builderId,
+        add: [`scav_clone_${i % 31}`, `unit_${(i + 2) % 60}`],
+        remove: ['unit_1'],
+      });
+    }
+
+    const resolveCloneRootId = unitId => {
+      let current = unitId;
+      for (let step = 0; step < 8; step += 1) {
+        const clone = clones.find(item => item.newId === current);
+        if (!clone) return current;
+        current = clone.baseId;
+      }
+      return current;
+    };
+
+    const getInheritedCloneWeaponSwaps = unitId => {
+      const clone = clones.find(item => item.newId === unitId);
+      return clone?.weaponSwaps || {};
+    };
+
+    for (const profile of ['safe', 'balanced', 'maximum']) {
+      const { result: out } = renderHook(() => useCompiledProjectOutputs({
+        tweaks,
+        allUnitsList,
+        clones,
+        defaultsDb,
+        explosionProfiles: {},
+        resolveCloneRootId,
+        getInheritedCloneWeaponSwaps,
+        includeTweaks: true,
+        includeClones: true,
+        includeRosters: true,
+        includeHeader: true,
+        tweakDefsLua: '',
+        buildMenuSteps,
+        disabledUnitIds: [],
+        activeFactoryRosters,
+        projectName: 'ScavengerBuff(SunlessK)',
+        projectAuthor: 'StressFixture',
+        projectDesc: '60 units / 31 clones / 38 rosters',
+        unitDescriptions: {},
+        weaponLibrary: [],
+        supportingWeaponDefs: [],
+        tweakModules: [],
+        exportOptimizationProfile: profile,
+      }));
+
+      const compiled = out.current.compiledLobbyModules;
+      expect(compiled.overflow).toBe(false);
+      expect(validateCompiledLobbyModules(compiled).canExport).toBe(true);
+
+      const runtime = executeCompiledBarModules(compiled, { unitDefs: baseUnits });
+      assertRuntimeCompatibility(runtime, {
+        unitsExist: ['scav_clone_0', 'scav_clone_30'],
+        paths: [
+          { path: 'unit_0.health', equals: 1000 },
+          { path: 'unit_0.stealth', equals: true },
+          { path: 'unit_0.customparams.scavcustomsquad', equals: true },
+          { path: 'unit_0.customparams.scavsquadbehavior', equals: 'berserk' },
+          { path: 'unit_45.customparams.scavsquadbehavior', equals: 'raider' },
+          { path: 'unit_45.customparams.scavsquadbehaviordistance', equals: 2000 },
+          { path: 'unit_0.weapondefs.laser.range', equals: 400 },
+        ],
+        buildMenus: {
+          unit_0: { includes: ['scav_clone_0', 'unit_2'], excludes: ['unit_1'] },
+        },
+      });
+    }
   });
 });
 

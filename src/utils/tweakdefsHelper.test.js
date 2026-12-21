@@ -28,17 +28,18 @@ describe('nested clone generation', () => {
       'armflash_clone_2'
     ]);
     const lua = generateClonesBlockLua(nestedClones);
-    expect(lua.indexOf('local n = "armflash_clone"')).toBeLessThan(lua.indexOf('local n = "armflash_clone_2"'));
-    expect(lua).toContain('UnitDefs[n] = clone_copy(UnitDefs[s])');
-    expect(lua).not.toContain('UnitDefs[n] = table.copy(UnitDefs[s])');
+    expect(lua.indexOf('clone_unit("armflash","armflash_clone","Parent")'))
+      .toBeLessThan(lua.indexOf('clone_unit("armflash_clone","armflash_clone_2","Child")'));
+    expect(lua).toContain('local u=clone_copy(src)');
+    expect(lua).not.toContain('table.copy(UnitDefs[s])');
   });
 
   it('supports exportEnglishOnly mode in clone definitions', () => {
     const defaultLua = generateClonesBlockLua(nestedClones);
-    expect(defaultLua).toContain('local l = {"en", "de", "fr", "es", "it", "ru", "zh", "cs", "hr", "lt"}');
+    expect(defaultLua).toContain('ipairs({"en","de","fr","es","it","ru","zh","cs","hr","lt"})');
 
     const compactLua = generateClonesBlockLua(nestedClones, [], { exportEnglishOnly: true });
-    expect(compactLua).toContain('local l = {"en"}');
+    expect(compactLua).toContain('ipairs({"en"})');
     expect(compactLua).not.toContain('"de"');
   });
 
@@ -79,14 +80,14 @@ describe('nested clone generation', () => {
       },
     }]);
 
-    expect(lua).toContain('local s = "scav_armafust3"');
-    expect(lua).toContain('clone_preserve_visuals(u, UnitDefs[s])');
+    expect(lua).toContain('clone_unit("scav_armafust3","scav_epic_fusion_clone","Scavenger Epic Fusion Clone",nil,nil,{{1,"scav_leggatet3","repulsor","repulsor"}})');
+    expect(lua).toContain('clone_preserve_visuals(u,src)');
     expect(lua).toContain('clone_sync_shield_visuals(u)');
-    expect(lua).toContain('"objectname", "script", "buildpic", "icontype"');
-    expect(lua).toContain('"sfxtypes", "sounds", "featuredefs", "corpse"');
-    expect(lua).toContain('"shield_radius", "shield_power", "shield_color_mult"');
-    expect(lua).toContain('clone_swap_weapon(u, 1, "scav_leggatet3", "repulsor", "repulsor")');
-    expect(lua).not.toContain('local s = "armafust3"');
+    expect(lua).toContain('"objectname","script","buildpic","icontype"');
+    expect(lua).toContain('"sfxtypes","sounds","featuredefs","corpse"');
+    expect(lua).toContain('"shield_radius","shield_power","shield_color_mult"');
+    expect(lua).toContain('clone_swap_weapon(u,w[1],w[2],w[3],w[4])');
+    expect(lua).not.toContain('"armafust3","scav_epic_fusion_clone"');
   });
 
   it('preserves exact roster ordering in compact output', () => {
@@ -201,8 +202,7 @@ describe('nested clone generation', () => {
     expect(profile).toContain('explosiongenerator = "custom:fusexpl"');
     expect(profile).toContain('profile_name = "editp_" .. kind');
     expect(profile).toContain('editp_death_profile("armfus", "death", editp_profiles["fusionexplosion"]');
-    expect(profile).toContain('damage =4000');
-    expect(profile).toContain('aoe =600');
+    expect(profile).toContain('{aoe=600,damage=4000}');
     expect(profile).toContain('fusionexplosionselfd');
   });
 
@@ -244,17 +244,15 @@ describe('nested clone generation', () => {
       },
     }], library);
     expect(equipped).toContain('editp_weapon_rose');
-    expect(equipped).toContain('w.damage.default = 240');
-    expect(equipped).toContain('w.tracks = true');
-    expect(equipped).toContain('w.turnrate = 42000');
-    expect(equipped).toContain('w.soundstart = "custom_fire"');
-    expect(equipped).toContain('w.shield.radius = 900');
-    expect(equipped).toContain('w.shield.power = 8000');
-    expect(equipped).toContain('u.customparams.shield_radius = 900');
-    expect(equipped).toContain('u.customparams.shield_power = 8000');
-    expect(equipped).toContain('w.customparams.cluster_number = 6');
-    expect(equipped).toContain('m.onlytargetcategory = "SURFACE"');
-    expect(equipped).toContain('m.maxangledif = 35');
+    expect(equipped).toContain('damage={default=240}');
+    expect(equipped).toContain('tracks=true');
+    expect(equipped).toContain('turnrate=42000');
+    expect(equipped).toContain('soundstart="custom_fire"');
+    expect(equipped).toContain('shield={power=8000,radius=900}');
+    expect(equipped).toContain('customparams={shield_power=8000,shield_radius=900}');
+    expect(equipped).toContain('customparams={cluster_number=6}');
+    expect(equipped).toContain('onlytargetcategory="SURFACE"');
+    expect(equipped).toContain('maxangledif=35');
   });
 
   it('compiles supporting WeaponDefs into their owner after clone creation', () => {
@@ -275,7 +273,8 @@ describe('nested clone generation', () => {
       compileFlags: { includeClones: true, includeRosters: true }, supportingWeaponDefs,
       tweaks: { armflash_clone: { weapon_slot_1_cluster_def: 'cluster_child' } },
     });
-    expect(lua.indexOf('local n = "armflash_clone"')).toBeLessThan(lua.indexOf('editp_supporting_weapondefs'));
+    expect(lua.indexOf('clone_unit("armflash","armflash_clone"')).toBeGreaterThan(-1);
+    expect(lua.indexOf('clone_unit("armflash","armflash_clone"')).toBeLessThan(lua.indexOf('editp_supporting_weapondefs'));
   });
 
   it('omits unused Supporting WeaponDefs without deleting them from project storage', () => {

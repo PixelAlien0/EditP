@@ -129,8 +129,45 @@ end
 ${UNIT_TWEAKS_END}`;
 }
 
-export function generateDeathProfilesBlockLua(profiles = []) {
+export function generateSharedTraitsBlockLua(traitGroups = [], options = {}) {
+  if (!Array.isArray(traitGroups) || traitGroups.length === 0) return '';
+  const compact = Boolean(options?.compactLuaFormatting);
+  const calls = traitGroups
+    .filter(group => Array.isArray(group?.unitIds) && group.unitIds.length > 0 && group?.patch && Object.keys(group.patch).length > 0)
+    .sort((left, right) => compareCanonicalText(left.unitIds.join(' '), right.unitIds.join(' ')))
+    .map(group => {
+      const ids = group.unitIds.join(' ');
+      const patchLua = serializeLuaTable(group.patch, { compact: true });
+      return compact
+        ? `editp_ap(${JSON.stringify(ids)},${patchLua})`
+        : `editp_ap(${JSON.stringify(ids)}, ${patchLua})`;
+    });
+  if (calls.length === 0) return '';
+  const helper = compact
+    ? `local function editp_m(t,p)for k,v in pairs(p)do if type(v)=="table"then if type(t[k])~="table"then t[k]={}end editp_m(t[k],v)else t[k]=v end end end
+local function editp_ap(i,p)for id in string.gmatch(i,"%S+")do local u=UnitDefs and UnitDefs[id]if u then editp_m(u,p)end end end`
+    : `local function editp_m(t, p)
+  for k, v in pairs(p) do
+    if type(v) == "table" then
+      if type(t[k]) ~= "table" then t[k] = {} end
+      editp_m(t[k], v)
+    else
+      t[k] = v
+    end
+  end
+end
+local function editp_ap(ids, p)
+  for id in string.gmatch(ids, "%S+") do
+    local u = UnitDefs and UnitDefs[id]
+    if u then editp_m(u, p) end
+  end
+end`;
+  return `${UNIT_TWEAKS_BEGIN}\n${helper}\n${calls.join('\n')}\n${UNIT_TWEAKS_END}`;
+}
+
+export function generateDeathProfilesBlockLua(profiles = [], options = {}) {
   if (!profiles.length) return '';
+  const compact = Boolean(options?.compactLuaFormatting);
   const calls = [];
   const sourceProfiles = {};
   const orderedProfiles = [...profiles].sort((left, right) => compareCanonicalText(
@@ -158,12 +195,17 @@ export function generateDeathProfilesBlockLua(profiles = []) {
         damage: { default: patch.damage ?? 0 },
         customparams: { unitexplosion: 1 },
       };
-      calls.push(`editp_death_profile(${JSON.stringify(unitId)}, ${JSON.stringify(kind)}, editp_profiles[${JSON.stringify(sourceKey)}], ${JSON.stringify(patch).replace(/"([^"\s]+)":/g, '$1 =')})`);
+      const patchLua = serializeLuaTable(patch, { compact: true });
+      calls.push(
+        compact
+          ? `editp_death_profile(${JSON.stringify(unitId)},${JSON.stringify(kind)},editp_profiles[${JSON.stringify(sourceKey)}],${patchLua})`
+          : `editp_death_profile(${JSON.stringify(unitId)}, ${JSON.stringify(kind)}, editp_profiles[${JSON.stringify(sourceKey)}], ${patchLua})`,
+      );
     }
   }
   if (!calls.length) return '';
   return `${DEATH_PROFILE_BEGIN}
-local editp_profiles = ${serializeLuaTable(sourceProfiles)}
+local editp_profiles = ${serializeLuaTable(sourceProfiles, { compact })}
 
 local function editp_copy_table(value)
   if type(value) ~= "table" then return value end
@@ -193,7 +235,7 @@ ${calls.join('\n')}
 ${DEATH_PROFILE_END}`;
 }
 
-export function generateSupportingWeaponDefsBlockLua(definitions = []) {
+export function generateSupportingWeaponDefsBlockLua(definitions = [], options = {}) {
   const entries = definitions
     .filter(definition => definition?.enabled !== false && definition?.ownerUnitId && definition?.key && definition?.definition)
     .map(definition => ({
@@ -209,7 +251,7 @@ export function generateSupportingWeaponDefsBlockLua(definitions = []) {
     .filter(entry => entry.owner && entry.key && entry.definition && typeof entry.definition === 'object')
     .sort((left, right) => compareCanonicalText(left.owner, right.owner) || compareCanonicalText(left.key, right.key));
   if (!entries.length) return '';
-  const payload = serializeLuaTable({ entries });
+  const payload = serializeLuaTable({ entries }, { compact: Boolean(options?.compactLuaFormatting) });
   return `${SUPPORTING_WEAPONDEFS_BEGIN}
 local editp_supporting_weapondefs = ${payload}
 
@@ -301,66 +343,108 @@ export function generateWeaponBlueprintOverridesLua(blueprint, weaponDefKey, slo
   ];
 }
 
+function setNestedObjectPath(target, path, value) {
+  const pathParts = String(path || '').split('.').filter(Boolean);
+  if (!pathParts.length) return;
+  let cursor = target;
+  for (let index = 0; index < pathParts.length - 1; index += 1) {
+    const part = pathParts[index];
+    if (!cursor[part] || typeof cursor[part] !== 'object' || Array.isArray(cursor[part])) {
+      cursor[part] = {};
+    }
+    cursor = cursor[part];
+  }
+  cursor[pathParts.at(-1)] = value;
+}
+
+function buildWeaponBlueprintPatchData(blueprint, weaponDefKey, slotNum) {
+  const overrides = blueprint?.overrides || {};
+  const weaponPatch = {};
+  const mountPatch = {};
+  const unitMirrorPatch = {};
+  Object.entries(overrides)
+    .map(([rawKey, value]) => [rawKey === 'cegtag' ? 'cegTag' : rawKey, value])
+    .sort(([leftKey], [rightKey]) => compareCanonicalText(leftKey, rightKey))
+    .forEach(([key, rawValue]) => {
+      const parameter = getWeaponParameterDefinition(key);
+      if (!parameter || parameter.deprecated) return;
+      const value = normalizeBlueprintOverrideValue(parameter, rawValue);
+      if (value === undefined) return;
+      if (parameter.compileTarget === 'mount') {
+        setNestedObjectPath(mountPatch, parameter.path, value);
+      } else {
+        setNestedObjectPath(weaponPatch, parameter.path, value);
+      }
+      if (parameter.unitMirrorPath) {
+        setNestedObjectPath(unitMirrorPatch, parameter.unitMirrorPath, value);
+      }
+    });
+  const hasWeapon = Object.keys(weaponPatch).length > 0;
+  const hasMount = Object.keys(mountPatch).length > 0;
+  const hasUnit = Object.keys(unitMirrorPatch).length > 0;
+  if (!hasWeapon && !hasMount && !hasUnit) return null;
+  const args = [
+    JSON.stringify(weaponDefKey),
+    hasWeapon ? serializeLuaTable(weaponPatch, { compact: true }) : 'nil',
+  ];
+  if (hasMount || hasUnit) {
+    args.push(hasMount ? String(Number(slotNum)) : 'nil');
+    args.push(hasMount ? serializeLuaTable(mountPatch, { compact: true }) : 'nil');
+  }
+  if (hasUnit) {
+    args.push(serializeLuaTable(unitMirrorPatch, { compact: true }));
+  }
+  return `{${args.join(',')}}`;
+}
+
 export function generateSingleCloneLua(clone, weaponLibrary = []) {
   const baseId = clone.baseId.trim().toLowerCase();
   const newId = clone.newId.trim().toLowerCase();
   if (!baseId || !newId) return '';
 
-  const r = JSON.stringify(baseId);
-  const i = JSON.stringify(newId);
-  const lines = [
-    `do`,
-    `  local s = ${r}`,
-    `  local n = ${i}`,
-    `  if UnitDefs[s] and not UnitDefs[n] then`,
-    `    UnitDefs[n] = clone_copy(UnitDefs[s])`,
-    `    local u = UnitDefs[n]`,
-    `    if UnitDefNames then UnitDefNames[n] = u end`,
-    `    clone_clean(u)`,
-    `    clone_preserve_visuals(u, UnitDefs[s])`,
-    `    local srcBo = UnitDefs[s].buildoptions`,
-    `    local bo = {}`,
-    `    if type(srcBo) == "table" then`,
-    `      for _, x in ipairs(srcBo) do`,
-    `        if type(x) == "string" then`,
-    `          bo[#bo + 1] = x`,
-    `        end`,
-    `      end`,
-    `    end`,
-    `    u.buildoptions = bo`
-  ];
-  
-  const displayName = clone.displayName?.trim();
-  const customTooltip = clone.customTooltip?.trim() || clone.description?.trim() || displayName;
-  if (displayName) {
-    lines.push(`    clone_set_name(u, ${JSON.stringify(displayName)}, ${JSON.stringify(customTooltip)})`);
-  }
-  
-  if (clone.iconType) {
-    lines.push(`    u.icontype = ${JSON.stringify(clone.iconType)}`);
-  }
-  
+  const displayName = clone.displayName?.trim() || '';
+  const rawTooltip = clone.customTooltip?.trim() || clone.description?.trim() || '';
+  const customTooltip = rawTooltip && rawTooltip !== displayName ? rawTooltip : '';
+  const iconType = clone.iconType || '';
+  const swaps = [];
+  const patches = [];
+
   if (clone.weaponSwaps) {
     Object.entries(clone.weaponSwaps)
       .sort(([leftSlot], [rightSlot]) => Number(leftSlot) - Number(rightSlot) || compareCanonicalText(leftSlot, rightSlot))
       .forEach(([slotNum, swap]) => {
-      const srcUnit = swap.sourceUnitId.trim().toLowerCase();
-      const srcWep = swap.sourceWeaponDefKey.trim().toLowerCase();
-      if (srcUnit && srcWep) {
+        const srcUnit = swap.sourceUnitId.trim().toLowerCase();
+        const srcWep = swap.sourceWeaponDefKey.trim().toLowerCase();
+        if (!srcUnit || !srcWep) return;
         const blueprint = swap.libraryWeaponId
           ? weaponLibrary.find(item => item.id === swap.libraryWeaponId)
           : null;
         const targetWep = blueprint ? getWeaponBlueprintDefinitionKey(blueprint) : srcWep;
-        lines.push(`    clone_swap_weapon(u, ${slotNum}, ${JSON.stringify(srcUnit)}, ${JSON.stringify(srcWep)}, ${JSON.stringify(targetWep)})`);
+        swaps.push(`{${Number(slotNum)},${JSON.stringify(srcUnit)},${JSON.stringify(srcWep)},${JSON.stringify(targetWep)}}`);
         if (blueprint) {
-          lines.push(...generateWeaponBlueprintOverridesLua(blueprint, targetWep, slotNum));
+          const patchData = buildWeaponBlueprintPatchData(blueprint, targetWep, slotNum);
+          if (patchData) patches.push(patchData);
         }
-      }
       });
   }
-  lines.push(`    clone_sync_shield_visuals(u)`);
-  lines.push(`  end`, `end`);
-  return lines.join('\n');
+
+  const args = [JSON.stringify(baseId), JSON.stringify(newId)];
+  if (displayName || customTooltip || iconType || swaps.length || patches.length) {
+    args.push(displayName ? JSON.stringify(displayName) : 'nil');
+  }
+  if (customTooltip || iconType || swaps.length || patches.length) {
+    args.push(customTooltip ? JSON.stringify(customTooltip) : 'nil');
+  }
+  if (iconType || swaps.length || patches.length) {
+    args.push(iconType ? JSON.stringify(iconType) : 'nil');
+  }
+  if (swaps.length || patches.length) {
+    args.push(swaps.length ? `{${swaps.join(',')}}` : 'nil');
+  }
+  if (patches.length) {
+    args.push(`{${patches.join(',')}}`);
+  }
+  return `clone_unit(${args.join(',')})`;
 }
 
 export function traceAncestor(unitId, clones) {
@@ -558,134 +642,147 @@ export function sortClonesDependency(clones) {
 export function generateClonesBlockLua(clones, weaponLibrary = [], options = {}) {
   const sorted = sortClonesDependency(clones);
   if (sorted.length === 0) return '';
-  
+
   const exportEnglishOnly = Boolean(options?.exportEnglishOnly);
   const langArray = exportEnglishOnly
     ? '{"en"}'
-    : '{"en", "de", "fr", "es", "it", "ru", "zh", "cs", "hr", "lt"}';
+    : '{"en","de","fr","es","it","ru","zh","cs","hr","lt"}';
+
+  const hasWeaponSwaps = sorted.some(clone => clone.weaponSwaps && Object.values(clone.weaponSwaps).some(
+    swap => swap?.sourceUnitId?.trim() && swap?.sourceWeaponDefKey?.trim(),
+  ));
+  const hasWeaponPatches = hasWeaponSwaps && sorted.some(clone => Object.entries(clone.weaponSwaps || {}).some(
+    ([slotNum, swap]) => {
+      if (!swap?.libraryWeaponId) return false;
+      const blueprint = weaponLibrary.find(item => item.id === swap.libraryWeaponId);
+      if (!blueprint) return false;
+      const targetWep = getWeaponBlueprintDefinitionKey(blueprint);
+      return Boolean(buildWeaponBlueprintPatchData(blueprint, targetWep, slotNum));
+    },
+  ));
 
   const helpers = [
-    `  local function clone_copy(value)`,
-    `    if type(value) ~= "table" then return value end`,
-    `    local copy = {}`,
-    `    for key, child in pairs(value) do`,
-    `      copy[clone_copy(key)] = clone_copy(child)`,
-    `    end`,
-    `    return copy`,
+    `local function clone_copy(v)`,
+    `  if type(v)~="table" then return v end`,
+    `  local c={}`,
+    `  for k,x in pairs(v) do c[clone_copy(k)]=clone_copy(x) end`,
+    `  return c`,
+    `end`,
+    `local function clone_set_name(u,nm,tt)`,
+    `  u.customparams=u.customparams or {}`,
+    `  local c=u.customparams`,
+    `  for _,lg in ipairs(${langArray}) do`,
+    `    c["i18n_"..lg.."_humanname"]=nm`,
+    `    c["i18n_"..lg.."_tooltip"]=tt`,
     `  end`,
-    ``,
-    `  local function clone_set_name(u, name, tooltip)`,
-    `    if not u.customparams then u.customparams = {} end`,
-    `    local c = u.customparams`,
-    `    local l = ${langArray}`,
-    `    for _, lang in ipairs(l) do`,
-    `      c["i18n_" .. lang .. "_humanname"] = name`,
-    `      c["i18n_" .. lang .. "_tooltip"] = tooltip`,
+    `end`,
+    `local function clone_clean(u)`,
+    `  u.maxthisunit=nil`,
+    `  if u.customparams then u.customparams.raptorbuildmeta=nil end`,
+    `end`,
+    `local function clone_preserve_visuals(u,s)`,
+    `  for _,f in ipairs({"objectname","script","buildpic","icontype","sfxtypes","sounds","featuredefs","corpse","explodeas","selfdestructas","weapondefs","weapons"}) do`,
+    `    if s[f]~=nil then u[f]=clone_copy(s[f]) end`,
+    `  end`,
+    `  if type(s.customparams)=="table" then`,
+    `    u.customparams=type(u.customparams)=="table" and u.customparams or {}`,
+    `    for _,f in ipairs({"shield_radius","shield_power","shield_color_mult","shield_emit_height","shield_emit_offset"}) do`,
+    `      if s.customparams[f]~=nil then u.customparams[f]=clone_copy(s.customparams[f]) end`,
     `    end`,
     `  end`,
-    ``,
+    `end`,
+    `local function clone_sync_shield_visuals(u)`,
+    `  if type(u.weapons)~="table" or type(u.weapondefs)~="table" then return end`,
+    `  for _,m in ipairs(u.weapons) do`,
+    `    local dn=type(m)=="table" and m.def or nil`,
+    `    if type(dn)=="string" then`,
+    `      local dk=dn:lower()`,
+    `      local wd=u.weapondefs[dk]`,
+    `      if type(wd)~="table" then`,
+    `        for ck,cv in pairs(u.weapondefs) do if type(ck)=="string" and ck:lower()==dk then wd=cv break end end`,
+    `      end`,
+    `      if type(wd)=="table" then`,
+    `        local sh=type(wd.shield)=="table" and wd.shield or nil`,
+    `        local r,p=(sh and sh.radius) or wd.shieldradius,(sh and sh.power) or wd.shieldpower`,
+    `        if r~=nil or p~=nil then`,
+    `          u.customparams=type(u.customparams)=="table" and u.customparams or {}`,
+    `          if r~=nil then u.customparams.shield_radius=r end`,
+    `          if p~=nil then u.customparams.shield_power=p end`,
+    `          return`,
+    `        end`,
+    `      end`,
+    `    end`,
+    `  end`,
+    `end`,
+  ];
 
-    `  local function clone_clean(u)`,
-    `    if u.maxthisunit then u.maxthisunit = nil end`,
-    `    if u.customparams then`,
-    `      u.customparams.raptorbuildmeta = nil`,
-    `    end`,
-    `  end`,
-    ``,
-    `  local function clone_preserve_visuals(u, source)`,
-    `    local fields = {`,
-    `      "objectname", "script", "buildpic", "icontype",`,
-    `      "sfxtypes", "sounds", "featuredefs", "corpse",`,
-    `      "explodeas", "selfdestructas", "weapondefs", "weapons"`,
-    `    }`,
-    `    for _, field in ipairs(fields) do`,
-    `      if source[field] ~= nil then`,
-    `        u[field] = clone_copy(source[field])`,
-    `      end`,
-    `    end`,
-    `    if type(source.customparams) == "table" then`,
-    `      if type(u.customparams) ~= "table" then u.customparams = {} end`,
-    `      local shieldFields = {`,
-    `        "shield_radius", "shield_power", "shield_color_mult",`,
-    `        "shield_emit_height", "shield_emit_offset"`,
-    `      }`,
-    `      for _, field in ipairs(shieldFields) do`,
-    `        if source.customparams[field] ~= nil then`,
-    `          u.customparams[field] = clone_copy(source.customparams[field])`,
-    `        end`,
-    `      end`,
-    `    end`,
-    `  end`,
-    ``,
-    `  local function clone_sync_shield_visuals(u)`,
-    `    if type(u.weapons) ~= "table" or type(u.weapondefs) ~= "table" then return end`,
-    `    for _, mount in ipairs(u.weapons) do`,
-    `      local defName = type(mount) == "table" and mount.def or nil`,
-    `      if type(defName) == "string" then`,
-    `        local defKey = defName:lower()`,
-    `        local weaponDef = u.weapondefs[defKey]`,
-    `        if type(weaponDef) ~= "table" then`,
-    `          for candidateKey, candidate in pairs(u.weapondefs) do`,
-    `            if type(candidateKey) == "string" and candidateKey:lower() == defKey then`,
-    `              weaponDef = candidate`,
-    `              break`,
-    `            end`,
-    `          end`,
-    `        end`,
-    `        if type(weaponDef) == "table" then`,
-    `          local shield = type(weaponDef.shield) == "table" and weaponDef.shield or nil`,
-    `          local radius = (shield and shield.radius) or weaponDef.shieldradius`,
-    `          local power = (shield and shield.power) or weaponDef.shieldpower`,
-    `          if radius ~= nil or power ~= nil then`,
-    `            if type(u.customparams) ~= "table" then u.customparams = {} end`,
-    `            if radius ~= nil then u.customparams.shield_radius = radius end`,
-    `            if power ~= nil then u.customparams.shield_power = power end`,
-    `            return`,
-    `          end`,
-    `        end`,
-    `      end`,
-    `    end`,
-    `  end`,
-    ``,
-    `  local function clone_swap_weapon(u, slotNum, srcUnit, srcWep, destWep)`,
-    `    destWep = destWep or srcWep`,
-    `    if UnitDefs[srcUnit] and UnitDefs[srcUnit].weapondefs and UnitDefs[srcUnit].weapondefs[srcWep] then`,
-    `      if not u.weapondefs then u.weapondefs = {} end`,
-    `      u.weapondefs[destWep] = clone_copy(UnitDefs[srcUnit].weapondefs[srcWep])`,
-    `    end`,
-    `    if not u.weapons then u.weapons = {} end`,
-    `    if not u.weapons[slotNum] then u.weapons[slotNum] = {} end`,
-    `    u.weapons[slotNum].def = destWep:upper()`,
-    `    if UnitDefs[srcUnit] and UnitDefs[srcUnit].weapons then`,
-    `      local srcSlotIdx = nil`,
-    `      for idx, w in ipairs(UnitDefs[srcUnit].weapons) do`,
-    `        if w.def and w.def:lower() == srcWep then`,
-    `          srcSlotIdx = idx`,
-    `          break`,
-    `        end`,
-    `      end`,
-    `      if srcSlotIdx and UnitDefs[srcUnit].weapons[srcSlotIdx] then`,
-    `        for k, v in pairs(UnitDefs[srcUnit].weapons[srcSlotIdx]) do`,
-    `          if k ~= "def" then`,
-    `            if type(v) == "table" then`,
-    `              u.weapons[slotNum][k] = clone_copy(v)`,
-    `            else`,
-    `              u.weapons[slotNum][k] = v`,
-    `            end`,
-    `          end`,
-    `        end`,
-    `      end`,
-    `    end`,
-    `  end`
-  ].join('\n');
+  if (hasWeaponSwaps) {
+    helpers.push(
+      `local function clone_swap_weapon(u,sl,su,sw,dw)`,
+      `  dw=dw or sw`,
+      `  local sd=UnitDefs[su]`,
+      `  if sd and sd.weapondefs and sd.weapondefs[sw] then`,
+      `    u.weapondefs=u.weapondefs or {}`,
+      `    u.weapondefs[dw]=clone_copy(sd.weapondefs[sw])`,
+      `  end`,
+      `  u.weapons=u.weapons or {}`,
+      `  u.weapons[sl]=u.weapons[sl] or {}`,
+      `  u.weapons[sl].def=dw:upper()`,
+      `  if sd and sd.weapons then`,
+      `    for _,w in ipairs(sd.weapons) do`,
+      `      if w.def and w.def:lower()==sw then`,
+      `        for k,v in pairs(w) do if k~="def" then u.weapons[sl][k]=type(v)=="table" and clone_copy(v) or v end end`,
+      `        break`,
+      `      end`,
+      `    end`,
+      `  end`,
+      `end`,
+    );
+  }
 
+  if (hasWeaponPatches) {
+    helpers.push(
+      `local function clone_merge(t,p)`,
+      `  for k,v in pairs(p) do`,
+      `    if type(v)=="table" then if type(t[k])~="table" then t[k]={} end clone_merge(t[k],v) else t[k]=v end`,
+      `  end`,
+      `end`,
+      `local function clone_patch(u,wd,wp,sl,mp,up)`,
+      `  if wp and u.weapondefs and type(u.weapondefs[wd])=="table" then clone_merge(u.weapondefs[wd],wp) end`,
+      `  if mp and u.weapons and type(u.weapons[sl])=="table" then clone_merge(u.weapons[sl],mp) end`,
+      `  if up then clone_merge(u,up) end`,
+      `end`,
+    );
+  }
+
+  helpers.push(
+    `local function clone_unit(s,n,nm,tt,ic,sw,ov)`,
+    `  local src=UnitDefs[s]`,
+    `  if not src or UnitDefs[n] then return end`,
+    `  local u=clone_copy(src)`,
+    `  UnitDefs[n]=u`,
+    `  if UnitDefNames then UnitDefNames[n]=u end`,
+    `  clone_clean(u)`,
+    `  clone_preserve_visuals(u,src)`,
+    `  local bo={}`,
+    `  if type(src.buildoptions)=="table" then for _,x in ipairs(src.buildoptions) do if type(x)=="string" then bo[#bo+1]=x end end end`,
+    `  u.buildoptions=bo`,
+    `  if nm then clone_set_name(u,nm,tt or nm) end`,
+    `  if ic then u.icontype=ic end`,
+    hasWeaponSwaps ? `  if sw then for _,w in ipairs(sw) do clone_swap_weapon(u,w[1],w[2],w[3],w[4]) end end` : null,
+    hasWeaponPatches ? `  if ov then for _,p in ipairs(ov) do clone_patch(u,p[1],p[2],p[3],p[4],p[5]) end end` : null,
+    `  clone_sync_shield_visuals(u)`,
+    `end`,
+  );
+
+  const helperLines = helpers.filter(Boolean).join('\n');
   const cloneCodes = sorted.map(clone => {
     const code = generateSingleCloneLua(clone, weaponLibrary);
     if (!code) return '';
     const cloneId = cleanHeaderValue(clone?.newId, 'clone');
     return `${CLONE_ENTRY_BEGIN} ${cloneId}\n${code}\n${CLONE_ENTRY_END} ${cloneId}`;
   }).filter(Boolean);
-  return `${helpers}\n${CLONE_HELPERS_END}\n\n${cloneCodes.join('\n\n')}`;
+  return `${helperLines}\n${CLONE_HELPERS_END}\n\n${cloneCodes.join('\n')}`;
 }
 
 function generateRemoveTableLua(removeSet) {
@@ -776,11 +873,11 @@ export function generateBuildMenuBlockLua(steps, options = {}) {
     ));
   if (activeSteps.length === 0) return '';
 
-  if (compact) {
-    // BAR UnitDef IDs cannot contain whitespace. Encoding lists as one compact
-    // string avoids repeating Lua quotes and commas for every roster entry;
-    // the helper reconstructs the exact ordered table at runtime.
-    const helperFunc = `local function editp_bo(i,a,r,o)
+  // BAR UnitDef IDs cannot contain whitespace. Encoding lists as one compact
+  // string avoids repeating Lua quotes and commas for every roster entry;
+  // the helper reconstructs the exact ordered table at runtime in all profiles.
+  const helperFunc = compact
+    ? `local function editp_bo(i,a,r,o)
   local u=UnitDefs and UnitDefs[i]
   if not u then return end
   if type(u.buildoptions)~="table" then u.buildoptions={} end
@@ -807,22 +904,46 @@ export function generateBuildMenuBlockLua(steps, options = {}) {
     end
   end
   u.buildoptions=out
+end`
+    : `local function editp_bo(id, add, remove, order)
+  local u = UnitDefs and UnitDefs[id]
+  if not u then return end
+  if type(u.buildoptions) ~= "table" then u.buildoptions = {} end
+  if order then
+    local nextBo = {}
+    for item in string.gmatch(order, "%S+") do nextBo[#nextBo + 1] = item end
+    u.buildoptions = nextBo
+    return
+  end
+  local rm = {}
+  if remove then for item in string.gmatch(remove, "%S+") do rm[item] = true end end
+  local seen, out = {}, {}
+  for _, item in ipairs(u.buildoptions) do
+    if type(item) == "string" then
+      local key = string.lower(item)
+      if not rm[key] then out[#out + 1] = item seen[key] = true end
+    end
+  end
+  if add then
+    for item in string.gmatch(add, "%S+") do
+      local key = string.lower(item)
+      if not seen[key] then out[#out + 1] = item seen[key] = true end
+    end
+  end
+  u.buildoptions = out
 end`;
-    const encodeIdList = ids => ids.length > 0
-      ? JSON.stringify(ids.join(' '))
-      : 'nil';
-    const calls = activeSteps.map(step => {
-      const builderId = step.builderId.trim().toLowerCase();
-      const addList = step.add.map(a => a.trim().toLowerCase()).filter(Boolean);
-      const removeList = step.remove.map(r => r.trim().toLowerCase()).filter(Boolean);
-      const orderList = (step.order || []).map(id => id.trim().toLowerCase()).filter(Boolean);
-      return `editp_bo(${JSON.stringify(builderId)},${encodeIdList(addList)},${encodeIdList(removeList)},${encodeIdList(orderList)})`;
-    });
-    return `${helperFunc}\n${calls.join('\n')}`;
-  }
-
-  const stepCodes = activeSteps.map(generateSingleBuilderDeltaLua).filter(Boolean);
-  return stepCodes.join('\n\n');
+  const encodeIdList = ids => ids.length > 0
+    ? JSON.stringify(ids.join(' '))
+    : 'nil';
+  const sep = compact ? ',' : ', ';
+  const calls = activeSteps.map(step => {
+    const builderId = step.builderId.trim().toLowerCase();
+    const addList = step.add.map(a => a.trim().toLowerCase()).filter(Boolean);
+    const removeList = step.remove.map(r => r.trim().toLowerCase()).filter(Boolean);
+    const orderList = (step.order || []).map(id => id.trim().toLowerCase()).filter(Boolean);
+    return `editp_bo(${[JSON.stringify(builderId), encodeIdList(addList), encodeIdList(removeList), encodeIdList(orderList)].join(sep)})`;
+  });
+  return `${helperFunc}\n${calls.join('\n')}`;
 }
 
 function removeExcludedCloneReferences(steps, clones) {
@@ -1034,6 +1155,7 @@ export function compileTweakDefsLua({
   deathExplosionTweaks = [],
   supportingWeaponDefs = [],
   tweaks = {},
+  sharedTraitGroups = [],
 }) {
   const normalizedCurrentLua = String(currentTweakDefsLua || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   // Remove both legacy and current generated headers before rebuilding them.
@@ -1078,14 +1200,21 @@ export function compileTweakDefsLua({
   const buildMenuBlock = (compileFlags?.includeRosters ?? true)
     ? generateBuildMenuBlockLua(updatedSteps, { compactLuaFormatting: compileFlags?.compactLuaFormatting })
     : '';
-  const deathProfileBlock = generateDeathProfilesBlockLua(deathExplosionTweaks);
+  const sharedTraitsBlock = generateSharedTraitsBlockLua(sharedTraitGroups, {
+    compactLuaFormatting: compileFlags?.compactLuaFormatting,
+  });
+  const deathProfileBlock = generateDeathProfilesBlockLua(deathExplosionTweaks, {
+    compactLuaFormatting: compileFlags?.compactLuaFormatting,
+  });
   const reachableSupportingWeaponDefs = resolveSupportingWeaponDefReachability({
     definitions: supportingWeaponDefs,
     tweaks,
     clones: includeCloneDefinitions ? orderedClones : [],
     weaponLibrary,
   }).included;
-  const supportingWeaponDefsBlock = generateSupportingWeaponDefsBlockLua(reachableSupportingWeaponDefs);
+  const supportingWeaponDefsBlock = generateSupportingWeaponDefsBlockLua(reachableSupportingWeaponDefs, {
+    compactLuaFormatting: compileFlags?.compactLuaFormatting,
+  });
   const carrierLinkagesBlock = generateCarrierLinkagesBlockLua(tweaks);
   
   const parts = [];
@@ -1093,6 +1222,7 @@ export function compileTweakDefsLua({
   if (clonesBlock.length > 0) {
     parts.push(`${CLONES_BEGIN}\ndo\n${clonesBlock}\nend\n${CLONES_END}`);
   }
+  if (sharedTraitsBlock.length > 0) parts.push(sharedTraitsBlock);
   if (carrierLinkagesBlock.length > 0) parts.push(carrierLinkagesBlock);
   if (supportingWeaponDefsBlock.length > 0) parts.push(supportingWeaponDefsBlock);
   if (buildMenuBlock.length > 0) {

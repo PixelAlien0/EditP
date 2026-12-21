@@ -475,4 +475,97 @@ describe('numbered lobby module compilation', () => {
     expect(compiled.effectiveBlocks.defs).toHaveLength(1);
     expect(compiled.deduplication.removedBlockCount).toBe(1);
   });
+
+  it('splits oversized build-menu and supporting-weapondefs blocks cleanly in Safe mode', () => {
+    const buildMenuLines = Array.from(
+      { length: 400 },
+      (_, index) => `editp_bo("builder_${index}", "clone_a_${index} clone_b_${index}", "removed_${index}", nil)`,
+    );
+    const buildMenuLua = [
+      '-- EDITP_BUILDMENU_BEGIN',
+      'local function editp_bo(id, add, remove, order)',
+      '  local u = UnitDefs and UnitDefs[id]',
+      '  if not u then return end',
+      '  u.buildoptions = u.buildoptions or {}',
+      'end',
+      ...buildMenuLines,
+      '-- EDITP_BUILDMENU_END',
+    ].join('\n');
+
+    const supportEntries = Array.from(
+      { length: 24 },
+      (_, index) => `{ owner = "owner_${index}", key = "wep_${index}", mode = "replace", definition = { description = "${'w'.repeat(650)}", range = ${400 + index} }, mountedSlots = {} },`,
+    );
+    const supportLua = [
+      '-- EDITP_SUPPORTING_WEAPONDEFS_BEGIN',
+      'local editp_supporting_weapondefs = { entries = {',
+      ...supportEntries,
+      '} }',
+      'for _, entry in ipairs(editp_supporting_weapondefs.entries) do end',
+      '-- EDITP_SUPPORTING_WEAPONDEFS_END',
+    ].join('\n');
+
+    const compiled = compileLobbyModules({
+      tweakModules: [],
+      generatedTweakDefsLua: `${buildMenuLua}\n\n${supportLua}`,
+      generatedTweakUnitsLua: '',
+    }, { compactGenerated: false, deduplicate: false });
+
+    expect(compiled.overflow).toBe(false);
+    expect(compiled.defs.required).toBeGreaterThanOrEqual(3);
+    compiled.defs.slots.forEach(slot => {
+      expect(slot.encodedBytes).toBeLessThanOrEqual(GENERATED_SLOT_TARGET);
+      expect(() => luaparse.parse(slot.lua)).not.toThrow();
+    });
+  });
+
+  it('spills an oversized single unit patch from tweakunits into tweakdefs safely', () => {
+    const hugeWeaponDefs = Object.fromEntries(
+      Array.from({ length: 18 }, (_, idx) => [
+        `mega_weapon_${idx}`,
+        { range: 600 + idx, description: 'payload'.repeat(160), damage: { default: 500 + idx } },
+      ]),
+    );
+    const generatedTweakUnitsLua = serializeLuaTable({
+      armboss: { health: 90000, mass: 12000, weapondefs: hugeWeaponDefs },
+    });
+    const compiled = compileLobbyModules({
+      tweakModules: [],
+      generatedTweakDefsLua: '',
+      generatedTweakUnitsLua,
+    }, { compactGenerated: false, deduplicate: false });
+
+    expect(compiled.overflow).toBe(false);
+    expect(compiled.units.required).toBe(1);
+    expect(compiled.defs.required).toBeGreaterThanOrEqual(1);
+    expect(compiled.units.slots[0].encodedBytes).toBeLessThanOrEqual(GENERATED_SLOT_TARGET);
+    compiled.defs.slots.forEach(slot => {
+      expect(slot.encodedBytes).toBeLessThanOrEqual(GENERATED_SLOT_TARGET);
+      expect(() => luaparse.parse(slot.lua)).not.toThrow();
+    });
+  });
+
+  it('packs heterogeneous unit patches with First-Fit Decreasing into deterministic sorted slots', () => {
+    const units = {};
+    for (let index = 0; index < 12; index += 1) {
+      units[`big_${index}`] = { description: 'B'.repeat(2400) };
+      units[`small_${index}`] = { description: 'S'.repeat(600) };
+    }
+    const compiled = compileLobbyModules({
+      tweakModules: [],
+      generatedTweakDefsLua: '',
+      generatedTweakUnitsLua: serializeLuaTable(units),
+    }, { compactGenerated: false, deduplicate: false });
+
+    expect(compiled.overflow).toBe(false);
+    compiled.units.slots.forEach(slot => {
+      expect(slot.encodedBytes).toBeLessThanOrEqual(GENERATED_SLOT_TARGET);
+      expect(() => luaparse.parse(`return ${slot.lua}`)).not.toThrow();
+    });
+    const ast = luaparse.parse(`return ${compiled.units.slots[0].lua}`, { luaVersion: '5.1' });
+    const firstSlotIds = ast.body[0].arguments[0].fields.map(field => field.key.name);
+    expect(firstSlotIds).toEqual([...firstSlotIds].sort());
+    expect(firstSlotIds.some(id => id.startsWith('big_'))).toBe(true);
+    expect(firstSlotIds.some(id => id.startsWith('small_'))).toBe(true);
+  });
 });

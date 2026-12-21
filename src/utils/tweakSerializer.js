@@ -21,9 +21,11 @@ function Yo(key) {
   return keyRegex.test(key) ? key : `[${Jo(key)}]`;
 }
 
-function Xo(val, depth) {
-  const indent = '  '.repeat(depth);
-  const nextIndent = '  '.repeat(depth + 1);
+function Xo(val, depth, compact = false) {
+  const indent = compact ? '' : '  '.repeat(depth);
+  const nextIndent = compact ? '' : '  '.repeat(depth + 1);
+  const sep = compact ? ',' : ',\n';
+  const eq = compact ? '=' : ' = ';
 
   if (val === null || val === undefined) {
     return 'nil';
@@ -39,11 +41,17 @@ function Xo(val, depth) {
   }
   if (Array.isArray(val)) {
     if (val.length === 0) return '{}';
+    if (compact) {
+      return `{${val.map(item => Xo(item, depth + 1, true)).join(',')}}`;
+    }
     return `{\n${val.map(item => `${nextIndent}${Xo(item, depth + 1)},`).join('\n')}\n${indent}}`;
   }
   if (typeof val === 'object') {
     const keys = Object.keys(val).sort(compareLuaKeys);
     if (keys.length === 0) return '{}';
+    if (compact) {
+      return `{${keys.map(k => `${Yo(k)}${eq}${Xo(val[k], depth + 1, true)}`).join(sep)}}`;
+    }
     return `{\n${keys
       .map(k => `${nextIndent}${Yo(k)} = ${Xo(val[k], depth + 1)},`)
       .join('\n')}\n${indent}}`;
@@ -51,10 +59,14 @@ function Xo(val, depth) {
   return 'nil';
 }
 
-export function serializeLuaTable(obj) {
+export function serializeLuaTable(obj, options = {}) {
+  const compact = Boolean(options?.compact);
   const keys = Object.keys(obj).sort(compareLuaKeys);
   if (keys.length === 0) {
-    return '{\n}';
+    return compact ? '{}' : '{\n}';
+  }
+  if (compact) {
+    return `{${keys.map(key => `${Yo(key)}=${Xo(obj[key], 1, true)}`).join(',')}}`;
   }
   return `{\n${keys
     .map(key => {

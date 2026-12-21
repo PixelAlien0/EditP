@@ -7,6 +7,7 @@ import {
 import { isValidCustomParameterKey } from '../config/customParameterKey.js';
 import { ensureSafeCarrierWeaponPatch } from '../utils/carrierRuntimeSafety.js';
 import { buildLobbyCommands, compileLobbyModules } from '../utils/lobbyModules.js';
+import { factorSharedUnitTraits } from '../utils/tweakFactoring.js';
 import { encodeLobbyBase64, serializeLuaTable } from '../utils/tweakSerializer.js';
 import { compileTweakDefsLua } from '../utils/tweakdefsHelper.js';
 import { getWeaponBlueprintDefinitionKey } from '../utils/weaponBlueprint.js';
@@ -87,8 +88,15 @@ export function useCompiledProjectOutputs({
   const optimizationPolicy = getExportOptimizationPolicy(normalizedOptimizationProfile);
   const effectiveExportEnglishOnly = optimizationPolicy.exportEnglishOnly ?? exportEnglishOnly;
   const effectiveCompactLuaFormatting = optimizationPolicy.compactLuaFormatting ?? compactLuaFormatting;
-  const generatedTweakUnitsLua = useMemo(() => {
-    if (!includeTweaks) return '{\n}';
+  const hasBeforeEditorDefsModules = useMemo(
+    () => (tweakModules || []).some(
+      module => module?.enabled && !module?.converted && module?.kind === 'defs' && module?.stage === 'before-editor',
+    ),
+    [tweakModules],
+  );
+
+  const { generatedTweakUnitsLua, sharedTraitGroups } = useMemo(() => {
+    if (!includeTweaks) return { generatedTweakUnitsLua: '{\n}', sharedTraitGroups: [] };
     const patches = {};
     const unitsById = new Map(allUnitsList.map(unit => [unit.id, unit]));
 
@@ -279,12 +287,25 @@ export function useCompiledProjectOutputs({
       if (Object.keys(unitPatch).length > 0) patches[unitId] = unitPatch;
     });
 
-    return Object.keys(patches).length > 0 ? serializeLuaTable(patches) : '{\n}';
+    if (Object.keys(patches).length === 0) {
+      return { generatedTweakUnitsLua: '{\n}', sharedTraitGroups: [] };
+    }
+    if (hasBeforeEditorDefsModules) {
+      return { generatedTweakUnitsLua: serializeLuaTable(patches), sharedTraitGroups: [] };
+    }
+    const { residualPatches, traitGroups } = factorSharedUnitTraits(patches);
+    return {
+      generatedTweakUnitsLua: Object.keys(residualPatches).length > 0
+        ? serializeLuaTable(residualPatches)
+        : '{\n}',
+      sharedTraitGroups: traitGroups,
+    };
   }, [
     allUnitsList,
     defaultsDb,
     effectiveExportEnglishOnly,
     getInheritedCloneWeaponSwaps,
+    hasBeforeEditorDefsModules,
     includeTweaks,
     resolveCloneRootId,
     tweaks,
@@ -340,6 +361,7 @@ export function useCompiledProjectOutputs({
     deathExplosionTweaks,
     supportingWeaponDefs,
     tweaks,
+    sharedTraitGroups,
   }), [
     activeFactoryRosters,
     buildMenuSteps,
@@ -354,6 +376,7 @@ export function useCompiledProjectOutputs({
     projectAuthor,
     projectDesc,
     projectName,
+    sharedTraitGroups,
     supportingWeaponDefs,
     tweakDefsLua,
     tweaks,

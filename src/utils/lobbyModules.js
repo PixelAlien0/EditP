@@ -219,16 +219,16 @@ function normalizeImported(modules, kind, stage) {
     .filter(Boolean);
 }
 
-function splitSerializedUnitTable(lua) {
-  const source = normalizeCompilerLua(lua);
-  if (!source.startsWith('{') || !source.endsWith('}')) return [source];
+function splitTopLevelTableEntries(source) {
+  const trimmed = normalizeCompilerLua(source);
+  if (!trimmed.startsWith('{') || !trimmed.endsWith('}')) return [];
   const entries = [];
   let depth = 0;
   let quote = null;
   let escaped = false;
   let entryStart = 1;
-  for (let index = 0; index < source.length - 1; index += 1) {
-    const character = source[index];
+  for (let index = 0; index < trimmed.length - 1; index += 1) {
+    const character = trimmed[index];
     if (quote) {
       if (escaped) escaped = false;
       else if (character === '\\') escaped = true;
@@ -239,13 +239,19 @@ function splitSerializedUnitTable(lua) {
     if (character === '{') depth += 1;
     else if (character === '}') depth -= 1;
     else if (character === ',' && depth === 1) {
-      const entry = source.slice(entryStart, index + 1).trim();
+      const entry = trimmed.slice(entryStart, index).trim();
       if (entry) entries.push(entry);
       entryStart = index + 1;
     }
   }
-  const tail = source.slice(entryStart, -1).trim();
+  const tail = trimmed.slice(entryStart, -1).trim();
   if (tail) entries.push(tail);
+  return entries;
+}
+
+function splitSerializedUnitTable(lua) {
+  const source = normalizeCompilerLua(lua);
+  const entries = splitTopLevelTableEntries(source);
   return entries.length
     ? entries
       .map((entry, index) => ({
@@ -258,6 +264,107 @@ function splitSerializedUnitTable(lua) {
       ))
       .map(entry => entry.lua)
     : [source];
+}
+
+function parseSingleEntryKeyValue(entry) {
+  const match = String(entry || '').match(/^\s*(?:([A-Za-z_][A-Za-z0-9_]*)|\[("(?:\\.|[^"])*"|'(?:\\.|[^'])*'|\d+)\])\s*=\s*([\s\S]+)$/);
+  if (!match) return null;
+  return {
+    keyExpr: match[1] ? match[1] : `[${match[2]}]`,
+    valueLua: match[3].trim().replace(/,\s*$/, ''),
+  };
+}
+
+function mergeTableEntryStrings(entries) {
+  const ordered = [];
+  const byKey = new Map();
+  for (const rawEntry of entries) {
+    const parsed = parseSingleEntryKeyValue(rawEntry);
+    if (!parsed) {
+      ordered.push({ raw: rawEntry.replace(/,\s*$/, '') });
+      continue;
+    }
+    const existing = byKey.get(parsed.keyExpr);
+    if (
+      existing
+      && existing.valueLua.startsWith('{') && existing.valueLua.endsWith('}')
+      && parsed.valueLua.startsWith('{') && parsed.valueLua.endsWith('}')
+    ) {
+      const mergedSub = mergeTableEntryStrings([
+        ...splitTopLevelTableEntries(existing.valueLua),
+        ...splitTopLevelTableEntries(parsed.valueLua),
+      ]);
+      existing.valueLua = `{\n      ${mergedSub.join(',\n      ')},\n    }`;
+      continue;
+    }
+    if (existing) {
+      existing.valueLua = parsed.valueLua;
+      continue;
+    }
+    const record = { keyExpr: parsed.keyExpr, valueLua: parsed.valueLua };
+    byKey.set(parsed.keyExpr, record);
+    ordered.push(record);
+  }
+  return ordered.map(item => (item.raw ? item.raw : `${item.keyExpr} = ${item.valueLua}`));
+}
+
+function wrapUnitEntryTable(unitKeyExpr, innerEntries) {
+  const merged = mergeTableEntryStrings(innerEntries);
+  return `{\n  ${unitKeyExpr} = {\n${merged.map(item => `    ${item.replace(/,\s*$/, '')},`).join('\n')}\n  },\n}`;
+}
+
+function splitOversizedUnitFieldEntry(unitKeyExpr, fieldEntry, options, depth = 0) {
+  const candidateLua = wrapUnitEntryTable(unitKeyExpr, [fieldEntry]);
+  if (generatedEncodedBytes(candidateLua, 'units', options) <= GENERATED_SLOT_TARGET || depth >= 3) {
+    return [fieldEntry];
+  }
+  const parsed = parseSingleEntryKeyValue(fieldEntry);
+  if (!parsed || !parsed.valueLua.startsWith('{') || !parsed.valueLua.endsWith('}')) {
+    return [fieldEntry];
+  }
+  const subEntries = splitTopLevelTableEntries(parsed.valueLua);
+  if (subEntries.length < 2) return [fieldEntry];
+  const expanded = subEntries.flatMap(subEntry => (
+    splitOversizedUnitFieldEntry(unitKeyExpr, `${parsed.keyExpr} = {\n      ${subEntry.replace(/,\s*$/, '')},\n    }`, options, depth + 1)
+  ));
+  return expanded;
+}
+
+function splitUnitBlockIntoSafeChunks(blockLua, options, { allInDefs = false } = {}) {
+  const normalized = normalizeCompilerLua(blockLua);
+  const measure = (lua, asDefs) => generatedEncodedBytes(
+    asDefs ? wrapDefsUnitPatchBlock(lua) : lua,
+    asDefs ? 'defs' : 'units',
+    options,
+  );
+  if (measure(normalized, allInDefs) <= GENERATED_SLOT_TARGET) {
+    return [normalized];
+  }
+  const outerEntries = splitTopLevelTableEntries(normalized);
+  if (outerEntries.length !== 1) return [normalized];
+  const outer = parseSingleEntryKeyValue(outerEntries[0]);
+  if (!outer || !outer.valueLua.startsWith('{') || !outer.valueLua.endsWith('}')) {
+    return [normalized];
+  }
+  const rawFields = splitTopLevelTableEntries(outer.valueLua);
+  if (rawFields.length < 2) return [normalized];
+  const atomicFields = rawFields.flatMap(field => (
+    splitOversizedUnitFieldEntry(outer.keyExpr, field, options)
+  ));
+  const chunks = [];
+  let current = [];
+  for (const field of atomicFields) {
+    const candidate = [...current, field];
+    const asDefs = allInDefs || chunks.length > 0;
+    if (current.length && measure(wrapUnitEntryTable(outer.keyExpr, candidate), asDefs) > GENERATED_SLOT_TARGET) {
+      chunks.push(wrapUnitEntryTable(outer.keyExpr, current));
+      current = [field];
+    } else {
+      current = candidate;
+    }
+  }
+  if (current.length) chunks.push(wrapUnitEntryTable(outer.keyExpr, current));
+  return chunks.length ? chunks : [normalized];
 }
 
 function recoverCompactedCloneEnd(source, markerStart) {
@@ -332,7 +439,7 @@ function addLegacyCloneSpan(source, spans) {
   }].sort((left, right) => left.start - right.start);
 }
 
-function splitGeneratedDefinitions(lua) {
+function splitGeneratedDefinitions(lua, options = { compactGenerated: true, padding: false }) {
   const source = normalizeCompilerLua(lua);
   const blocks = [];
   const spans = addLegacyCloneSpan(source, findMarkedSpans(source));
@@ -351,9 +458,30 @@ function splitGeneratedDefinitions(lua) {
       });
     }
     const spanLua = source.slice(span.start, span.end).trim();
-    const spanChunks = span.category === 'clone-definitions'
-      ? splitGeneratedCloneDefinitions(spanLua)
-      : [spanLua];
+    let spanChunks = [spanLua];
+    if (span.category === 'clone-definitions') {
+      spanChunks = splitGeneratedCloneDefinitions(spanLua, options);
+    } else if (span.category === 'build-menu') {
+      spanChunks = splitGeneratedBuildMenuDefinitions(spanLua, options);
+    } else if (span.category === 'unit-def-patches') {
+      spanChunks = splitGeneratedUnitTweaksDefinitions(spanLua, options);
+    } else if (span.category === 'carrier-linkages') {
+      spanChunks = splitGeneratedTableEntriesBlock(spanLua, {
+        beginMarker: CARRIER_LINKAGE_BEGIN,
+        endMarker: CARRIER_LINKAGE_END,
+        tableVar: 'editp_carrier_linkages',
+        options,
+      });
+    } else if (span.category === 'supporting-weapondefs') {
+      spanChunks = splitGeneratedTableEntriesBlock(spanLua, {
+        beginMarker: SUPPORTING_WEAPONDEFS_BEGIN,
+        endMarker: SUPPORTING_WEAPONDEFS_END,
+        tableVar: 'editp_supporting_weapondefs',
+        options,
+      });
+    } else if (span.category === 'death-profiles') {
+      spanChunks = splitGeneratedDeathProfilesDefinitions(spanLua, options);
+    }
     spanChunks.forEach((chunk, chunkIndex) => blocks.push({
       category: span.category,
       feature: span.feature,
@@ -384,18 +512,203 @@ function escapeRegExp(value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function generatedEncodedBytes(lua) {
+function generatedEncodedBytes(lua, kindOrOptions = 'defs', maybeOptions = {}) {
+  const kind = typeof kindOrOptions === 'string' ? kindOrOptions : 'defs';
+  const options = typeof kindOrOptions === 'string' ? maybeOptions : (kindOrOptions || {});
   return compactLuaIfEquivalent(lua, {
-    kind: 'defs',
-    enabled: false,
-    padding: false,
+    kind,
+    enabled: Boolean(options?.compactGenerated),
+    padding: Boolean(options?.padding),
   }).encodedBytesAfter;
+}
+
+function packLinesWithPreamble(preamble, lines, beginMarker, endMarker, options) {
+  const assemble = selected => [beginMarker, preamble, selected.join('\n'), endMarker].filter(Boolean).join('\n');
+  const chunks = [];
+  let current = [];
+  for (const line of lines) {
+    const candidate = [...current, line];
+    if (current.length && generatedEncodedBytes(assemble(candidate), 'defs', options) > GENERATED_SLOT_TARGET) {
+      chunks.push(assemble(current));
+      current = [line];
+    } else {
+      current = candidate;
+    }
+  }
+  if (current.length) chunks.push(assemble(current));
+  return chunks;
+}
+
+function splitGeneratedBuildMenuDefinitions(lua, options) {
+  const source = normalizeCompilerLua(lua);
+  if (generatedEncodedBytes(source, 'defs', options) <= GENERATED_SLOT_TARGET) return [source];
+  const inner = source
+    .replace(new RegExp(`^${escapeRegExp(BUILDMENU_BEGIN)}\\s*`), '')
+    .replace(new RegExp(`\\s*${escapeRegExp(BUILDMENU_END)}$`), '')
+    .trim();
+  const lines = inner.split('\n');
+  const firstCallIdx = lines.findIndex(line => line.trim().startsWith('editp_bo('));
+  if (firstCallIdx >= 0) {
+    const preamble = lines.slice(0, firstCallIdx).join('\n').trim();
+    const calls = lines.slice(firstCallIdx).map(line => line.trim()).filter(Boolean);
+    if (calls.length >= 2 && calls.every(line => line.startsWith('editp_bo('))) {
+      return packLinesWithPreamble(preamble, calls, BUILDMENU_BEGIN, BUILDMENU_END, options);
+    }
+  }
+  try {
+    const ast = luaparse.parse(inner, { luaVersion: '5.1', comments: false, ranges: true });
+    if (ast.body.length >= 2) {
+      const statements = ast.body.map(node => inner.slice(node.range[0], node.range[1]).trim()).filter(Boolean);
+      return packLinesWithPreamble('', statements, BUILDMENU_BEGIN, BUILDMENU_END, options);
+    }
+  } catch {
+    return [source];
+  }
+  return [source];
+}
+
+function splitGeneratedUnitTweaksDefinitions(lua, options) {
+  const source = normalizeCompilerLua(lua);
+  if (generatedEncodedBytes(source, 'defs', options) <= GENERATED_SLOT_TARGET) return [source];
+  const inner = source
+    .replace(new RegExp(`^${escapeRegExp(UNIT_TWEAKS_BEGIN)}\\s*`), '')
+    .replace(new RegExp(`\\s*${escapeRegExp(UNIT_TWEAKS_END)}$`), '')
+    .trim();
+  const lines = inner.split('\n');
+  const firstCallIdx = lines.findIndex(line => line.trim().startsWith('editp_ap('));
+  if (firstCallIdx < 0) return [source];
+  const preamble = lines.slice(0, firstCallIdx).join('\n').trim();
+  const calls = lines.slice(firstCallIdx).map(line => line.trim()).filter(Boolean);
+  if (calls.length < 2 || !calls.every(line => line.startsWith('editp_ap('))) return [source];
+  return packLinesWithPreamble(preamble, calls, UNIT_TWEAKS_BEGIN, UNIT_TWEAKS_END, options);
+}
+
+function splitGeneratedTableEntriesBlock(lua, { beginMarker, endMarker, tableVar, options }) {
+  const source = normalizeCompilerLua(lua);
+  if (generatedEncodedBytes(source, 'defs', options) <= GENERATED_SLOT_TARGET) return [source];
+  const inner = source
+    .replace(new RegExp(`^${escapeRegExp(beginMarker)}\\s*`), '')
+    .replace(new RegExp(`\\s*${escapeRegExp(endMarker)}$`), '')
+    .trim();
+  const declPrefix = `local ${tableVar} = `;
+  const declIdx = inner.indexOf(declPrefix);
+  if (declIdx !== 0) return [source];
+  const entriesMarker = inner.indexOf('entries =');
+  const entriesCompactMarker = inner.indexOf('entries=');
+  const keyIdx = entriesMarker >= 0 ? entriesMarker : entriesCompactMarker;
+  if (keyIdx < 0) return [source];
+  const arrayStart = inner.indexOf('{', keyIdx);
+  if (arrayStart < 0) return [source];
+  let depth = 0;
+  let quote = null;
+  let escaped = false;
+  let arrayEnd = -1;
+  let outerEnd = -1;
+  for (let index = arrayStart; index < inner.length; index += 1) {
+    const ch = inner[index];
+    if (quote) {
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") { quote = ch; continue; }
+    if (ch === '{') depth += 1;
+    else if (ch === '}') {
+      depth -= 1;
+      if (depth === 0) { arrayEnd = index; break; }
+    }
+  }
+  if (arrayEnd < 0) return [source];
+  outerEnd = inner.indexOf('}', arrayEnd + 1);
+  if (outerEnd < 0) return [source];
+  const entries = splitTopLevelTableEntries(inner.slice(arrayStart, arrayEnd + 1));
+  if (entries.length < 2) return [source];
+  const bodyAfter = inner.slice(outerEnd + 1).trim();
+  const assemble = selected => [
+    beginMarker,
+    `local ${tableVar} = { entries = {`,
+    ...selected.map(item => `  ${item.replace(/,\s*$/, '')},`),
+    `} }`,
+    bodyAfter,
+    endMarker,
+  ].join('\n');
+  const chunks = [];
+  let current = [];
+  for (const entry of entries) {
+    const candidate = [...current, entry];
+    if (current.length && generatedEncodedBytes(assemble(candidate), 'defs', options) > GENERATED_SLOT_TARGET) {
+      chunks.push(assemble(current));
+      current = [entry];
+    } else {
+      current = candidate;
+    }
+  }
+  if (current.length) chunks.push(assemble(current));
+  return chunks.length ? chunks : [source];
+}
+
+function splitGeneratedDeathProfilesDefinitions(lua, options) {
+  const source = normalizeCompilerLua(lua);
+  if (generatedEncodedBytes(source, 'defs', options) <= GENERATED_SLOT_TARGET) return [source];
+  const inner = source
+    .replace(new RegExp(`^${escapeRegExp(DEATH_PROFILE_BEGIN)}\\s*`), '')
+    .replace(new RegExp(`\\s*${escapeRegExp(DEATH_PROFILE_END)}$`), '')
+    .trim();
+  const helperIdx = inner.indexOf('local function editp_copy_table');
+  const firstCallIdx = inner.indexOf('editp_death_profile(');
+  if (helperIdx < 0 || firstCallIdx < 0) return [source];
+  const profilesSection = inner.slice(0, helperIdx).replace(/^local editp_profiles\s*=\s*/, '').trim();
+  const helperSection = inner.slice(helperIdx, firstCallIdx).trim();
+  const calls = inner.slice(firstCallIdx).split('\n').map(line => line.trim()).filter(line => line.startsWith('editp_death_profile('));
+  if (calls.length < 2) return [source];
+  const profileEntries = splitTopLevelTableEntries(profilesSection);
+  const profileByKey = new Map();
+  profileEntries.forEach(entry => {
+    const parsed = parseSingleEntryKeyValue(entry);
+    if (!parsed) return;
+    const rawKey = parsed.keyExpr.startsWith('[')
+      ? parsed.keyExpr.slice(2, -2)
+      : parsed.keyExpr;
+    profileByKey.set(rawKey.toLowerCase(), entry.replace(/,\s*$/, ''));
+  });
+  const assemble = selectedCalls => {
+    const usedKeys = new Set();
+    selectedCalls.forEach(call => {
+      const match = call.match(/editp_profiles\["([^"]+)"\]/);
+      if (match) usedKeys.add(match[1].toLowerCase());
+    });
+    const selectedProfiles = [...usedKeys]
+      .sort(compareCanonicalText)
+      .map(key => profileByKey.get(key))
+      .filter(Boolean);
+    return [
+      DEATH_PROFILE_BEGIN,
+      `local editp_profiles = {${selectedProfiles.join(',')}}`,
+      helperSection,
+      ...selectedCalls,
+      DEATH_PROFILE_END,
+    ].join('\n');
+  };
+  const chunks = [];
+  let current = [];
+  for (const call of calls) {
+    const candidate = [...current, call];
+    if (current.length && generatedEncodedBytes(assemble(candidate), 'defs', options) > GENERATED_SLOT_TARGET) {
+      chunks.push(assemble(current));
+      current = [call];
+    } else {
+      current = candidate;
+    }
+  }
+  if (current.length) chunks.push(assemble(current));
+  return chunks.length ? chunks : [source];
 }
 
 // Clone generation shares helper functions across every clone. Keep those
 // helpers with each lobby field, but split only between complete clone bodies.
 // This makes every tweakdefsN independently executable without cutting raw Lua.
-function splitGeneratedCloneDefinitions(lua) {
+function splitGeneratedCloneDefinitions(lua, options = { compactGenerated: false, padding: false }) {
   const source = normalizeCompilerLua(lua);
   const helperMarkerIndex = source.indexOf(CLONE_HELPERS_END);
   if (helperMarkerIndex < 0) return [source];
@@ -420,12 +733,12 @@ function splitGeneratedCloneDefinitions(lua) {
   if (unmatched) return [source];
 
   const entries = matches.map(match => match[0].trim());
-  const assemble = selected => `${preamble}\n\n${selected.join('\n\n')}\nend\n${CLONES_END}`;
+  const assemble = selected => `${preamble}\n\n${selected.join('\n')}\nend\n${CLONES_END}`;
   const chunks = [];
   let current = [];
   entries.forEach(entry => {
     const candidate = [...current, entry];
-    if (current.length && generatedEncodedBytes(assemble(candidate)) > GENERATED_SLOT_TARGET) {
+    if (current.length && generatedEncodedBytes(assemble(candidate), 'defs', options) > GENERATED_SLOT_TARGET) {
       chunks.push(assemble(current));
       current = [entry];
     } else {
@@ -441,7 +754,7 @@ function extractUnitId(lua, fallbackIndex) {
   return match?.[1] || match?.[2] || `entry-${fallbackIndex}`;
 }
 
-function generatedCanonicalBlocks(kind, lua) {
+function generatedCanonicalBlocks(kind, lua, options = { compactGenerated: true, padding: false }) {
   const normalizedLua = normalizeCompilerLua(lua);
   // The generated Units serializer formats an empty table as `{\n}`. Treat
   // every whitespace-only table as empty so it cannot become a fabricated
@@ -464,7 +777,7 @@ function generatedCanonicalBlocks(kind, lua) {
       });
     }).filter(Boolean);
   }
-  return splitGeneratedDefinitions(normalizedLua).map((descriptor, index) => canonicalBlock({
+  return splitGeneratedDefinitions(normalizedLua, options).map((descriptor, index) => canonicalBlock({
     id: `generated:defs:${descriptor.category}:${descriptor.occurrence}`,
     label: descriptor.category
       .split('-')
@@ -493,42 +806,94 @@ function generatedDefinitionUnitIds(lua) {
   return ids;
 }
 
-function generatedUnitPatchDefinitionBlocks(lua, migratedUnitIds) {
+function wrapDefsUnitPatchBlock(blockLua) {
+  return [
+    'do',
+    `  local editp_patches = ${blockLua}`,
+    '  local function editp_merge(target, patch)',
+    '    for key, value in pairs(patch) do',
+    '      if type(value) == "table" and type(target[key]) == "table" then',
+    '        editp_merge(target[key], value)',
+    '      else',
+    '        target[key] = value',
+    '      end',
+    '    end',
+    '  end',
+    '  for name, patch in pairs(editp_patches) do',
+    '    if UnitDefs[name] then editp_merge(UnitDefs[name], patch) end',
+    '  end',
+    'end',
+  ].join('\n');
+}
+
+function generatedUnitPatchDefinitionBlocks(lua, migratedUnitIds, options = { compactGenerated: true, padding: false }) {
   const normalizedLua = normalizeCompilerLua(lua);
   if (!normalizedLua || /^\{\s*\}$/.test(normalizedLua)) return [];
-  return splitSerializedUnitTable(normalizedLua).map((blockLua, index) => {
+  const blocks = [];
+  splitSerializedUnitTable(normalizedLua).forEach((blockLua, index) => {
     const unitId = extractUnitId(blockLua, index + 1);
-    if (!migratedUnitIds.has(unitId.toLowerCase())) return null;
-    const executableLua = [
-      'do',
-      `  local editp_patches = ${blockLua}`,
-      '  local function editp_merge(target, patch)',
-      '    for key, value in pairs(patch) do',
-      '      if type(value) == "table" and type(target[key]) == "table" then',
-      '        editp_merge(target[key], value)',
-      '      else',
-      '        target[key] = value',
-      '      end',
-      '    end',
-      '  end',
-      '  for name, patch in pairs(editp_patches) do',
-      '    if UnitDefs[name] then editp_merge(UnitDefs[name], patch) end',
-      '  end',
-      'end',
-    ].join('\n');
-    return canonicalBlock({
-      id: `generated:defs:unit-patch:${unitId}`,
-      label: `Post-definition unit patch - ${unitId}`,
-      kind: 'defs',
-      category: 'unit-patch',
-      source: 'generated',
-      stage: 'editor',
-      order: index,
-      sourceFeature: 'unit-parameters',
-      lua: executableLua,
-      metadata: { unitId, migratedFromLane: 'units' },
+    if (!migratedUnitIds.has(unitId.toLowerCase())) return;
+    const chunks = splitUnitBlockIntoSafeChunks(blockLua, options, { allInDefs: true });
+    chunks.forEach((chunkLua, partIndex) => {
+      const isPrimary = partIndex === 0;
+      blocks.push(canonicalBlock({
+        id: isPrimary
+          ? `generated:defs:unit-patch:${unitId}`
+          : `generated:defs:unit-patch-spill:${unitId}:${partIndex}`,
+        label: isPrimary
+          ? `Post-definition unit patch - ${unitId}`
+          : `Post-definition unit patch - ${unitId} (part ${partIndex + 1})`,
+        kind: 'defs',
+        category: 'unit-patch',
+        source: 'generated',
+        stage: 'editor',
+        order: (index * 100) + partIndex,
+        sourceFeature: 'unit-parameters',
+        lua: wrapDefsUnitPatchBlock(chunkLua),
+        metadata: isPrimary
+          ? { unitId, migratedFromLane: 'units' }
+          : { unitId, spilledFromLane: 'units', part: partIndex },
+      }));
     });
-  }).filter(Boolean);
+  });
+  return blocks.filter(Boolean);
+}
+
+function partitionUnitBlocksWithSpill(unitBlocks, options) {
+  const units = [];
+  const spilledDefs = [];
+  unitBlocks.forEach((block, index) => {
+    const unitId = String(block.metadata?.unitId || extractUnitId(block.lua, index + 1));
+    const chunks = splitUnitBlockIntoSafeChunks(block.lua, options);
+    if (chunks.length === 1) {
+      units.push(block);
+      return;
+    }
+    units.push(canonicalBlock({
+      ...block,
+      lua: chunks[0],
+      metadata: { ...block.metadata, unitId },
+    }));
+    chunks.slice(1).forEach((chunkLua, offset) => {
+      const partIndex = offset + 1;
+      spilledDefs.push(canonicalBlock({
+        id: `generated:defs:unit-patch-spill:${unitId}:${partIndex}`,
+        label: `Overflow unit patch - ${unitId} (part ${partIndex + 1})`,
+        kind: 'defs',
+        category: 'unit-patch',
+        source: 'generated',
+        stage: 'editor',
+        order: (index * 100) + partIndex,
+        sourceFeature: 'unit-parameters',
+        lua: wrapDefsUnitPatchBlock(chunkLua),
+        metadata: { unitId, spilledFromLane: 'units', part: partIndex },
+      }));
+    });
+  });
+  return {
+    units: units.filter(Boolean),
+    spilledDefs: spilledDefs.filter(Boolean),
+  };
 }
 
 function combineUnitTables(left, right) {
@@ -569,14 +934,144 @@ function isCommentOnlyLua(lua) {
   });
 }
 
+function packUnitBlocksFirstFit(blocks, options) {
+  const validBlocks = blocks.filter(Boolean);
+  if (validBlocks.length <= 1) {
+    return validBlocks.map((block, index) => {
+      const compaction = compactLuaIfEquivalent(block.lua, {
+        kind: 'units',
+        enabled: options.compactGenerated,
+        padding: options.padding,
+      });
+      return packedGeneratedBlock('units', [block], compaction.lua, compaction, index);
+    });
+  }
+  const sized = validBlocks
+    .map(block => ({
+      block,
+      size: generatedEncodedBytes(block.lua, 'units', options),
+      unitId: String(block.metadata?.unitId || extractUnitId(block.lua, 0)),
+    }))
+    .sort((left, right) => right.size - left.size || compareCanonicalText(left.unitId, right.unitId));
+
+  const bins = [];
+  for (const item of sized) {
+    let placed = false;
+    for (const bin of bins) {
+      const combinedSource = combineUnitTables(bin.sourceLua, item.block.lua);
+      const compaction = compactLuaIfEquivalent(combinedSource, {
+        kind: 'units',
+        enabled: options.compactGenerated,
+        padding: options.padding,
+      });
+      if (compaction.encodedBytesAfter <= GENERATED_SLOT_TARGET) {
+        bin.sourceLua = combinedSource;
+        bin.items.push(item);
+        placed = true;
+        break;
+      }
+    }
+    if (!placed) {
+      bins.push({
+        sourceLua: item.block.lua,
+        items: [item],
+      });
+    }
+  }
+
+  return bins.map((bin, index) => {
+    const orderedItems = [...bin.items].sort((left, right) => (
+      compareCanonicalText(left.unitId, right.unitId)
+      || compareCanonicalText(left.block.id, right.block.id)
+    ));
+    const canonicalSource = orderedItems.reduce(
+      (acc, item) => (acc ? combineUnitTables(acc, item.block.lua) : item.block.lua),
+      '',
+    );
+    const compaction = compactLuaIfEquivalent(canonicalSource, {
+      kind: 'units',
+      enabled: options.compactGenerated,
+      padding: options.padding,
+    });
+    return packedGeneratedBlock(
+      'units',
+      orderedItems.map(item => item.block),
+      compaction.lua,
+      compaction,
+      index,
+    );
+  });
+}
+
 function packGeneratedBlocks(blocks, kind, options) {
+  if (kind === 'units') {
+    return packUnitBlocksFirstFit(blocks, options);
+  }
   const packed = [];
-  blocks.filter(Boolean).forEach(block => {
+  const validBlocks = blocks.filter(Boolean);
+  let cursor = 0;
+  while (cursor < validBlocks.length) {
+    const block = validBlocks[cursor];
+    if (block.category === 'unit-patch') {
+      const run = [];
+      while (cursor < validBlocks.length && validBlocks[cursor].category === 'unit-patch') {
+        run.push(validBlocks[cursor]);
+        cursor += 1;
+      }
+      const sizedRun = run
+        .map((item, idx) => ({
+          block: item,
+          idx,
+          size: generatedEncodedBytes(item.lua, 'defs', options),
+        }))
+        .sort((left, right) => right.size - left.size || compareCanonicalText(left.block.id, right.block.id));
+      const lastCloneSlotIndex = packed.reduce(
+        (last, slot, idx) => (slot.blocks.some(item => item.category === 'clone-definitions') ? idx : last),
+        -1,
+      );
+      for (const entry of sizedRun) {
+        let placed = false;
+        const startSlotIndex = Math.max(0, lastCloneSlotIndex);
+        for (let slotIndex = startSlotIndex; slotIndex < packed.length; slotIndex += 1) {
+          const slot = packed[slotIndex];
+          const isHeaderOnly = slot.blocks.every(item => isCommentOnlyLua(item.lua));
+          if (isHeaderOnly) continue;
+          const combinedSource = `${slot.sourceLua}\n\n${entry.block.lua}`;
+          const compaction = compactLuaIfEquivalent(combinedSource, {
+            kind: 'defs',
+            enabled: options.compactGenerated,
+            padding: options.padding,
+          });
+          if (compaction.encodedBytesAfter <= GENERATED_SLOT_TARGET) {
+            slot.sourceLua = combinedSource;
+            slot.lua = compaction.lua;
+            slot.compaction = compaction;
+            slot.blocks.push(entry.block);
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) {
+          const isolatedCompaction = compactLuaIfEquivalent(entry.block.lua, {
+            kind: 'defs',
+            enabled: options.compactGenerated,
+            padding: options.padding,
+          });
+          packed.push({
+            sourceLua: entry.block.lua,
+            lua: isolatedCompaction.lua,
+            compaction: isolatedCompaction,
+            blocks: [entry.block],
+          });
+        }
+      }
+      continue;
+    }
+
+    cursor += 1;
     const current = packed.at(-1);
     const combinedSource = current
-      ? kind === 'units'
-        ? combineUnitTables(current.sourceLua, block.lua)
-        : `${current.sourceLua}\n\n${block.lua}`
+      ? `${current.sourceLua}\n\n${block.lua}`
       : block.lua;
     const compaction = compactLuaIfEquivalent(combinedSource, {
       kind,
@@ -584,8 +1079,7 @@ function packGeneratedBlocks(blocks, kind, options) {
       padding: options.padding,
     });
     const encodedLength = compaction.encodedBytesAfter;
-    const currentIsHeader = kind === 'defs'
-      && current
+    const currentIsHeader = current
       && current.blocks.every(item => isCommentOnlyLua(item.lua));
     if (current && (encodedLength <= GENERATED_SLOT_TARGET || currentIsHeader)) {
       current.sourceLua = combinedSource;
@@ -593,9 +1087,6 @@ function packGeneratedBlocks(blocks, kind, options) {
       current.compaction = compaction;
       current.blocks.push(block);
     } else {
-      // `compaction` describes `current + block` when a current slot exists.
-      // A new slot must be compiled from the incoming block alone; otherwise
-      // every block from the previous slot is duplicated into this field.
       const isolatedCompaction = current
         ? compactLuaIfEquivalent(block.lua, {
           kind,
@@ -610,7 +1101,7 @@ function packGeneratedBlocks(blocks, kind, options) {
         blocks: [block],
       });
     }
-  });
+  }
   return packed.map((entry, index) => packedGeneratedBlock(
     kind,
     entry.blocks,
@@ -648,19 +1139,24 @@ function materializeLane(blocks, kind, options) {
   return output;
 }
 
-export function buildCanonicalCompilerBlocks(projectState = {}) {
+export function buildCanonicalCompilerBlocks(projectState = {}, options = { compactGenerated: true, padding: false }) {
   const imported = projectState.tweakModules || [];
   const migratedUnitIds = generatedDefinitionUnitIds(projectState.generatedTweakDefsLua);
-  const generatedUnitBlocks = generatedCanonicalBlocks('units', projectState.generatedTweakUnitsLua);
+  const rawGeneratedUnitBlocks = generatedCanonicalBlocks('units', projectState.generatedTweakUnitsLua, options);
+  const nonMigratedUnits = rawGeneratedUnitBlocks.filter(
+    block => !migratedUnitIds.has(String(block.metadata?.unitId || '').toLowerCase()),
+  );
+  const { units: laneUnitBlocks, spilledDefs } = partitionUnitBlocksWithSpill(nonMigratedUnits, options);
   const defs = [
     ...normalizeImported(imported, 'defs', 'before-editor'),
-    ...generatedCanonicalBlocks('defs', projectState.generatedTweakDefsLua),
-    ...generatedUnitPatchDefinitionBlocks(projectState.generatedTweakUnitsLua, migratedUnitIds),
+    ...generatedCanonicalBlocks('defs', projectState.generatedTweakDefsLua, options),
+    ...generatedUnitPatchDefinitionBlocks(projectState.generatedTweakUnitsLua, migratedUnitIds, options),
+    ...spilledDefs,
     ...normalizeImported(imported, 'defs', 'after-editor'),
   ].map((block, sequence) => ({ ...block, sequence }));
   const units = [
     ...normalizeImported(imported, 'units', 'before-editor'),
-    ...generatedUnitBlocks.filter(block => !migratedUnitIds.has(String(block.metadata?.unitId || '').toLowerCase())),
+    ...laneUnitBlocks,
     ...normalizeImported(imported, 'units', 'after-editor'),
   ].map((block, sequence) => ({ ...block, sequence }));
   return {
@@ -749,7 +1245,7 @@ export function compileLobbyModules(projectState, options = {}) {
     compactGenerated: options.compactGenerated !== false,
     padding: base64Padding,
   };
-  const canonicalBlocks = buildCanonicalCompilerBlocks(projectState);
+  const canonicalBlocks = buildCanonicalCompilerBlocks(projectState, compactionOptions);
   const deduplicated = options.deduplicate === false
     ? { blocks: canonicalBlocks, groups: [] }
     : deduplicateCanonicalBlocks(canonicalBlocks);
