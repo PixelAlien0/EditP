@@ -1,0 +1,124 @@
+name: Sync BAR Data
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      bar_ref:
+        description: 'Upstream Beyond-All-Reason branch or commit SHA'
+        required: false
+        type: string
+        default: 'master'
+      with_models:
+        description: 'Also synchronize reference 3D model library from the same commit'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check upstream Beyond-All-Reason commit
+        id: upstream
+        env:
+          BAR_REF: ${{ inputs.bar_ref || 'master' }}
+        run: |
+          CURRENT=$(node -p "JSON.parse(require('fs').readFileSync('src/data/game-data-manifest.json','utf8')).sourceCommit")
+          LATEST=$(git ls-remote https://github.com/beyond-all-reason/Beyond-All-Reason.git "$BAR_REF" | awk '{print $1}' | head -n1)
+          if [ -z "$LATEST" ] && echo "$BAR_REF" | grep -Eq '^[a-fA-F0-9]{40}$'; then
+            LATEST="$BAR_REF"
+          fi
+          echo "current=$CURRENT" >> "$GITHUB_OUTPUT"
+          echo "latest=$LATEST" >> "$GITHUB_OUTPUT"
+          echo "Current: $CURRENT"
+          echo "Latest ($BAR_REF): $LATEST"
+          if [ "$CURRENT" = "$LATEST" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install dependencies
+        if: steps.upstream.outputs.changed == 'true'
+        run: npm ci
+
+      - name: Shallow clone Beyond-All-Reason
+        if: steps.upstream.outputs.changed == 'true'
+        env:
+          BAR_REF: ${{ inputs.bar_ref || 'master' }}
+        run: |
+          git clone --depth 1 --branch "$BAR_REF" https://github.com/beyond-all-reason/Beyond-All-Reason.git "$RUNNER_TEMP/bar-repo" || {
+            git init "$RUNNER_TEMP/bar-repo"
+            git -C "$RUNNER_TEMP/bar-repo" remote add origin https://github.com/beyond-all-reason/Beyond-All-Reason.git
+            git -C "$RUNNER_TEMP/bar-repo" fetch --depth 1 origin "${{ steps.upstream.outputs.latest }}"
+            git -C "$RUNNER_TEMP/bar-repo" checkout --detach FETCH_HEAD
+          }
+
+      - name: Synchronize BAR snapshot
+        if: steps.upstream.outputs.changed == 'true'
+        env:
+          BAR_REPOSITORY: ${{ runner.temp }}/bar-repo
+          BAR_SOURCE_REF: ${{ steps.upstream.outputs.latest }}
+          SYNC_REFERENCE_MODELS: ${{ inputs.with_models == true && '1' || '0' }}
+        run: npm run sync-game-data
+
+      - name: Verify synchronized repository
+        if: steps.upstream.outputs.changed == 'true'
+        run: npm run verify
+
+      - name: Build PR summary
+        if: steps.upstream.outputs.changed == 'true'
+        run: |
+          node -e "
+            const fs = require('fs');
+            const report = JSON.parse(fs.readFileSync('src/data/bar-update-report.json', 'utf8'));
+            const lines = [
+              'Automated BAR snapshot sync from \`' + (report.previous?.snapshotId || 'unknown') + '\` to \`' + report.current.snapshotId + '\`.',
+              '',
+              '| Group | Changed datasets | Added | Removed | Changed |',
+              '| --- | ---: | ---: | ---: | ---: |',
+              ...Object.entries(report.summary || {}).map(([group, s]) =>
+                '| ' + group + ' | ' + s.changedDatasets + '/' + s.datasets + ' | ' + s.added + ' | ' + s.removed + ' | ' + s.changed + ' |'
+              ),
+              '',
+              'Verified with \`npm run verify\`. Review compatibility and unit changes before merging.',
+            ];
+            fs.writeFileSync(process.env.RUNNER_TEMP + '/bar-sync-pr.md', lines.join('\n') + '\n');
+          "
+
+      - name: Create or update sync pull request
+        if: steps.upstream.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHORT_SHA=$(echo "${{ steps.upstream.outputs.latest }}" | cut -c1-12)
+          BRANCH="chore/sync-bar-${SHORT_SHA}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No repository changes after sync."
+            exit 0
+          fi
+          git commit -m "feat: synchronize BAR game-data snapshot to ${SHORT_SHA}"
+          git push --force-with-lease origin "$BRANCH"
+          if gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number' | grep -q .; then
+            echo "Updated existing PR for $BRANCH."
+          else
+            gh pr create --title "Synchronize BAR snapshot to ${SHORT_SHA}" --body-file "$RUNNER_TEMP/bar-sync-pr.md" --base main --head "$BRANCH"
+          fi

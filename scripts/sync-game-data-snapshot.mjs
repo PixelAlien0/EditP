@@ -63,6 +63,9 @@ try {
   runNode('scripts/sync-asset-manifest.mjs', environment);
   runNode('scripts/sync-tactical-icons.mjs', environment);
   runNode('scripts/sync-unitpics.mjs', environment);
+  if (process.argv.includes('--with-models') || process.env.SYNC_REFERENCE_MODELS === '1') {
+    runNode('scripts/sync-reference-model-library.mjs', environment);
+  }
   runNode('scripts/finalize-game-data-snapshot.mjs', environment, ['--write']);
   runNode('scripts/bar-update-report.mjs', environment, ['--baseline-dir', baselineData, '--write']);
   runNode('scripts/audit-game-data.mjs', environment);

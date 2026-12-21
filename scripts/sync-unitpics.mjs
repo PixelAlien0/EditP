@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,6 +19,9 @@ import {
 } from './unitpics-shared.mjs';
 
 const REPOSITORY = 'beyond-all-reason/Beyond-All-Reason';
+const LOCAL_REPOSITORY = process.env.BAR_REPOSITORY && fs.existsSync(path.join(process.env.BAR_REPOSITORY, 'unitpics'))
+  ? path.resolve(process.env.BAR_REPOSITORY)
+  : '';
 const BRANCH = process.env.BAR_SOURCE_COMMIT || process.env.BAR_SOURCE_REF || process.env.BAR_REF || 'master';
 const PRIMARY_QUALITY = 80;
 const FALLBACK_QUALITY = 76;
@@ -142,6 +146,43 @@ function fallbackLogicalName(unitId) {
   return unitId;
 }
 
+function walkLocalFiles(directory, extensionPattern, prefix) {
+  const results = [];
+  if (!fs.existsSync(directory)) return results;
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const fullPath = path.join(directory, entry.name);
+    const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) {
+      results.push(...walkLocalFiles(fullPath, extensionPattern, relative));
+    } else if (extensionPattern.test(relative)) {
+      results.push(relative);
+    }
+  }
+  return results;
+}
+
+function readLocalCommitMetadata() {
+  let sha = /^[a-f0-9]{40}$/i.test(process.env.BAR_SOURCE_COMMIT || '') ? process.env.BAR_SOURCE_COMMIT : '';
+  let date = null;
+  if (fs.existsSync(path.join(LOCAL_REPOSITORY, '.git'))) {
+    try {
+      if (!sha) sha = execFileSync('git', ['-C', LOCAL_REPOSITORY, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+      date = execFileSync('git', ['-C', LOCAL_REPOSITORY, 'show', '-s', '--format=%cI', 'HEAD'], { encoding: 'utf8' }).trim() || null;
+    } catch {
+      // Fall through to deterministic fallback below.
+    }
+  }
+  return { sha: sha || 'local-snapshot', commit: { committer: { date } } };
+}
+
+async function readSourceBuffer(sourcePath) {
+  if (LOCAL_REPOSITORY) {
+    return fs.readFileSync(path.join(LOCAL_REPOSITORY, ...sourcePath.split('/')));
+  }
+  const url = `https://raw.githubusercontent.com/${REPOSITORY}/${BRANCH}/${sourcePath}`;
+  return fetchBuffer(url);
+}
+
 async function collectBuildpicMappings(unitLuaPaths) {
   const wanted = new Set(unitIds);
   const relevant = unitLuaPaths.filter(sourcePath => {
@@ -152,8 +193,7 @@ async function collectBuildpicMappings(unitLuaPaths) {
   const entries = await mapLimit(relevant, CONCURRENCY, async sourcePath => {
     const id = path.posix.basename(sourcePath, '.lua').toLowerCase();
     try {
-      const url = `https://raw.githubusercontent.com/${REPOSITORY}/${BRANCH}/${sourcePath}`;
-      const text = (await fetchBuffer(url)).toString('utf8');
+      const text = (await readSourceBuffer(sourcePath)).toString('utf8');
       const match = text.match(/buildpic\s*=\s*(?:\[\[([^\]]+)\]\]|"([^"]+)"|'([^']+)')/i);
       const value = normalizeSourceName(match?.[1] || match?.[2] || match?.[3]);
       return value ? [id, value] : null;
@@ -325,11 +365,12 @@ async function generateAtQuality({ quality, sourcePaths, cacheDir, outputDir }) 
     const cachePath = path.join(cacheDir, `${sha256(Buffer.from(sourcePath))}.dds`);
     try {
       let ddsBuffer;
-      if (fs.existsSync(cachePath)) {
+      if (LOCAL_REPOSITORY) {
+        ddsBuffer = await readSourceBuffer(sourcePath);
+      } else if (fs.existsSync(cachePath)) {
         ddsBuffer = fs.readFileSync(cachePath);
       } else {
-        const url = `https://raw.githubusercontent.com/${REPOSITORY}/${BRANCH}/${sourcePath}`;
-        ddsBuffer = await fetchBuffer(url);
+        ddsBuffer = await readSourceBuffer(sourcePath);
         fs.writeFileSync(cachePath, ddsBuffer);
       }
       const webp = await encodeWebp(ddsBuffer, quality);
@@ -354,15 +395,25 @@ async function generateAtQuality({ quality, sourcePaths, cacheDir, outputDir }) 
 }
 
 async function main() {
-  console.log('Fetching BAR repository metadata…');
-  const [commit, tree] = await Promise.all([
-    fetchJson(`https://api.github.com/repos/${REPOSITORY}/commits/${BRANCH}`),
-    fetchJson(`https://api.github.com/repos/${REPOSITORY}/git/trees/${BRANCH}?recursive=1`),
-  ]);
-  if (!tree.tree || tree.truncated) throw new Error('GitHub returned an incomplete repository tree');
-
-  const ddsPaths = tree.tree.map(item => item.path).filter(item => /^unitpics\/.*\.dds$/i.test(item));
-  const unitLuaPaths = tree.tree.map(item => item.path).filter(item => /^units\/.*\.lua$/i.test(item));
+  let commit;
+  let ddsPaths;
+  let unitLuaPaths;
+  if (LOCAL_REPOSITORY) {
+    console.log(`Reading BAR unit artwork locally from ${LOCAL_REPOSITORY}…`);
+    commit = readLocalCommitMetadata();
+    ddsPaths = walkLocalFiles(path.join(LOCAL_REPOSITORY, 'unitpics'), /\.dds$/i, 'unitpics');
+    unitLuaPaths = walkLocalFiles(path.join(LOCAL_REPOSITORY, 'units'), /\.lua$/i, 'units');
+  } else {
+    console.log('Fetching BAR repository metadata…');
+    let tree;
+    [commit, tree] = await Promise.all([
+      fetchJson(`https://api.github.com/repos/${REPOSITORY}/commits/${BRANCH}`),
+      fetchJson(`https://api.github.com/repos/${REPOSITORY}/git/trees/${BRANCH}?recursive=1`),
+    ]);
+    if (!tree.tree || tree.truncated) throw new Error('GitHub returned an incomplete repository tree');
+    ddsPaths = tree.tree.map(item => item.path).filter(item => /^unitpics\/.*\.dds$/i.test(item));
+    unitLuaPaths = tree.tree.map(item => item.path).filter(item => /^units\/.*\.lua$/i.test(item));
+  }
   const resolveSource = createSourceResolver(ddsPaths);
   const buildpics = await collectBuildpicMappings(unitLuaPaths);
   const unitSources = new Map();

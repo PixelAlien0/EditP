@@ -1,11 +1,23 @@
+import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 
-const SOURCE_COMMIT = String(
-  process.env.BAR_SOURCE_COMMIT || 'e03f8af274ad97c327d4863432c406e33a4062fa',
-).trim();
+function resolveDefaultSourceCommit() {
+  try {
+    const manifest = JSON.parse(readFileSync(path.resolve('src/data/game-data-manifest.json'), 'utf8'));
+    if (/^[a-f0-9]{40}$/i.test(manifest.sourceCommit || '')) return manifest.sourceCommit;
+  } catch {
+    // Fall back to explicit env error below if manifest is unavailable.
+  }
+  return '';
+}
+
+const SOURCE_COMMIT = String(process.env.BAR_SOURCE_COMMIT || resolveDefaultSourceCommit()).trim();
+if (!/^[a-f0-9]{40}$/i.test(SOURCE_COMMIT)) {
+  throw new Error('Unable to resolve BAR source commit. Set BAR_SOURCE_COMMIT or ensure src/data/game-data-manifest.json is valid.');
+}
 const SOURCE_ROOT = `https://raw.githubusercontent.com/beyond-all-reason/Beyond-All-Reason/${SOURCE_COMMIT}`;
 const VIEWER_ORIGIN = 'https://pub-6bd55f3ce081404a8ed10246598d1b21.r2.dev';
 const VIEWER_MODEL_ROOT = `${VIEWER_ORIGIN}/glb`;
