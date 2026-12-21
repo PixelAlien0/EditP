@@ -115,6 +115,28 @@ export const FEATURE_CAPABILITIES = Object.freeze({
   'tool.community-gallery': Object.freeze(['account-publishing']),
 });
 
+export const FEATURE_FLAGS = Object.freeze({
+  'weapon-lab': Object.freeze({
+    enabled: true,
+    lifecycle: 'beta',
+    note: 'Publish the experimental Weapon Laboratory workspace and its Tools entry.',
+  }),
+  'batch-adjust': Object.freeze({
+    enabled: true,
+    lifecycle: 'ga',
+    note: 'Uses a preview-first, curated numeric editing path.',
+  }),
+  'mutator-tools': Object.freeze({
+    enabled: false,
+    lifecycle: 'locked',
+    note: 'Formula Mutator and Mutation Lab remain unavailable until their evaluators are repaired.',
+  }),
+});
+
+export function isFeatureFlagEnabled(flagId) {
+  return Boolean(FEATURE_FLAGS[flagId]?.enabled);
+}
+
 export function getCapabilityDefinition(capabilityId) {
   return CAPABILITY_DEFINITIONS[capabilityId] || null;
 }

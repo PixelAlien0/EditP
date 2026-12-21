@@ -4,6 +4,13 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      update_e2e_snapshots:
+        description: 'Run Playwright with --update-snapshots and upload updated screenshots as an artifact'
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   validate:
@@ -16,7 +23,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run verify
+      - name: BAR runtime & Lua contract checks
+        run: npm run test:bar-runtime
+      - name: Full repository verification
+        run: npm run verify
 
   browser:
     runs-on: ubuntu-latest
@@ -29,7 +39,18 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - name: Playwright E2E tests
+        if: ${{ inputs.update_e2e_snapshots != true }}
+        run: npm run test:e2e
+      - name: Update Playwright visual snapshots (manual dispatch only)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.update_e2e_snapshots == true }}
+        run: npm run test:e2e:update
+      - uses: actions/upload-artifact@v4
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.update_e2e_snapshots == true }}
+        with:
+          name: updated-e2e-screenshots
+          path: tests/e2e/__screenshots__
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

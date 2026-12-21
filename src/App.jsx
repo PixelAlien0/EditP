@@ -49,14 +49,12 @@ import {
 } from './project/unitCollections.js';
 import { applyWeaponBlueprintToSlot } from './utils/weaponBlueprint.js';
 import { applyWeaponClusterRecipe, WEAPON_CLUSTER_RECIPES } from './utils/weaponClusterRecipes.js';
+import { isFeatureFlagEnabled } from './config/featureCapabilities.js';
 import { normalizeProjectDocumentWithReport } from './project/projectDocument.js';
 
-// Publish the experimental Weapon Laboratory workspace and its Tools entry.
-const WEAPON_LAB_ENABLED = true;
-// Batch Adjust uses a preview-first, curated numeric editing path. Formula
-// Mutator and Mutation Lab remain unavailable until their evaluators are repaired.
-const BATCH_ADJUST_ENABLED = true;
-const MUTATOR_TOOLS_ENABLED = false;
+const WEAPON_LAB_ENABLED = isFeatureFlagEnabled('weapon-lab');
+const BATCH_ADJUST_ENABLED = isFeatureFlagEnabled('batch-adjust');
+const MUTATOR_TOOLS_ENABLED = isFeatureFlagEnabled('mutator-tools');
 
 const LazyDesignerPage = lazy(() => import('./components/DesignerPage.jsx'));
 const LazyCollectionsPage = lazy(() => import('./components/CollectionsPage.jsx'));

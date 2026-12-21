@@ -28,5 +28,14 @@ After a larger migration, run `npm run consolidate-css`. The consolidator:
 - removes grouped declarations only when every selector is superseded.
 
 It does not infer shorthand/longhand equivalence or merge state selectors. Run
-`npm run audit-css` afterward; the audit is at-rule-aware and enforces both
-single-file ownership and the project CSS size budget.
+`npm run audit-css` afterward; the audit is at-rule-aware and enforces:
+
+- single-file ownership for global CSS (`crossOwned: 0`);
+- the project CSS size budget (`650000` bytes);
+- a downward-only `!important` ratchet and per-file literal color ratchet
+  tracked in `scripts/audit-css-baseline.json`.
+
+New or overhauled workspaces may opt into `*.module.css` or scoped `@layer`
+blocks to migrate incrementally without colliding with global selectors. After
+removing legacy `!important` or literal colors, lower the matching counts in
+`scripts/audit-css-baseline.json`.
