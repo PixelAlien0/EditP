@@ -382,16 +382,16 @@
 
 .unit-library-pane .unit-item {
   box-sizing: border-box;
-  min-height: 64px;
+  min-height: 52px;
   margin: 0;
-  padding: 9px 10px;
+  padding: 6px 8px;
   gap: 10px;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
   box-shadow: none;
   content-visibility: auto;
-  contain-intrinsic-size: auto 64px;
+  contain-intrinsic-size: auto 52px;
   transition: background-color var(--motion-fast), border-color var(--motion-fast);
 }
 
@@ -400,22 +400,28 @@
 }
 
 .unit-library-pane .unit-item:hover {
-  border-color: var(--color-border);
+  border-color: transparent;
   background: var(--color-surface-hover);
 }
 
 .unit-library-pane .unit-item.active {
   border-color: var(--color-border-accent-muted);
-  background: var(--color-surface-accent-subtle);
-  box-shadow: inset 0 0 0 1px var(--color-accent-soft);
+  background: var(--color-accent-soft);
+  box-shadow: none;
 }
 
 .unit-library-pane .unit-item-icon {
-  width: 42px;
-  height: 42px;
-  border: 1px solid var(--color-border);
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-sm);
   background: var(--color-surface-muted);
+}
+
+@supports (corner-shape: squircle) {
+  .unit-library-pane :is(.unit-item, .unit-item-icon) {
+    corner-shape: squircle;
+  }
 }
 
 .unit-library-pane .unit-item.active .unit-item-icon {

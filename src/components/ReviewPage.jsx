@@ -1,9 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Button, EmptyState, PageShell, SwitchField, Tabs, TextAreaField, TextField, Type } from './ui.jsx';
-import CompatibilityPreflight from './CompatibilityPreflight.jsx';
-import ProjectIntegrityDoctor from './ProjectIntegrityDoctor.jsx';
 import ByteBudgetInspector from './ByteBudgetInspector.jsx';
-import ValidationCenter from './ValidationCenter.jsx';
 import ExportTraceInspector from './ExportTraceInspector.jsx';
 import { analyzeTweakPackage } from '../utils/tweakPackage.js';
 import { buildCompatibilityPreflight } from '../utils/compatibilityPreflight.js';
@@ -18,7 +15,7 @@ import {
   getExportOptimizationProfile,
 } from '../config/exportOptimizationProfiles.js';
 
-const EXPORT_TABS = [
+const LEGACY_TABS = [
   { id: 'tweakdefs_lua', label: 'Definitions Lua' },
   { id: 'tweakunits_lua', label: 'Units Lua' },
   { id: 'tweakdefs_b64', label: 'Definitions Base64' },
@@ -29,6 +26,26 @@ function formatPatchValue(value) {
   if (typeof value === 'boolean') return value ? 'true' : 'false';
   if (typeof value === 'string' && value.length > 36) return `${value.slice(0, 33)}…`;
   return String(value);
+}
+
+function normalizeIssueSeverity(level) {
+  if (level === 'blocker' || level === 'error') return 'blocker';
+  if (level === 'warning' || level === 'review') return 'warning';
+  if (level === 'pass') return 'pass';
+  return 'info';
+}
+
+function canonicalIssueKey(item) {
+  const text = `${item.title || ''} ${item.detail || ''}`.toLowerCase();
+  const unitKey = String(item.unitId || '').toLowerCase()
+    || String(item.title || '').toLowerCase()
+      .replace(/\s+(has no normal production path|builder assignments|is not assigned).*$/, '')
+      .replace(/^[^a-z0-9]+/, '')
+      .trim();
+  if (/no normal production path|not assigned to a builder|builder assignments/.test(text)) {
+    return `missing-producer::${unitKey}`;
+  }
+  return `${item.severity}::${String(item.title || '').toLowerCase().trim()}::${unitKey}`;
 }
 
 export default function ReviewPage({
@@ -44,11 +61,15 @@ export default function ReviewPage({
   totalBytesUsed, lobbyByteLimit,
   compiledLobbyModules, lobbyCommands,
   tweakModules = [], lobbySetup = null, supportingWeaponDefs = [], weaponLibrary = [], knownUnitIds = [],
-  collectionScope, integrityReport, onRepairIntegrity,
+  integrityReport, onRepairIntegrity,
   onBack, onExport, onOpenSummary, onEditUnit, onOpenTweakLab, onOpenBuildMenus, onOpenWeaponLab, onToast,
 }) {
+  const [activeView, setActiveView] = useState('output');
+  const [railMode, setRailMode] = useState('slots');
   const [selectedSlotField, setSelectedSlotField] = useState('');
-  const [slotPreviewMode, setSlotPreviewMode] = useState('command');
+  const [slotPreviewMode, setSlotPreviewMode] = useState('lua');
+  const [issueFilter, setIssueFilter] = useState('all');
+  const [showPassedChecks, setShowPassedChecks] = useState(false);
 
   const lobbySlots = compiledLobbyModules?.slots || [];
   const unitsMax = compiledLobbyModules?.units?.maximum || 30;
@@ -59,11 +80,11 @@ export default function ReviewPage({
   const legacyUnitsWithinLimit = !tweakUnitsB64 || tweakUnitsB64.length <= LOBBY_SLOT_LIMIT_CHARACTERS;
   const selectedLobbySlot = lobbySlots.find(slot => slot.fieldName === selectedSlotField) || lobbySlots[0] || null;
   const selectedSlotOutput = selectedLobbySlot
-    ? slotPreviewMode === 'lua'
-      ? selectedLobbySlot.lua
+    ? slotPreviewMode === 'command'
+      ? selectedLobbySlot.command
       : slotPreviewMode === 'base64'
         ? selectedLobbySlot.encoded
-        : selectedLobbySlot.command
+        : selectedLobbySlot.lua
     : '';
 
   const packageAnalysis = useMemo(
@@ -89,6 +110,84 @@ export default function ReviewPage({
     gadgetContractResults,
   }), [clones, compiledLobbyModules, compilerValidation, gadgetContractResults, knownUnitIds, lobbySetup, packageAnalysis, supportingWeaponDefs, tweakModules, tweaks, validationIssues, weaponLibrary]);
 
+  // Single deduplicated issue feed across Integrity Doctor, Preflight, and Validation Center.
+  const unifiedIssues = useMemo(() => {
+    const map = new Map();
+    const register = entry => {
+      const key = canonicalIssueKey(entry);
+      const existing = map.get(key);
+      if (!existing) {
+        map.set(key, entry);
+        return;
+      }
+      const existingRank = existing.severity === 'blocker' ? 3 : existing.severity === 'warning' ? 2 : 1;
+      const nextRank = entry.severity === 'blocker' ? 3 : entry.severity === 'warning' ? 2 : 1;
+      if (nextRank > existingRank || (!existing.action && entry.action) || (!existing.repair && entry.repair)) {
+        map.set(key, {
+          ...existing,
+          ...entry,
+          sources: [...new Set([...existing.sources, ...entry.sources])],
+        });
+      } else {
+        existing.sources = [...new Set([...existing.sources, ...entry.sources])];
+      }
+    };
+
+    (integrityReport?.findings || []).forEach(finding => {
+      register({
+        id: finding.id,
+        severity: normalizeIssueSeverity(finding.severity),
+        title: finding.title,
+        detail: finding.detail,
+        unitId: finding.action?.unitId || null,
+        action: finding.action || null,
+        repair: finding.repair || null,
+        sources: ['Integrity'],
+      });
+    });
+
+    (validationIssues || []).forEach((issue, index) => {
+      register({
+        id: `validation-${issue.unitId || 'global'}-${index}`,
+        severity: normalizeIssueSeverity(issue.level),
+        title: `${unitNames[issue.unitId] || issue.unitId || 'Project'} · ${issue.field || issue.category || 'Validation'}`,
+        detail: issue.message,
+        unitId: issue.unitId || null,
+        action: issue.unitId ? { type: 'unit', unitId: issue.unitId, label: 'Open unit' } : null,
+        repair: null,
+        sources: ['Validation'],
+      });
+    });
+
+    (compatibilityReport?.items || []).forEach(item => {
+      register({
+        id: item.id,
+        severity: normalizeIssueSeverity(item.level),
+        title: item.title,
+        detail: item.detail,
+        unitId: item.action?.unitId || null,
+        action: item.action || null,
+        repair: null,
+        sources: ['Preflight'],
+      });
+    });
+
+    const rank = { blocker: 0, warning: 1, info: 2, pass: 3 };
+    return [...map.values()].sort((a, b) => rank[a.severity] - rank[b.severity] || a.title.localeCompare(b.title));
+  }, [compatibilityReport, integrityReport, unitNames, validationIssues]);
+
+  const issueCounts = useMemo(() => unifiedIssues.reduce((acc, item) => {
+    acc[item.severity] = (acc[item.severity] || 0) + 1;
+    return acc;
+  }, { blocker: 0, warning: 0, info: 0, pass: 0 }), [unifiedIssues]);
+
+  const actionableIssueCount = issueCounts.blocker + issueCounts.warning;
+  const visibleIssues = unifiedIssues.filter(item => {
+    if (item.severity === 'pass') return showPassedChecks && issueFilter === 'all';
+    if (issueFilter === 'all') return true;
+    return item.severity === issueFilter;
+  });
+
   const sortedPatchedUnits = useMemo(() => (
     [...modifiedUnitIds]
       .sort((a, b) => a.localeCompare(b))
@@ -99,15 +198,6 @@ export default function ReviewPage({
         return { id, name: unitNames[id] || id, entries: patchEntries };
       })
   ), [modifiedUnitIds, tweaks, unitNames]);
-
-  const hasDiagnosticsAlert = (
-    compatibilityReport.status !== 'clear'
-    || validationIssues.length > 0
-    || Boolean(compiledLobbyModules?.overflow)
-    || Boolean(integrityReport?.issues?.length)
-  );
-  const dedupSaved = compiledLobbyModules?.deduplication?.encodedBytesSaved || 0;
-  const dedupRemoved = compiledLobbyModules?.deduplication?.removedBlockCount || 0;
 
   const copyOutput = async () => {
     try {
@@ -121,9 +211,9 @@ export default function ReviewPage({
     if (!value || !compatibilityReport.canCopyLobbyCommands) return;
     try {
       await navigator.clipboard.writeText(value);
-      onToast(`${label} value copied`);
+      onToast(`${label} copied`);
     } catch {
-      onToast(`Could not copy ${label}. Open its Base64 tab and copy it manually.`);
+      onToast(`Could not copy ${label}.`);
     }
   };
   const copyAllLobbyCommands = async () => {
@@ -135,29 +225,32 @@ export default function ReviewPage({
       onToast('Could not copy lobby commands. Copy each slot separately.');
     }
   };
-  const handleCompatibilityAction = action => {
+  const handleIssueAction = action => {
+    if (!action) return;
     if (action.type === 'unit' && action.unitId) onEditUnit?.(action.unitId);
     if (action.type === 'tweak-lab') onOpenTweakLab?.();
     if (action.type === 'build-menu') onOpenBuildMenus?.(action.builderId);
     if (action.type === 'weapon-lab') onOpenWeaponLab?.(action.blueprintId);
-    if (action.type === 'review-settings') {
-      const settings = document.querySelector('.export-console-config');
-      if (settings instanceof HTMLDetailsElement) settings.open = true;
-      settings?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    if (action.type === 'review-settings') setActiveView('settings');
   };
+
+  const viewTabs = [
+    { id: 'output', label: 'Output', count: lobbySlots.length },
+    { id: 'issues', label: 'Issues', count: actionableIssueCount },
+    { id: 'settings', label: 'Settings' },
+  ];
 
   return (
     <PageShell
       className="review-workspace"
       label="Review and export"
-      eyebrow="Output"
+      eyebrow="Export"
       title="Review & Export"
-      description={`${projectName || 'Untitled BAR project'} · ${projectChangeCount} changes · ${lobbySlots.length} / ${totalMaxSlots} slots`}
+      description={`${projectName || 'Untitled BAR project'} · ${projectChangeCount} changes · ${totalBytesUsed.toLocaleString()} chars`}
       capabilityId="workspace.review"
       metrics={[
         { label: 'Slots', value: `${lobbySlots.length}/${totalMaxSlots}` },
-        { label: 'Issues', value: validationIssues.length },
+        { label: 'Issues', value: actionableIssueCount },
       ]}
       actions={(
         <>
@@ -173,28 +266,26 @@ export default function ReviewPage({
         </>
       )}
       bodyClassName="review-workspace__body"
-      scrollMode="scroll"
+      scrollMode="contained"
     >
-      <div className="review-tweak-first">
-        <div className="review-status-bar" aria-label="Export status summary">
-          <div className="review-status-bar__left">
+      <div className="review-shell">
+        <div className="review-tab-bar">
+          <Tabs
+            label="Review and export sections"
+            items={viewTabs}
+            value={activeView}
+            onChange={setActiveView}
+          />
+          <div className="review-tab-bar__meta">
+            <span className="review-tab-bar__counts">
+              {modifiedUnitIds.length} units · {clones.length} clones · {buildMenuSteps.length} rosters{disabledUnitIds.length ? ` · ${disabledUnitIds.length} disabled` : ''}
+            </span>
             <span className={`review-status ${compatibilityReport.status === 'blocked' ? 'error' : compatibilityReport.status === 'review' ? 'warning' : 'ready'}`}>
               {compatibilityReport.status === 'blocked' ? 'Blocked' : compatibilityReport.status === 'review' ? 'Review' : 'Clear'}
             </span>
-            <span className="review-status-bar__stat"><strong>{modifiedUnitIds.length}</strong> units</span>
-            <span className="review-status-bar__stat"><strong>{clones.length}</strong> clones</span>
-            <span className="review-status-bar__stat"><strong>{buildMenuSteps.length}</strong> rosters</span>
-            <span className="review-status-bar__stat"><strong>{disabledUnitIds.length}</strong> disabled</span>
-            <span className="review-status-bar__stat"><strong>{totalBytesUsed.toLocaleString()}</strong> chars</span>
-            {dedupRemoved > 0 && (
-              <span className="review-status-bar__stat">dedup -{dedupSaved.toLocaleString()} B</span>
-            )}
-          </div>
-          <div className="review-status-bar__right">
-            {collectionScope && (
-              <span className="review-status-bar__scope">{collectionScope.name}: {collectionScope.modifiedCount}/{collectionScope.unitCount}</span>
-            )}
-            <button type="button" className="text-button" onClick={() => onOpenSummary('tweaks')}>Full summary</button>
+            <button type="button" className="text-button" onClick={() => onOpenSummary('tweaks')}>
+              Full summary
+            </button>
           </div>
         </div>
 
@@ -207,266 +298,321 @@ export default function ReviewPage({
                 : 'Too many fields in one lane.'}{' '}
               Disable an imported module or reduce a generated section.
             </span>
-            {[...(compiledLobbyModules.defs.overflow ? compiledLobbyModules.defs.largestModules : []), ...(compiledLobbyModules.units.overflow ? compiledLobbyModules.units.largestModules : [])]
-              .slice(0, 3)
-              .map(module => <small key={`${module.id}-${module.label}`}>{module.label} · {module.encodedBytes.toLocaleString()} B</small>)}
           </div>
         )}
 
-        <section className="review-workbench-grid" aria-label="Tweak structure and output">
-          <div className="review-structure-rail">
-            <div className="lobby-slot-capacity" aria-label="Lobby slot usage">
-              {[
-                { id: 'units', label: 'Units', data: compiledLobbyModules?.units, max: unitsMax },
-                { id: 'defs', label: 'Definitions', data: compiledLobbyModules?.defs, max: defsMax },
-              ].map(group => (
-                <div
-                  key={group.id}
-                  className={group.data?.overflow ? 'is-overflow' : ''}
-                  style={{ '--slot-capacity': `${Math.min(100, ((group.data?.required || 0) / (group.data?.maximum || group.max)) * 100)}%` }}
-                >
-                  <span>{group.label}</span>
-                  <strong>{group.data?.required || 0} / {group.data?.maximum || group.max}</strong>
-                  <i aria-hidden="true"><b /></i>
-                </div>
-              ))}
-            </div>
-
-            <nav className="lobby-slot-index" aria-label="Generated lobby slots">
-              {['units', 'defs'].map(kind => (
-                <div className="lobby-slot-index__group" key={kind}>
-                  <span>{kind === 'units' ? 'Units · Load 1st' : 'Definitions · Load 2nd'}</span>
-                  {lobbySlots.filter(slot => slot.kind === kind).map(slot => (
-                    <button
-                      type="button"
-                      key={slot.fieldName}
-                      className={selectedLobbySlot?.fieldName === slot.fieldName ? 'is-active' : ''}
-                      aria-pressed={selectedLobbySlot?.fieldName === slot.fieldName}
-                      onClick={() => setSelectedSlotField(slot.fieldName)}
-                    >
-                      <strong>{slot.fieldName}</strong>
-                      <small>{slot.encodedBytes.toLocaleString()} B</small>
-                    </button>
-                  ))}
-                  {!lobbySlots.some(slot => slot.kind === kind) && <em>Empty</em>}
-                </div>
-              ))}
-            </nav>
-
-            <section className="review-patch-tree" aria-label="Patched unit structure">
-              <div className="review-patch-tree__head">
-                <span>Patches ({sortedPatchedUnits.length})</span>
-              </div>
-              {sortedPatchedUnits.length === 0 ? (
-                <em className="review-patch-tree__empty">No unit overrides</em>
-              ) : (
-                <div className="review-patch-tree__list">
-                  {sortedPatchedUnits.slice(0, 24).map(unit => (
-                    <details key={unit.id} className="review-patch-node">
-                      <summary>
-                        <span className="review-patch-node__name">{unit.name}</span>
-                        <code>{unit.entries.length}</code>
-                      </summary>
-                      <div className="review-patch-node__body">
-                        {unit.entries.slice(0, 12).map(([key, val]) => (
-                          <div key={key} className="review-patch-kv">
-                            <span>{key}</span>
-                            <code>{formatPatchValue(val)}</code>
-                          </div>
-                        ))}
-                        {unit.entries.length > 12 && (
-                          <small className="review-patch-more">+{unit.entries.length - 12} more</small>
-                        )}
-                        <button type="button" className="text-button" onClick={() => onEditUnit?.(unit.id)}>Edit unit</button>
-                      </div>
-                    </details>
-                  ))}
-                  {sortedPatchedUnits.length > 24 && (
-                    <button type="button" className="text-button" onClick={() => onOpenSummary('tweaks')}>
-                      +{sortedPatchedUnits.length - 24} more units
-                    </button>
-                  )}
-                </div>
-              )}
-            </section>
-          </div>
-
-          <section className="lobby-slot-viewer review-code-stage" aria-live="polite">
-            {selectedLobbySlot ? (
-              <>
-                <div className="lobby-slot-viewer__header">
-                  <div>
-                    <span>{selectedLobbySlot.source === 'imported' ? 'Imported' : 'Generated'} · {selectedLobbySlot.kind === 'units' ? 'Load 1st' : 'Load 2nd'}</span>
-                    <h5>{selectedLobbySlot.fieldName}</h5>
-                    <p>{selectedLobbySlot.label}</p>
+        {activeView === 'output' && (
+          <section className="review-output-stage" aria-label="Generated output">
+            <aside className="review-output-rail">
+              <div className="lobby-slot-capacity" aria-label="Lobby slot usage">
+                {[
+                  { id: 'units', label: 'Units', data: compiledLobbyModules?.units, max: unitsMax },
+                  { id: 'defs', label: 'Definitions', data: compiledLobbyModules?.defs, max: defsMax },
+                ].map(group => (
+                  <div
+                    key={group.id}
+                    className={group.data?.overflow ? 'is-overflow' : ''}
+                    style={{ '--slot-capacity': `${Math.min(100, ((group.data?.required || 0) / (group.data?.maximum || group.max)) * 100)}%` }}
+                  >
+                    <span>{group.label}</span>
+                    <strong>{group.data?.required || 0} / {group.data?.maximum || group.max}</strong>
+                    <i aria-hidden="true"><b /></i>
                   </div>
-                  <span className={`slot-compatibility is-${selectedLobbySlot.compatibility}`}>
-                    {selectedLobbySlot.compatibility === 'blocked'
-                      ? 'Over limit'
-                      : selectedLobbySlot.compatibility === 'near-limit'
-                        ? 'Near limit'
-                        : 'OK'}
-                  </span>
-                </div>
-                <div className="lobby-slot-viewer__toolbar">
-                  <div role="group" aria-label="Slot preview format">
-                    {[
-                      ['command', '!bset'],
-                      ['lua', 'Lua'],
-                      ['base64', 'Base64'],
-                    ].map(([id, label]) => (
-                      <button
-                        type="button"
-                        key={id}
-                        className={slotPreviewMode === id ? 'is-active' : ''}
-                        aria-pressed={slotPreviewMode === id}
-                        onClick={() => setSlotPreviewMode(id)}
-                      >
-                        {label}
-                      </button>
+                ))}
+              </div>
+
+              <div className="review-rail-switch" role="tablist" aria-label="Browse output">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={railMode === 'slots'}
+                  className={railMode === 'slots' ? 'is-active' : ''}
+                  onClick={() => setRailMode('slots')}
+                >
+                  Slots ({lobbySlots.length})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={railMode === 'patches'}
+                  className={railMode === 'patches' ? 'is-active' : ''}
+                  onClick={() => setRailMode('patches')}
+                >
+                  Patches ({sortedPatchedUnits.length})
+                </button>
+              </div>
+
+              <div className="review-rail-scroll">
+                {railMode === 'slots' ? (
+                  <nav className="lobby-slot-index" aria-label="Generated lobby slots">
+                    {['units', 'defs'].map(kind => (
+                      <div className="lobby-slot-index__group" key={kind}>
+                        <span>{kind === 'units' ? 'Units · Load 1st' : 'Definitions · Load 2nd'}</span>
+                        {lobbySlots.filter(slot => slot.kind === kind).map(slot => (
+                          <button
+                            type="button"
+                            key={slot.fieldName}
+                            className={selectedLobbySlot?.fieldName === slot.fieldName ? 'is-active' : ''}
+                            aria-pressed={selectedLobbySlot?.fieldName === slot.fieldName}
+                            onClick={() => setSelectedSlotField(slot.fieldName)}
+                          >
+                            <strong>{slot.fieldName}</strong>
+                            <small>{slot.encodedBytes.toLocaleString()} B</small>
+                          </button>
+                        ))}
+                        {!lobbySlots.some(slot => slot.kind === kind) && <em>Empty</em>}
+                      </div>
+                    ))}
+                  </nav>
+                ) : (
+                  <div className="review-patch-tree__list">
+                    {sortedPatchedUnits.length === 0 ? (
+                      <em className="review-patch-tree__empty">No unit overrides</em>
+                    ) : sortedPatchedUnits.map(unit => (
+                      <details key={unit.id} className="review-patch-node">
+                        <summary>
+                          <span className="review-patch-node__name">{unit.name}</span>
+                          <code>{unit.entries.length}</code>
+                        </summary>
+                        <div className="review-patch-node__body">
+                          {unit.entries.slice(0, 12).map(([key, val]) => (
+                            <div key={key} className="review-patch-kv">
+                              <span>{key}</span>
+                              <code>{formatPatchValue(val)}</code>
+                            </div>
+                          ))}
+                          {unit.entries.length > 12 && (
+                            <small className="review-patch-more">+{unit.entries.length - 12} more</small>
+                          )}
+                          <button type="button" className="text-button" onClick={() => onEditUnit?.(unit.id)}>Edit unit</button>
+                        </div>
+                      </details>
                     ))}
                   </div>
-                  <Button
-                    size="sm"
-                    onClick={() => copyLobbyValue(selectedLobbySlot.fieldName, selectedLobbySlot.command)}
-                    disabled={!compatibilityReport.canCopyLobbyCommands}
-                  >
-                    Copy {selectedLobbySlot.fieldName}
-                  </Button>
-                </div>
-                <pre className="lobby-slot-code review-code-stage__pre">{selectedSlotOutput}</pre>
-              </>
-            ) : (
-              <EmptyState
-                compact
-                title="No output yet"
-                description="Edit a unit, add a clone, or enable a module to emit BAR lobby fields."
-              />
-            )}
-          </section>
-        </section>
+                )}
+              </div>
+            </aside>
 
-        <div className="review-drawers">
-          <details className="review-drawer" open={hasDiagnosticsAlert}>
-            <summary>
-              <span><strong>Diagnostics &amp; Budget</strong><small>{hasDiagnosticsAlert ? 'Action needed' : 'All checks clear'}</small></span>
-              <em>{validationIssues.length} issues</em>
-            </summary>
-            <div className="review-drawer__body">
-              <ProjectIntegrityDoctor
-                report={integrityReport}
-                onRepair={onRepairIntegrity}
-                onAction={handleCompatibilityAction}
-              />
-              <CompatibilityPreflight report={compatibilityReport} onAction={handleCompatibilityAction} />
-              <div className="review-detail-grid">
-                <ValidationCenter issues={validationIssues} onEditUnit={onEditUnit} />
-                <section className="review-card change-ledger">
-                  <div className="review-card-heading">
-                    <div><Type variant="eyebrow" className="workflow-eyebrow">Change ledger</Type><Type as="h3" variant="section-title">{projectChangeCount} changes</Type></div>
-                    <button type="button" className="text-button" onClick={() => onOpenSummary('tweaks')}>Summary</button>
+            <div className="lobby-slot-viewer review-code-stage" aria-live="polite">
+              {selectedLobbySlot ? (
+                <>
+                  <div className="lobby-slot-viewer__header">
+                    <div>
+                      <span>{selectedLobbySlot.source === 'imported' ? 'Imported' : 'Generated'} · {selectedLobbySlot.kind === 'units' ? 'Load 1st' : 'Load 2nd'}</span>
+                      <h5>{selectedLobbySlot.fieldName}</h5>
+                      <p>{selectedLobbySlot.label}</p>
+                    </div>
+                    <span className={`slot-compatibility is-${selectedLobbySlot.compatibility}`}>
+                      {selectedLobbySlot.compatibility === 'blocked'
+                        ? 'Over limit'
+                        : selectedLobbySlot.compatibility === 'near-limit'
+                          ? 'Near limit'
+                          : 'OK'}
+                    </span>
                   </div>
-                  {modifiedUnitIds.length === 0 && clones.length === 0 && disabledUnitIds.length === 0 ? (
-                    <EmptyState compact className="review-empty-state" title="No unit changes" description="Return to Edit Units to modify definitions." />
-                  ) : (
-                    <div className="change-ledger-list">
-                      {modifiedUnitIds.slice(0, 8).map(id => (
-                        <button type="button" key={id} onClick={() => onEditUnit(id)}>
-                          <span>{unitNames[id] || id}</span>
-                          <code>{Object.keys(tweaks[id] || {}).length} fields</code>
-                          <strong>Edit →</strong>
+                  <div className="lobby-slot-viewer__toolbar">
+                    <div role="group" aria-label="Slot preview format">
+                      {[
+                        ['lua', 'Lua'],
+                        ['command', '!bset'],
+                        ['base64', 'Base64'],
+                      ].map(([id, label]) => (
+                        <button
+                          type="button"
+                          key={id}
+                          className={slotPreviewMode === id ? 'is-active' : ''}
+                          aria-pressed={slotPreviewMode === id}
+                          onClick={() => setSlotPreviewMode(id)}
+                        >
+                          {label}
                         </button>
                       ))}
-                      {modifiedUnitIds.length > 8 && <div className="ledger-more">+{modifiedUnitIds.length - 8} more</div>}
                     </div>
-                  )}
-                </section>
-              </div>
-              <ByteBudgetInspector compiledModules={compiledLobbyModules} />
-              <ExportTraceInspector compiledModules={compiledLobbyModules} />
-            </div>
-          </details>
-
-          <details className="export-console-config review-drawer">
-            <summary>
-              <span><strong>Export settings</strong><small>Identity, systems, and optimization profile</small></span>
-              <em>{activeOptimizationProfile.label}</em>
-            </summary>
-            <div className="review-drawer__body">
-              <div className="export-metadata-grid">
-                <TextField label="Mod name" value={projectName} onChange={event => setProjectName(event.target.value)} />
-                <TextField label="Author" value={projectAuthor} onChange={event => setProjectAuthor(event.target.value)} />
-                <TextAreaField className="full" label="Description" value={projectDesc} onChange={event => setProjectDesc(event.target.value)} />
-              </div>
-              <div className="export-console-flags">
-                <SwitchField label="Parameter tweaks" checked={includeTweaks} onChange={event => setIncludeTweaks(event.target.checked)} />
-                <SwitchField label="Custom units" checked={includeClones} onChange={event => setIncludeClones(event.target.checked)} />
-                <SwitchField label="Build menus" checked={includeRosters} onChange={event => setIncludeRosters(event.target.checked)} />
-                <SwitchField label="Header comments" checked={includeHeader} onChange={event => setIncludeHeader(event.target.checked)} />
-              </div>
-              <section className="export-delivery-optimizations" aria-labelledby="delivery-optimization-title">
-                <header>
-                  <Type as="h4" variant="subsection-title" id="delivery-optimization-title">Export optimization profile</Type>
-                  <span>Target {GENERATED_SLOT_TARGET_BYTES.toLocaleString()} / {LOBBY_SLOT_LIMIT_CHARACTERS.toLocaleString()} B</span>
-                </header>
-                <div className="export-profile-options" role="radiogroup" aria-label="Export optimization profile">
-                  {EXPORT_OPTIMIZATION_PROFILES.map(profile => {
-                    const selected = profile.id === activeOptimizationProfile.id;
-                    return (
-                      <button
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        className={`export-profile-option${selected ? ' is-selected' : ''}`}
-                        key={profile.id}
-                        onClick={() => setExportOptimizationProfile?.(profile.id)}
-                      >
-                        <span>
-                          <strong>{profile.label}</strong>
-                          {profile.id === 'balanced' && <em>Default</em>}
-                        </span>
-                        <small>{profile.useCase}</small>
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="export-profile-summary" aria-live="polite">
-                  <div>
-                    <strong>{activeOptimizationProfile.label}</strong>
-                    <p>{activeOptimizationProfile.benefit}</p>
+                    <Button
+                      size="sm"
+                      onClick={() => copyLobbyValue(
+                        selectedLobbySlot.fieldName,
+                        slotPreviewMode === 'lua' ? selectedLobbySlot.lua : slotPreviewMode === 'base64' ? selectedLobbySlot.encoded : selectedLobbySlot.command,
+                      )}
+                      disabled={!compatibilityReport.canCopyLobbyCommands && slotPreviewMode !== 'lua'}
+                    >
+                      Copy {slotPreviewMode === 'lua' ? 'Lua' : slotPreviewMode === 'base64' ? 'Base64' : '!bset'}
+                    </Button>
                   </div>
-                  <dl>
-                    <div><dt>Generated compaction</dt><dd>{activeOptimizationProfile.policy.compactGenerated ? 'Guarded' : 'Off'}</dd></div>
-                    <div><dt>Safe deduplication</dt><dd>{activeOptimizationProfile.policy.deduplicate ? 'On' : 'Off'}</dd></div>
-                    <div><dt>Tooltip languages</dt><dd>{activeOptimizationProfile.policy.exportEnglishOnly ? 'English only' : 'Complete'}</dd></div>
-                  </dl>
-                </div>
-              </section>
+                  <pre className="lobby-slot-code review-code-stage__pre">{selectedSlotOutput}</pre>
+                </>
+              ) : (
+                <EmptyState
+                  compact
+                  title="No output yet"
+                  description="Edit a unit, add a clone, or enable a module to emit BAR lobby fields."
+                />
+              )}
             </div>
-          </details>
+          </section>
+        )}
 
-          <details className="legacy-compiler-panel">
-            <summary>
-              <span><strong>Legacy combined compiler</strong><small>Single combined output</small></span>
-              <em>{lobbyByteLimit.toLocaleString()} chars max</em>
-            </summary>
-            <div className="legacy-compiler-panel__body">
-              {(!legacyDefsWithinLimit || !legacyUnitsWithinLimit) && (
-                <div className="lobby-slot-overflow" role="alert">
-                  <strong>Combined payload exceeds lobby limit.</strong>
-                  <span>Use the numbered slots above.</span>
+        {activeView === 'issues' && (
+          <section className="review-issues-stage" aria-label="Deduplicated issues">
+            <div className="review-issues-toolbar">
+              <div className="review-issues-filters" role="group" aria-label="Filter issues by severity">
+                {[
+                  ['all', `All (${actionableIssueCount + issueCounts.info})`],
+                  ['blocker', `Blockers (${issueCounts.blocker})`],
+                  ['warning', `Warnings (${issueCounts.warning})`],
+                  ['info', `Advisories (${issueCounts.info})`],
+                ].map(([id, label]) => (
+                  <button
+                    type="button"
+                    key={id}
+                    className={issueFilter === id ? 'is-active' : ''}
+                    aria-pressed={issueFilter === id}
+                    onClick={() => setIssueFilter(id)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="review-issues-actions">
+                <label className="review-passed-toggle">
+                  <input
+                    type="checkbox"
+                    checked={showPassedChecks}
+                    onChange={event => setShowPassedChecks(event.target.checked)}
+                  />
+                  <span>Show passed ({issueCounts.pass})</span>
+                </label>
+                {integrityReport?.repairableCount > 0 && (
+                  <Button size="sm" onClick={onRepairIntegrity}>
+                    Fix {integrityReport.repairableCount} safe
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            <div className="review-issues-scroll">
+              {visibleIssues.length === 0 ? (
+                <EmptyState
+                  compact
+                  title={actionableIssueCount === 0 ? 'No issues detected' : 'No matching items'}
+                  description={actionableIssueCount === 0 ? 'Toggle "Show passed" to inspect verified checks.' : 'Switch filter to view other findings.'}
+                />
+              ) : (
+                <div className="review-issue-list">
+                  {visibleIssues.map(item => (
+                    <article key={item.id} className={`review-issue-row is-${item.severity}`}>
+                      <span className={`review-issue-dot is-${item.severity}`} aria-hidden="true" />
+                      <div className="review-issue-copy">
+                        <div className="review-issue-head">
+                          <strong>{item.title}</strong>
+                          <small>{item.sources.join(' · ')}</small>
+                        </div>
+                        <p>{item.detail}</p>
+                      </div>
+                      {item.action && (
+                        <Button size="sm" onClick={() => handleIssueAction(item.action)}>
+                          {item.action.label || 'Open'}
+                        </Button>
+                      )}
+                    </article>
+                  ))}
                 </div>
               )}
-              <Tabs className="export-output-tabs" size="sm" label="Legacy generated output format" items={EXPORT_TABS} value={activeOutputTab} onChange={setActiveOutputTab} />
-              <pre className="export-code-preview">{activeCompiledOutput || activeCompiledOutputFallback}</pre>
-              <div className="legacy-lobby-quick-actions" aria-label="Legacy combined payloads">
-                <Button size="sm" onClick={() => copyLobbyValue('Tweak Defs', tweakDefsB64)} disabled={!tweakDefsB64 || !legacyDefsWithinLimit || !compatibilityReport.canCopyLobbyCommands}>Copy Defs Base64</Button>
-                <Button size="sm" onClick={() => copyLobbyValue('Tweak Units', tweakUnitsB64)} disabled={!tweakUnitsB64 || !legacyUnitsWithinLimit || !compatibilityReport.canCopyLobbyCommands}>Copy Units Base64</Button>
-                <Button size="sm" onClick={copyOutput} disabled={!compatibilityReport.canCopyLobbyCommands}>Copy current output</Button>
+            </div>
+          </section>
+        )}
+
+        {activeView === 'settings' && (
+          <section className="review-settings-stage" aria-label="Export settings">
+            <div className="review-settings-grid">
+              <div className="review-settings-card">
+                <Type as="h3" variant="subsection-title">Project identity</Type>
+                <div className="export-metadata-grid">
+                  <TextField label="Mod name" value={projectName} onChange={event => setProjectName(event.target.value)} />
+                  <TextField label="Author" value={projectAuthor} onChange={event => setProjectAuthor(event.target.value)} />
+                  <TextAreaField className="full" label="Description" value={projectDesc} onChange={event => setProjectDesc(event.target.value)} />
+                </div>
+              </div>
+
+              <div className="review-settings-card">
+                <Type as="h3" variant="subsection-title">Export contents</Type>
+                <div className="export-console-flags">
+                  <SwitchField label="Parameter tweaks" checked={includeTweaks} onChange={event => setIncludeTweaks(event.target.checked)} />
+                  <SwitchField label="Custom units" checked={includeClones} onChange={event => setIncludeClones(event.target.checked)} />
+                  <SwitchField label="Build menus" checked={includeRosters} onChange={event => setIncludeRosters(event.target.checked)} />
+                  <SwitchField label="Header comments" checked={includeHeader} onChange={event => setIncludeHeader(event.target.checked)} />
+                </div>
               </div>
             </div>
-          </details>
-        </div>
+
+            <section className="review-settings-card export-delivery-optimizations" aria-labelledby="delivery-optimization-title">
+              <header>
+                <Type as="h4" variant="subsection-title" id="delivery-optimization-title">Export optimization profile</Type>
+                <span>Target {GENERATED_SLOT_TARGET_BYTES.toLocaleString()} / {LOBBY_SLOT_LIMIT_CHARACTERS.toLocaleString()} B</span>
+              </header>
+              <div className="export-profile-options" role="radiogroup" aria-label="Export optimization profile">
+                {EXPORT_OPTIMIZATION_PROFILES.map(profile => {
+                  const selected = profile.id === activeOptimizationProfile.id;
+                  return (
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      className={`export-profile-option${selected ? ' is-selected' : ''}`}
+                      key={profile.id}
+                      onClick={() => setExportOptimizationProfile?.(profile.id)}
+                    >
+                      <span>
+                        <strong>{profile.label}</strong>
+                        {profile.id === 'balanced' && <em>Default</em>}
+                      </span>
+                      <small>{profile.useCase}</small>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="export-profile-summary" aria-live="polite">
+                <div>
+                  <strong>{activeOptimizationProfile.label}</strong>
+                  <p>{activeOptimizationProfile.benefit}</p>
+                </div>
+                <dl>
+                  <div><dt>Generated compaction</dt><dd>{activeOptimizationProfile.policy.compactGenerated ? 'Guarded' : 'Off'}</dd></div>
+                  <div><dt>Safe deduplication</dt><dd>{activeOptimizationProfile.policy.deduplicate ? 'On' : 'Off'}</dd></div>
+                  <div><dt>Tooltip languages</dt><dd>{activeOptimizationProfile.policy.exportEnglishOnly ? 'English only' : 'Complete'}</dd></div>
+                </dl>
+              </div>
+            </section>
+
+            <div className="review-settings-drawers">
+              <ByteBudgetInspector compiledModules={compiledLobbyModules} />
+              <ExportTraceInspector compiledModules={compiledLobbyModules} />
+
+              <details className="legacy-compiler-panel">
+                <summary>
+                  <span><strong>Legacy combined compiler</strong><small>Single combined output</small></span>
+                  <em>{lobbyByteLimit.toLocaleString()} chars max</em>
+                </summary>
+                <div className="legacy-compiler-panel__body">
+                  {(!legacyDefsWithinLimit || !legacyUnitsWithinLimit) && (
+                    <div className="lobby-slot-overflow" role="alert">
+                      <strong>Combined payload exceeds lobby limit.</strong>
+                      <span>Use the numbered slots in Output.</span>
+                    </div>
+                  )}
+                  <Tabs className="export-output-tabs" size="sm" label="Legacy generated output format" items={LEGACY_TABS} value={activeOutputTab} onChange={setActiveOutputTab} />
+                  <pre className="export-code-preview">{activeCompiledOutput || activeCompiledOutputFallback}</pre>
+                  <div className="legacy-lobby-quick-actions" aria-label="Legacy combined payloads">
+                    <Button size="sm" onClick={() => copyLobbyValue('Tweak Defs', tweakDefsB64)} disabled={!tweakDefsB64 || !legacyDefsWithinLimit || !compatibilityReport.canCopyLobbyCommands}>Copy Defs Base64</Button>
+                    <Button size="sm" onClick={() => copyLobbyValue('Tweak Units', tweakUnitsB64)} disabled={!tweakUnitsB64 || !legacyUnitsWithinLimit || !compatibilityReport.canCopyLobbyCommands}>Copy Units Base64</Button>
+                    <Button size="sm" onClick={copyOutput} disabled={!compatibilityReport.canCopyLobbyCommands}>Copy current output</Button>
+                  </div>
+                </div>
+              </details>
+            </div>
+          </section>
+        )}
       </div>
     </PageShell>
   );

@@ -82,19 +82,12 @@ export default function EditUnitsWorkspace({ context }) {
     handleStatChange,
     handleStatPatch,
     hasActiveUnitFilters,
-    includeClones,
-    includeHeader,
-    includeRosters,
-    includeTweaks,
     inspectorTabs,
     knownTargetableMask,
     limitRisk,
     lobbyByteLimit,
     modifiedUnitIds,
-    projectAuthor,
     projectChangeCount,
-    projectDesc,
-    projectName,
     resolveCloneRootId,
     scopedValidationIssues,
     selectedGadgetContracts,
@@ -116,13 +109,6 @@ export default function EditUnitsWorkspace({ context }) {
     setClones,
     setComparisonMode,
     setDisabledUnitIds,
-    setIncludeClones,
-    setIncludeHeader,
-    setIncludeRosters,
-    setIncludeTweaks,
-    setProjectAuthor,
-    setProjectDesc,
-    setProjectName,
     setSearchQuery,
     setSelectedFaction,
     setSelectedSwapUnitId,
@@ -1874,7 +1860,7 @@ export default function EditUnitsWorkspace({ context }) {
                     <strong>{activeCollection
                       ? `${activeCollectionModifiedCount} edited member${activeCollectionModifiedCount === 1 ? '' : 's'}`
                       : `${projectChangeCount} tracked change${projectChangeCount === 1 ? '' : 's'}`}</strong>
-                    <small>Review scope, export contents, validation, and generated output.</small>
+                    <small>Edit ledger, validation summary, and quick jump to export.</small>
                   </div>
                   <div className={`changes-context-summary__status ${scopedValidationIssues.length > 0 ? 'needs-review' : 'is-clear'}`}>
                     <strong>{scopedValidationIssues.length}</strong>
@@ -1958,98 +1944,27 @@ export default function EditUnitsWorkspace({ context }) {
                   </button>
                 </div>
 
-                {/* Mod Project Settings Card */}
-                <section className="inspector-changes-section project-metadata-card">
+                {/* Export settings & metadata now live in Review & Export -> Settings */}
+                <section className="inspector-changes-section">
                   <header className="inspector-changes-section__heading">
-                    <span>Project identity</span>
-                    <h3>Metadata</h3>
-                    <p>Used in generated header comments and downloaded project files.</p>
+                    <span>Export &amp; metadata</span>
+                    <h3>Moved to Review &amp; Export</h3>
+                    <p>Configure mod name, author, included systems, and optimization profile in one place.</p>
                   </header>
-                  <div className="project-metadata-grid">
-                    <div className="drawer-field">
-                      <label htmlFor="inspector-project-name">Mod name</label>
-                      <input
-                        id="inspector-project-name"
-                        type="text"
-                        className="form-input"
-                        value={projectName}
-                        onChange={e => setProjectName(e.target.value)}
-                      />
-                    </div>
-                    <div className="drawer-field">
-                      <label htmlFor="inspector-project-author">Author</label>
-                      <input
-                        id="inspector-project-author"
-                        type="text"
-                        className="form-input"
-                        value={projectAuthor}
-                        onChange={e => setProjectAuthor(e.target.value)}
-                      />
-                    </div>
-                  </div>
-                  <div className="drawer-field">
-                    <label htmlFor="inspector-project-description">Description</label>
-                    <textarea
-                      id="inspector-project-description"
-                      className="form-input"
-                      value={projectDesc}
-                      onChange={e => setProjectDesc(e.target.value)}
-                    />
-                  </div>
-                </section>
-
-                {/* Compilation Flags Card */}
-                <section className="inspector-changes-section compilation-flags-card">
-                  <header className="inspector-changes-section__heading">
-                    <span>Compiler scope</span>
-                    <h3>Export contents</h3>
-                    <p>Choose which project systems contribute to generated Lua.</p>
-                  </header>
-                  <div className="compilation-flags-list">
-                    <div className="expert-toggle-row">
-                      <div><strong>Parameter tweaks</strong><small>Edited UnitDef and WeaponDef values</small></div>
-                      <Switch
-                        label="Include parameter tweaks"
-                        checked={includeTweaks}
-                        onChange={e => setIncludeTweaks(e.target.checked)}
-                      />
-                    </div>
-                    <div className="expert-toggle-row">
-                      <div><strong>Custom units</strong><small>Cloned definitions and supporting weapons</small></div>
-                      <Switch
-                        label="Include custom cloned units"
-                        checked={includeClones}
-                        onChange={e => setIncludeClones(e.target.checked)}
-                      />
-                    </div>
-                    <div className="expert-toggle-row">
-                      <div><strong>Build menus</strong><small>Factory and builder roster changes</small></div>
-                      <Switch
-                        label="Include factory roster changes"
-                        checked={includeRosters}
-                        onChange={e => setIncludeRosters(e.target.checked)}
-                      />
-                    </div>
-                    <div className="expert-toggle-row">
-                      <div><strong>Header comments</strong><small>Project name, author, and description</small></div>
-                      <Switch
-                        label="Include header comments"
-                        checked={includeHeader}
-                        onChange={e => setIncludeHeader(e.target.checked)}
-                      />
-                    </div>
-                  </div>
+                  <Button variant="secondary" onClick={() => setActiveWorkspace('review')}>
+                    Open Review &amp; Export
+                  </Button>
                 </section>
 
                 <section className="compiled-output-section">
                   <header className="inspector-changes-section__heading compiled-output-heading">
-                    <span>Modern compiler output</span>
-                    <h3>Numbered lobby package</h3>
-                    <p>Inspect the exact deterministic fields delivered to BAR.</p>
+                    <span>Lobby package</span>
+                    <h3>Numbered slots</h3>
+                    <p>Preview generated fields delivered to BAR.</p>
                   </header>
                   <div className={`compiled-package-status ${compiledLobbyModules?.overflow ? 'is-blocked' : ''}`}>
-                    <div><span>Definitions</span><strong>{compiledLobbyModules?.defs?.required || 0} / {compiledLobbyModules?.defs?.maximum || 9}</strong></div>
-                    <div><span>Units</span><strong>{compiledLobbyModules?.units?.required || 0} / {compiledLobbyModules?.units?.maximum || 9}</strong></div>
+                    <div><span>Definitions</span><strong>{compiledLobbyModules?.defs?.required || 0} / {compiledLobbyModules?.defs?.maximum || 30}</strong></div>
+                    <div><span>Units</span><strong>{compiledLobbyModules?.units?.required || 0} / {compiledLobbyModules?.units?.maximum || 30}</strong></div>
                     <div><span>Payload</span><strong>{(compiledLobbyModules?.aggregateBytes || 0).toLocaleString()}</strong><small>chars</small></div>
                   </div>
                   {compiledOutputSlots.length > 0 && (

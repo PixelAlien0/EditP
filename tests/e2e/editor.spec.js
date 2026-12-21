@@ -46,7 +46,7 @@ test('export optimization profiles expose their active compiler policy', async (
   await waitForMainMenu(page);
   await page.getByRole('button', { name: /Open editor|Continue editing/i }).click();
   await page.getByRole('button', { name: /Review & Export/i }).click();
-  await page.locator('.export-console-config > summary').filter({ hasText: 'Package identity' }).click();
+  await page.getByRole('tab', { name: 'Settings' }).click();
 
   const profileGroup = page.getByRole('radiogroup', { name: 'Export optimization profile' });
   await expect(profileGroup.getByRole('radio')).toHaveCount(3);
@@ -433,8 +433,8 @@ test('Tweak Package Lab imports inert modules and exposes numbered slots', async
 
   await page.getByRole('button', { name: 'Back to editor' }).click();
   await page.getByRole('button', { name: /Review & Export/i }).click();
-  await expect(page.getByRole('heading', { name: 'Export Console' })).toBeVisible();
-  await expect(page.locator('.lobby-slot-capacity > div').filter({ hasText: 'Definitions' }).first()).toContainText('/ 9');
+  await expect(page.getByRole('heading', { name: 'Review & Export' })).toBeVisible();
+  await expect(page.locator('.lobby-slot-capacity > div').filter({ hasText: 'Definitions' }).first()).toContainText('/ 30');
   await expect(page.getByRole('button', { name: 'Copy all !bset commands' })).toBeEnabled();
   await expect(page.getByRole('navigation', { name: 'Generated lobby slots' }).getByRole('button', { name: /tweakdefs1/i })).toBeVisible();
   await page.getByRole('button', { name: 'Lua', exact: true }).click();
