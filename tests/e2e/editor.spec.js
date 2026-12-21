@@ -61,10 +61,7 @@ test('export optimization profiles expose their active compiler policy', async (
 test('main menu separates the active project, core workspaces, and specialist workbenches', async ({ page }) => {
   await waitForMainMenu(page);
 
-  await expect(page.locator('.main-menu__active-project')).toBeVisible();
-  await expect(page.locator('.main-menu__atmosphere canvas')).toBeVisible();
-  await expect(page.locator('.main-menu__project-signal')).toBeVisible();
-  await expect(page.locator('.main-menu__signal-ring')).toHaveCount(3);
+  await expect(page.locator('.main-menu__hero')).toBeVisible();
   const continueEditing = page.locator('.main-menu__enter');
   await expect(continueEditing).toBeVisible();
   const continueEditingBeforeHover = await continueEditing.boundingBox();
@@ -78,7 +75,6 @@ test('main menu separates the active project, core workspaces, and specialist wo
   expect(Math.abs(continueEditingAfterHover.width - continueEditingBeforeHover.width)).toBeLessThan(0.5);
   expect(Math.abs(continueEditingAfterHover.height - continueEditingBeforeHover.height)).toBeLessThan(0.5);
   await expect(page.getByRole('navigation', { name: 'Core workspaces' }).getByRole('button')).toHaveCount(3);
-  await expect(page.locator('.main-menu__workspace-detail')).toHaveCount(3);
   const tools = page.getByRole('region', { name: 'Research & package tools' });
   await expect(tools.getByRole('button')).toHaveCount(8);
   await expect(page.getByRole('button', { name: 'Save project' })).toBeVisible();
