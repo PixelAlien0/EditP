@@ -417,8 +417,8 @@
 .ui-page-header__copy > .ui-type--description { max-width: 760px; margin-top: 5px; }
 .ui-page-header__utility { min-width: 0; display: flex; align-items: stretch; justify-content: flex-end; gap: var(--space-3); }
 .ui-page-header__context { min-width: 0; display: flex; align-items: center; }
-.ui-page-header__metrics { margin: 0; display: flex; overflow: hidden; border: 0; border-radius: var(--radius-sm); background: var(--color-surface-subtle); }
-.ui-page-header__metrics > div { min-width: 76px; padding: 8px 12px; display: grid; align-content: center; gap: 3px; border-right: 1px solid var(--color-border); }
+.ui-page-header__metrics { margin: 0; display: flex; overflow: hidden; border: 0; border-radius: var(--radius-sm); background: var(--color-surface); }
+.ui-page-header__metrics > div { min-width: 72px; padding: 6px 12px; display: grid; align-content: center; gap: 2px; border-right: 1px solid var(--color-border-subtle); }
 .ui-page-header__metrics > div:last-child { border-right: 0; }
 .ui-page-header__metrics dt.ui-type--metadata { font-size: 7px; line-height: 1; }
 .ui-page-header__metrics dd.ui-type--section-title { font-size: 18px; line-height: 1; }

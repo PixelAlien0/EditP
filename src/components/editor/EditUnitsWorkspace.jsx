@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense } from 'react';
 import { getFactionOfUnit } from '../../utils/categories.js';
 import {
   getApplicableUnitParameters,
@@ -132,22 +132,6 @@ export default function EditUnitsWorkspace({ context }) {
     updateSelectedUnitDescription,
     workspaceLayout,
   } = context;
-  const [selectedCompiledField, setSelectedCompiledField] = useState('');
-  const [compiledOutputView, setCompiledOutputView] = useState('command');
-  const compiledOutputSlots = compiledLobbyModules?.slots || [];
-  const selectedCompiledSlot = compiledOutputSlots.find(slot => slot.fieldName === selectedCompiledField)
-    || compiledOutputSlots[0]
-    || null;
-  const selectedCompiledValue = selectedCompiledSlot
-    ? compiledOutputView === 'lua'
-      ? selectedCompiledSlot.lua
-      : compiledOutputView === 'base64'
-        ? selectedCompiledSlot.encoded
-        : selectedCompiledSlot.command
-    : '';
-  const compiledOutputFallback = compiledLobbyModules?.overflow
-    ? 'Modern lobby compilation is blocked. Resolve the slot or byte-budget overflow in Review & Export.'
-    : 'No numbered lobby fields are currently generated.';
   const activeUnitFilterCount = (
     (searchQuery.trim() ? 1 : 0)
     + (selectedFaction !== 'all' ? 1 : 0)
@@ -1944,111 +1928,19 @@ export default function EditUnitsWorkspace({ context }) {
                   </button>
                 </div>
 
-                {/* Export settings & metadata now live in Review & Export -> Settings */}
+                {/* Export settings, metadata, and slot preview live in Review & Export */}
                 <section className="inspector-changes-section">
                   <header className="inspector-changes-section__heading">
-                    <span>Export &amp; metadata</span>
-                    <h3>Moved to Review &amp; Export</h3>
-                    <p>Configure mod name, author, included systems, and optimization profile in one place.</p>
+                    <span>Export &amp; lobby slots</span>
+                    <h3>
+                      {compiledLobbyModules?.defs?.required || 0}/{compiledLobbyModules?.defs?.maximum || 30} defs ·{' '}
+                      {compiledLobbyModules?.units?.required || 0}/{compiledLobbyModules?.units?.maximum || 30} units
+                    </h3>
+                    <p>Configure metadata, inspect formatted Lua, and copy !bset commands in Review &amp; Export.</p>
                   </header>
                   <Button variant="secondary" onClick={() => setActiveWorkspace('review')}>
                     Open Review &amp; Export
                   </Button>
-                </section>
-
-                <section className="compiled-output-section">
-                  <header className="inspector-changes-section__heading compiled-output-heading">
-                    <span>Lobby package</span>
-                    <h3>Numbered slots</h3>
-                    <p>Preview generated fields delivered to BAR.</p>
-                  </header>
-                  <div className={`compiled-package-status ${compiledLobbyModules?.overflow ? 'is-blocked' : ''}`}>
-                    <div><span>Definitions</span><strong>{compiledLobbyModules?.defs?.required || 0} / {compiledLobbyModules?.defs?.maximum || 30}</strong></div>
-                    <div><span>Units</span><strong>{compiledLobbyModules?.units?.required || 0} / {compiledLobbyModules?.units?.maximum || 30}</strong></div>
-                    <div><span>Payload</span><strong>{(compiledLobbyModules?.aggregateBytes || 0).toLocaleString()}</strong><small>chars</small></div>
-                  </div>
-                  {compiledOutputSlots.length > 0 && (
-                    <div className="compiled-slot-navigator">
-                      {['defs', 'units'].map(kind => {
-                        const laneSlots = compiledOutputSlots.filter(slot => slot.kind === kind);
-                        if (laneSlots.length === 0) return null;
-                        return (
-                          <div className="compiled-slot-lane" key={kind}>
-                            <span>{kind === 'defs' ? 'Definitions' : 'Units'}</span>
-                            <div role="tablist" aria-label={`${kind === 'defs' ? 'Definitions' : 'Units'} lobby fields`}>
-                              {laneSlots.map(slot => (
-                                <button
-                                  type="button"
-                                  role="tab"
-                                  aria-selected={selectedCompiledSlot?.fieldName === slot.fieldName}
-                                  key={slot.fieldName}
-                                  className={selectedCompiledSlot?.fieldName === slot.fieldName ? 'active' : ''}
-                                  onClick={() => setSelectedCompiledField(slot.fieldName)}
-                                >
-                                  {slot.fieldName}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                  <div className="compiled-output-tabs" role="tablist" aria-label="Selected lobby field format">
-                    {[
-                      ['command', 'Command'],
-                      ['lua', 'Lua'],
-                      ['base64', 'Base64'],
-                    ].map(([view, label]) => (
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={compiledOutputView === view}
-                        key={view}
-                        className={`compiled-output-tab ${compiledOutputView === view ? 'active' : ''}`}
-                        onClick={() => setCompiledOutputView(view)}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                  <div id="compiled-output-view" className="code-block-wrapper compiled-code-wrapper" role="tabpanel">
-                    <div className="code-block-header">
-                      <span className="code-block-title">
-                        {selectedCompiledSlot
-                          ? `${selectedCompiledSlot.fieldName} · ${selectedCompiledSlot.encodedBytes.toLocaleString()} chars · ${selectedCompiledSlot.compatibility}`
-                          : 'No generated fields'}
-                      </span>
-                      <div className="compiled-output-actions">
-                        <Button
-                          size="sm"
-                          variant="quiet"
-                          className="copy-output-button"
-                          disabled={!selectedCompiledValue}
-                          onClick={() => {
-                            navigator.clipboard.writeText(selectedCompiledValue);
-                            showToast(`${selectedCompiledSlot?.fieldName || 'Current output'} copied.`);
-                          }}
-                        >
-                          Copy current
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="quiet"
-                          disabled={!compiledOutputSlots.length || compiledLobbyModules?.overflow}
-                          onClick={() => {
-                            navigator.clipboard.writeText(compiledOutputSlots.map(slot => slot.command).join('\n'));
-                            showToast('All numbered lobby commands copied.');
-                          }}
-                        >
-                          Copy all commands
-                        </Button>
-                      </div>
-                    </div>
-                    <pre className={`code-box ${compiledOutputView === 'base64' ? 'code-box--encoded' : 'lua'}`}>
-                      {selectedCompiledValue || compiledOutputFallback}
-                    </pre>
-                  </div>
                 </section>
 
                 {/* Base64 toggles & Budget limit indicators at bottom */}

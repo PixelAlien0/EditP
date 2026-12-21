@@ -3,6 +3,7 @@ import { Button, EmptyState, PageShell, SwitchField, Tabs, TextAreaField, TextFi
 import ByteBudgetInspector from './ByteBudgetInspector.jsx';
 import ExportTraceInspector from './ExportTraceInspector.jsx';
 import { analyzeTweakPackage } from '../utils/tweakPackage.js';
+import { formatLuaForPreview } from '../utils/luaPrettyPrint.js';
 import { buildCompatibilityPreflight } from '../utils/compatibilityPreflight.js';
 import { validateCompiledLobbyModules } from '../utils/compilerValidation.js';
 import {
@@ -79,12 +80,16 @@ export default function ReviewPage({
   const legacyDefsWithinLimit = !tweakDefsB64 || tweakDefsB64.length <= LOBBY_SLOT_LIMIT_CHARACTERS;
   const legacyUnitsWithinLimit = !tweakUnitsB64 || tweakUnitsB64.length <= LOBBY_SLOT_LIMIT_CHARACTERS;
   const selectedLobbySlot = lobbySlots.find(slot => slot.fieldName === selectedSlotField) || lobbySlots[0] || null;
+  const formattedSlotLua = useMemo(
+    () => (selectedLobbySlot ? formatLuaForPreview(selectedLobbySlot.lua) : ''),
+    [selectedLobbySlot],
+  );
   const selectedSlotOutput = selectedLobbySlot
     ? slotPreviewMode === 'command'
       ? selectedLobbySlot.command
       : slotPreviewMode === 'base64'
         ? selectedLobbySlot.encoded
-        : selectedLobbySlot.lua
+        : formattedSlotLua
     : '';
 
   const packageAnalysis = useMemo(
@@ -432,14 +437,14 @@ export default function ReviewPage({
                       size="sm"
                       onClick={() => copyLobbyValue(
                         selectedLobbySlot.fieldName,
-                        slotPreviewMode === 'lua' ? selectedLobbySlot.lua : slotPreviewMode === 'base64' ? selectedLobbySlot.encoded : selectedLobbySlot.command,
+                        slotPreviewMode === 'lua' ? formattedSlotLua : slotPreviewMode === 'base64' ? selectedLobbySlot.encoded : selectedLobbySlot.command,
                       )}
                       disabled={!compatibilityReport.canCopyLobbyCommands && slotPreviewMode !== 'lua'}
                     >
                       Copy {slotPreviewMode === 'lua' ? 'Lua' : slotPreviewMode === 'base64' ? 'Base64' : '!bset'}
                     </Button>
                   </div>
-                  <pre className="lobby-slot-code review-code-stage__pre">{selectedSlotOutput}</pre>
+                  <pre className={`lobby-slot-code review-code-stage__pre${slotPreviewMode === 'lua' ? '' : ' is-encoded'}`}>{selectedSlotOutput}</pre>
                 </>
               ) : (
                 <EmptyState
