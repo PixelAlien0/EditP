@@ -22,6 +22,13 @@ const CORE_CUSTOM_KEYS = new Set([
   'techlevel', 'energyconv_capacity', 'energyconv_efficiency', 'carried_unit', 'spawnrate',
   'maxunits', 'controlradius', 'enabledocking', 'decayrate', 'deathdecayrate',
   'carrierdeaththroe', 'metalcost', 'energycost', 'armordef',
+  'iscommander', 'unitgroup', 'paralyzemultiplier', 'reactive_armor_health',
+  'metal_extractor', 'geothermal', 'isnanoturret', 'decoyfor', 'mine',
+  'evolution_target', 'evolution_timer', 'evolution_condition',
+  'eaterboss', 'ownstagger', 'ispvefinalboss', 'reaimtime',
+  'reactive_armor_restore', 'isdecoycommander', 'rangexpscale',
+  'speedfactorinwater', 'onoffname', 'isairbase', 'islrpc',
+  'minesweeper', 'energymultiplier',
 ]);
 
 const DOMAIN_ORDER = [

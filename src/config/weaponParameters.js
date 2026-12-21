@@ -144,6 +144,19 @@ const editorAdvancedGroups = [
     ],
   },
   {
+    title: 'Area-on-hit zone',
+    capabilities: ['bar-gadget'],
+    description: 'Lingering damage-over-time hazard created on impact (used by Scavenger Colossus and Devourer).',
+    params: [
+      { key: 'area_onhit_damage', label: 'Zone Damage', type: 'number', path: 'customparams.area_onhit_damage' },
+      { key: 'area_onhit_range', label: 'Zone Radius', type: 'number', path: 'customparams.area_onhit_range' },
+      { key: 'area_onhit_time', label: 'Zone Duration (s)', type: 'number', path: 'customparams.area_onhit_time' },
+      { key: 'area_onhit_resistance', label: 'Zone Resistance', type: 'number', path: 'customparams.area_onhit_resistance' },
+      { key: 'area_onhit_ceg', label: 'Zone Spawn CEG', type: 'string', path: 'customparams.area_onhit_ceg', assetType: 'ceg' },
+      { key: 'area_onhit_damageCeg', label: 'Zone Tick CEG', type: 'string', path: 'customparams.area_onhit_damageCeg', assetType: 'ceg' },
+    ],
+  },
+  {
     title: 'Impact & resource behavior',
     description: 'Damage falloff, projectile persistence, impulse, and per-shot costs.',
     params: [
