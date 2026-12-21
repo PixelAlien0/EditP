@@ -1221,6 +1221,198 @@
   text-transform: uppercase;
 }
 
+.custom-params-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0 0 var(--space-3);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.custom-params-toolbar__title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.custom-params-toolbar__title h3 {
+  margin: 0;
+  color: var(--color-text-strong);
+  font: 600 18px/1.2 var(--font-display);
+}
+
+.custom-params-toolbar__title small {
+  color: var(--color-text-muted);
+  font: 550 10.5px/1 var(--font-mono);
+}
+
+.custom-params-toolbar__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.custom-params-search {
+  width: 210px;
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.custom-params-scope {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.custom-params-scope button {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: 550 11.5px/1 var(--font-ui);
+  cursor: pointer;
+}
+
+.custom-params-scope button.is-active {
+  border-bottom-color: var(--color-accent);
+  color: var(--color-text-strong);
+}
+
+.custom-params-inline-add {
+  display: grid;
+  grid-template-columns: minmax(160px, 1fr) 110px minmax(160px, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.custom-params-inline-add .advanced-custom-parameters__error {
+  grid-column: 1 / -1;
+}
+
+.custom-param-matrix-row {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: transparent;
+}
+
+.custom-param-matrix-row:last-child {
+  border-bottom: 0;
+}
+
+.custom-param-matrix-row.is-modified {
+  background: var(--color-surface-accent-subtle);
+}
+
+.custom-param-matrix-row__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.custom-param-matrix-row__label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.custom-param-matrix-row__label strong {
+  color: var(--color-text-strong);
+  font: 600 12px/1.2 var(--font-ui);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.custom-param-matrix-row__label code {
+  color: var(--color-text-muted);
+  font: 500 10px/1 var(--font-mono);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.custom-param-matrix-row__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.custom-param-info-btn {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: 600 10px/1 var(--font-mono);
+  cursor: pointer;
+}
+
+.custom-param-info-btn:hover,
+.custom-param-info-btn.is-active {
+  background: var(--color-surface-hover);
+  color: var(--color-text-strong);
+}
+
+.custom-param-matrix-row__control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.custom-param-matrix-row__detail {
+  display: grid;
+  gap: 4px;
+  padding-top: 4px;
+  color: var(--color-text-muted);
+  font: 450 11px/1.4 var(--font-ui);
+}
+
+.custom-param-matrix-row__detail p {
+  margin: 0;
+}
+
+.custom-param-matrix-row__detail small {
+  font: 500 10px/1.2 var(--font-mono);
+}
+
+.custom-param-matrix-row__values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.custom-param-matrix-row__values code {
+  color: var(--color-accent-strong);
+  font: 500 10px/1 var(--font-mono);
+}
+
+.custom-params-empty {
+  margin: 0;
+  padding: var(--space-4) 0;
+  color: var(--color-text-muted);
+  font: 500 12px/1.4 var(--font-ui);
+}
+
 .custom-parameter-reference-dialog .asset-picker-dialog__option-copy strong {
   color: var(--color-text-strong);
   font-size: 11px;
