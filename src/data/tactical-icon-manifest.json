@@ -1,7 +1,7 @@
 {
   "version": 1,
   "sourceRepository": "beyond-all-reason/Beyond-All-Reason",
-  "sourceCommit": "e3a0b89d8a08647ce42f4dc7314f5830e53e3725",
+  "sourceCommit": "eae0d88836ad4add6c6ce4161e849b6f16724fa4",
   "icons": {
     "armaak": {
       "bitmap": "icons/bot_amph_t2_aa.png",
@@ -334,9 +334,9 @@
       "url": "/tactical-icons/assets/badc2a3543cf8c80a933.png"
     },
     "armdfly": {
-      "bitmap": "icons/air_trans.png",
+      "bitmap": "icons/air_t2_trans.png",
       "size": 1.83749986,
-      "url": "/tactical-icons/assets/ad446a86a90b012598cd.png"
+      "url": "/tactical-icons/assets/ef98760f03abf188ef83.png"
     },
     "armdl": {
       "bitmap": "icons/defence_1_naval.png",
@@ -553,55 +553,10 @@
       "size": 1.36499989,
       "url": "/tactical-icons/assets/9f4934b426a0d0f77a0e.png"
     },
-    "armhaap": {
-      "bitmap": "icons/factory_air_t2.png",
-      "size": 2.6,
-      "url": "/tactical-icons/assets/d674d1391867a4d1dde3.png"
-    },
-    "armhaapuw": {
-      "bitmap": "icons/factory_air_t2.png",
-      "size": 2.6,
-      "url": "/tactical-icons/assets/d674d1391867a4d1dde3.png"
-    },
-    "armhaca": {
-      "bitmap": "icons/shipengineer.png",
-      "size": 2.31,
-      "url": "/tactical-icons/assets/bb0f67e1605763a4cffa.png"
-    },
-    "armhack": {
-      "bitmap": "icons/bot_t2_worker.png",
-      "size": 2.31,
-      "url": "/tactical-icons/assets/46f7168b734bbd0c67c2.png"
-    },
-    "armhacs": {
-      "bitmap": "icons/vehicle_t2_worker.png",
-      "size": 2.31,
-      "url": "/tactical-icons/assets/6623d9e785bf5fad59d1.png"
-    },
-    "armhacv": {
-      "bitmap": "icons/vehicle_t2_worker.png",
-      "size": 2.31,
-      "url": "/tactical-icons/assets/6623d9e785bf5fad59d1.png"
-    },
-    "armhalab": {
-      "bitmap": "icons/factory_bot_t2.png",
-      "size": 2.6,
-      "url": "/tactical-icons/assets/be9be309ca5a4353b2c5.png"
-    },
     "armham": {
       "bitmap": "icons/bot_plasma_t1.png",
       "size": 1.10249984,
       "url": "/tactical-icons/assets/f14ba547d3709ca0098d.png"
-    },
-    "armhasy": {
-      "bitmap": "icons/factory_ship_t2.png",
-      "size": 2.6,
-      "url": "/tactical-icons/assets/c4697d766ff337fc1470.png"
-    },
-    "armhavp": {
-      "bitmap": "icons/factory_vehicle_t2.png",
-      "size": 2.6,
-      "url": "/tactical-icons/assets/4627d1c8cea957f6746a.png"
     },
     "armhawk": {
       "bitmap": "icons/air_t2.png",
@@ -619,9 +574,9 @@
       "url": "/tactical-icons/assets/4ec01fd67f32c7a06987.png"
     },
     "armhvytrans": {
-      "bitmap": "icons/air_trans.png",
+      "bitmap": "icons/air_t15_trans.png",
       "size": 1.5,
-      "url": "/tactical-icons/assets/ad446a86a90b012598cd.png"
+      "url": "/tactical-icons/assets/c9b1272357da8d3c6bc5.png"
     },
     "armjam": {
       "bitmap": "icons/vehicle_t2_jammer.png",
@@ -817,6 +772,11 @@
       "bitmap": "icons/metalstorage.png",
       "size": 1.10249984,
       "url": "/tactical-icons/assets/1fff0e8331ff7b97897c.png"
+    },
+    "armmygalomorph": {
+      "bitmap": "icons/armmygalomorph.png",
+      "size": 2.30999994,
+      "url": "/tactical-icons/assets/786c5e5c40ca12058af2.png"
     },
     "armnanotc": {
       "bitmap": "icons/nanot1.png",
@@ -1873,55 +1833,10 @@
       "size": 0.83999997,
       "url": "/tactical-icons/assets/e4da2ac34fbb18d3561c.png"
     },
-    "corhaap": {
-      "bitmap": "icons/factory_air_t2.png",
-      "size": 2.6,
-      "url": "/tactical-icons/assets/d674d1391867a4d1dde3.png"
-    },
-    "corhaapuw": {
-      "bitmap": "icons/factory_air_t2.png",
-      "size": 2.6,
-      "url": "/tactical-icons/assets/d674d1391867a4d1dde3.png"
-    },
-    "corhaca": {
-      "bitmap": "icons/air_t2_worker.png",
-      "size": 2.31,
-      "url": "/tactical-icons/assets/5ab1e3657e7f9720f481.png"
-    },
-    "corhack": {
-      "bitmap": "icons/bot_t2_worker.png",
-      "size": 2.31,
-      "url": "/tactical-icons/assets/46f7168b734bbd0c67c2.png"
-    },
-    "corhacs": {
-      "bitmap": "icons/shipengineer.png",
-      "size": 2.31,
-      "url": "/tactical-icons/assets/bb0f67e1605763a4cffa.png"
-    },
-    "corhacv": {
-      "bitmap": "icons/vehicle_t2_worker.png",
-      "size": 2.31,
-      "url": "/tactical-icons/assets/6623d9e785bf5fad59d1.png"
-    },
     "corhal": {
       "bitmap": "icons/corhal.png",
       "size": 1.39649999,
       "url": "/tactical-icons/assets/efa9a9dd0883a2c54523.png"
-    },
-    "corhalab": {
-      "bitmap": "icons/factory_bot_t2.png",
-      "size": 2.6,
-      "url": "/tactical-icons/assets/be9be309ca5a4353b2c5.png"
-    },
-    "corhasy": {
-      "bitmap": "icons/factory_ship_t2.png",
-      "size": 2.6,
-      "url": "/tactical-icons/assets/c4697d766ff337fc1470.png"
-    },
-    "corhavp": {
-      "bitmap": "icons/factory_vehicle_t2.png",
-      "size": 2.6,
-      "url": "/tactical-icons/assets/4627d1c8cea957f6746a.png"
     },
     "corhllllt": {
       "bitmap": "icons/defence_hllllt.png",
@@ -1937,6 +1852,11 @@
       "bitmap": "icons/defence_1.5_laser.png",
       "size": 1.30249989,
       "url": "/tactical-icons/assets/0c0c187327a52b8478e0.png"
+    },
+    "corhltfus": {
+      "bitmap": "icons/fusion.png",
+      "size": 1.46999991,
+      "url": "/tactical-icons/assets/badc2a3543cf8c80a933.png"
     },
     "corhp": {
       "bitmap": "icons/factory_hover.png",
@@ -1959,9 +1879,9 @@
       "url": "/tactical-icons/assets/1b9991e8e97efb5f863d.png"
     },
     "corhvytrans": {
-      "bitmap": "icons/air_trans.png",
+      "bitmap": "icons/air_t15_trans.png",
       "size": 1.5,
-      "url": "/tactical-icons/assets/ad446a86a90b012598cd.png"
+      "url": "/tactical-icons/assets/c9b1272357da8d3c6bc5.png"
     },
     "corint": {
       "bitmap": "icons/corint.png",
@@ -2173,6 +2093,11 @@
       "size": 0.74000001,
       "url": "/tactical-icons/assets/3e4110e2088af549823d.png"
     },
+    "corobligator": {
+      "bitmap": "icons/corobligator.png",
+      "size": 1.89999997,
+      "url": "/tactical-icons/assets/c7456ab732547e8567ac.png"
+    },
     "coronager": {
       "bitmap": "icons/sub_t2_coastal.png",
       "size": 2.2,
@@ -2309,9 +2234,9 @@
       "url": "/tactical-icons/assets/a02ccdf8f95df48e95d3.png"
     },
     "corseah": {
-      "bitmap": "icons/air_trans.png",
+      "bitmap": "icons/air_t2_trans.png",
       "size": 1.83749986,
-      "url": "/tactical-icons/assets/ad446a86a90b012598cd.png"
+      "url": "/tactical-icons/assets/ef98760f03abf188ef83.png"
     },
     "corseal": {
       "bitmap": "icons/corseal.png",
@@ -2994,9 +2919,9 @@
       "url": "/tactical-icons/assets/2babe7b97537f7a64ca9.png"
     },
     "legatrans": {
-      "bitmap": "icons/air_trans.png",
+      "bitmap": "icons/air_t15_trans.png",
       "size": 1.5,
-      "url": "/tactical-icons/assets/ad446a86a90b012598cd.png"
+      "url": "/tactical-icons/assets/c9b1272357da8d3c6bc5.png"
     },
     "legavantinuke": {
       "bitmap": "icons/antinukevehicle.png",
@@ -3338,35 +3263,10 @@
       "size": 2,
       "url": "/tactical-icons/assets/944da3a5250e6947d851.png"
     },
-    "leghaap": {
-      "bitmap": "icons/factory_air_t2.png",
-      "size": 2.6,
-      "url": "/tactical-icons/assets/d674d1391867a4d1dde3.png"
-    },
-    "leghaca": {
-      "bitmap": "icons/air_t2_worker.png",
-      "size": 2.31,
-      "url": "/tactical-icons/assets/5ab1e3657e7f9720f481.png"
-    },
-    "leghack": {
-      "bitmap": "icons/bot_t2_worker.png",
-      "size": 2.31,
-      "url": "/tactical-icons/assets/46f7168b734bbd0c67c2.png"
-    },
-    "leghacv": {
-      "bitmap": "icons/vehicle_t2_worker.png",
-      "size": 2.31,
-      "url": "/tactical-icons/assets/6623d9e785bf5fad59d1.png"
-    },
     "leghades": {
       "bitmap": "icons/vehicle_t1_raid.png",
       "size": 0.75,
       "url": "/tactical-icons/assets/41bb3e405841f13e333c.png"
-    },
-    "leghalab": {
-      "bitmap": "icons/factory_bot_t2.png",
-      "size": 2.6,
-      "url": "/tactical-icons/assets/be9be309ca5a4353b2c5.png"
     },
     "leghastatus": {
       "bitmap": "icons/ship_pship.png",
@@ -3377,11 +3277,6 @@
       "bitmap": "icons/ship_pship.png",
       "size": 1.25999999,
       "url": "/tactical-icons/assets/025e58cafb5a32c48970.png"
-    },
-    "leghavp": {
-      "bitmap": "icons/factory_vehicle_t2.png",
-      "size": 2.6,
-      "url": "/tactical-icons/assets/4627d1c8cea957f6746a.png"
     },
     "legheavydrone": {
       "bitmap": "icons/heavyheatraydrone.png",
@@ -4788,35 +4683,15 @@
       "size": 0.89249998,
       "url": "/tactical-icons/assets/42d5d1ef30d0f46bb8da.png"
     },
-    "scavengerbossv4_easy": {
+    "scavengerbossv4": {
       "bitmap": "icons/armcomboss.png",
       "size": 4.19999981,
       "url": "/tactical-icons/assets/1639c278998b3571a668.png"
     },
-    "scavengerbossv4_epic": {
-      "bitmap": "icons/armcomboss.png",
+    "scavengerbossv5": {
+      "bitmap": "icons/scavengerbossv5.png",
       "size": 4.19999981,
-      "url": "/tactical-icons/assets/1639c278998b3571a668.png"
-    },
-    "scavengerbossv4_hard": {
-      "bitmap": "icons/armcomboss.png",
-      "size": 4.19999981,
-      "url": "/tactical-icons/assets/1639c278998b3571a668.png"
-    },
-    "scavengerbossv4_normal": {
-      "bitmap": "icons/armcomboss.png",
-      "size": 4.19999981,
-      "url": "/tactical-icons/assets/1639c278998b3571a668.png"
-    },
-    "scavengerbossv4_veryeasy": {
-      "bitmap": "icons/armcomboss.png",
-      "size": 4.19999981,
-      "url": "/tactical-icons/assets/1639c278998b3571a668.png"
-    },
-    "scavengerbossv4_veryhard": {
-      "bitmap": "icons/armcomboss.png",
-      "size": 4.19999981,
-      "url": "/tactical-icons/assets/1639c278998b3571a668.png"
+      "url": "/tactical-icons/assets/fd081635fdc5446bd3f6.png"
     },
     "scavengerdroppod": {
       "bitmap": "icons/mine.png",
@@ -4852,6 +4727,11 @@
       "bitmap": "icons/aa.png",
       "size": 0.89249998,
       "url": "/tactical-icons/assets/42d5d1ef30d0f46bb8da.png"
+    },
+    "scavwraith": {
+      "bitmap": "icons/blank.png",
+      "size": 1.04999995,
+      "url": "/tactical-icons/assets/06c091572c3253316203.png"
     },
     "squadarmpw": {
       "bitmap": "icons/bot_t1_raid_0.7.png",

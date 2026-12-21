@@ -82,6 +82,13 @@ const artworkUnits = reconcileOrdered(datasets.artwork.units, unitId => {
   return pictureLookup.get(buildPicture) || '/logo.svg';
 });
 for (const [unitId, resolved] of Object.entries(artworkUnits)) {
+  if (resolved === '/logo.svg' && unitId.startsWith('scav_')) {
+    const baseResolved = artworkUnits[unitId.slice(5)];
+    if (baseResolved && baseResolved !== '/logo.svg') {
+      artworkUnits[unitId] = baseResolved;
+      continue;
+    }
+  }
   if (resolved === '/logo.svg') placeholders.push(unitId);
 }
 datasets.artwork.units = artworkUnits;

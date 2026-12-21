@@ -143,6 +143,17 @@ export const GADGET_CONTRACT_REGISTRY = Object.freeze([
     source: source('luarules/configs/scav_spawn_defs.lua', 'BAR Scavenger system'),
   }),
   Object.freeze({
+    id: 'projectile-launchrail',
+    label: 'Projectile launch alignment',
+    scope: 'weapon',
+    maturity: 'stable',
+    description: 'Keeps a projectile aligned with its launch piece until it travels clear of the weapon.',
+    triggerKeys: Object.freeze(['customparams.launchrail_length']),
+    activationKeys: Object.freeze(['customparams.launchrail_length']),
+    requiredKeys: Object.freeze(['customparams.launchrail_length']),
+    source: source('luarules/gadgets/unit_projectile_launchrail.lua'),
+  }),
+  Object.freeze({
     id: 'unit-prerequisites',
     label: 'Technology prerequisite',
     scope: 'unit',

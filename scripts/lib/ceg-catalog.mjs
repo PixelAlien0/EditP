@@ -87,11 +87,51 @@ function runChunk(L, source, context, resultCount = 0, instructionLimit = DEFAUL
   if (executionStatus !== lua.LUA_OK) throw luaError(L, `${context} failed at runtime`);
 }
 
-export function evaluateCegDefinitionNames(source, sourceName = 'CEG source') {
+function registerVfsInclude(L, effectsDirectory) {
+  const repoRoot = path.resolve(effectsDirectory, '..');
+  const seen = new Set();
+
+  lua.lua_getglobal(L, toLuaString('VFS'));
+  lua.lua_pushjsfunction(L, fnState => {
+    const rawPath = lua.lua_tostring(fnState, 1);
+    const requested = rawPath ? toJsString(rawPath).replace(/\\/g, '/') : '';
+    const resolved = path.resolve(repoRoot, requested);
+    if (!requested.endsWith('.lua') || !resolved.startsWith(`${repoRoot}${path.sep}`)) {
+      return lauxlib.luaL_error(fnState, toLuaString(`Disallowed VFS.Include path: ${requested}`));
+    }
+    if (seen.has(resolved)) {
+      return lauxlib.luaL_error(fnState, toLuaString(`Circular VFS.Include path: ${requested}`));
+    }
+    if (!fs.existsSync(resolved)) {
+      return lauxlib.luaL_error(fnState, toLuaString(`Missing VFS.Include file: ${requested}`));
+    }
+    seen.add(resolved);
+    try {
+      const source = fs.readFileSync(resolved, 'utf8');
+      const bytes = toLuaString(source);
+      const status = lauxlib.luaL_loadbuffer(fnState, bytes, bytes.length, toLuaString(`@${requested}`));
+      if (status !== lua.LUA_OK) {
+        return lua.lua_error(fnState);
+      }
+      const callStatus = lua.lua_pcall(fnState, 0, 1, 0);
+      if (callStatus !== lua.LUA_OK) {
+        return lua.lua_error(fnState);
+      }
+      return 1;
+    } finally {
+      seen.delete(resolved);
+    }
+  });
+  lua.lua_setfield(L, -2, toLuaString('Include'));
+  lua.lua_pop(L, 1);
+}
+
+export function evaluateCegDefinitionNames(source, sourceName = 'CEG source', { effectsDirectory } = {}) {
   const L = lauxlib.luaL_newstate();
   lualib.luaL_openlibs(L);
   try {
     runChunk(L, CEG_BOOTSTRAP, 'CEG discovery bootstrap');
+    if (effectsDirectory) registerVfsInclude(L, effectsDirectory);
     runChunk(L, source, sourceName, 1);
     if (lua.lua_type(L, -1) !== lua.LUA_TTABLE) return [];
 
@@ -121,7 +161,7 @@ export function collectCegCatalog(effectsDirectory, { strict = false } = {}) {
   for (const file of files) {
     try {
       const source = fs.readFileSync(file, 'utf8');
-      for (const name of evaluateCegDefinitionNames(source, path.relative(effectsDirectory, file))) {
+      for (const name of evaluateCegDefinitionNames(source, path.relative(effectsDirectory, file), { effectsDirectory })) {
         const clean = String(name).trim();
         if (clean) names.set(clean.toLowerCase(), clean);
       }

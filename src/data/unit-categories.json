@@ -149,11 +149,6 @@
     "bots",
     "t2"
   ],
-  "armhack": [
-    "bots",
-    "factories",
-    "t3"
-  ],
   "armmark": [
     "bots",
     "t2"
@@ -350,22 +345,6 @@
     "factories",
     "t2"
   ],
-  "armhaap": [
-    "factories",
-    "t3"
-  ],
-  "armhaapuw": [
-    "factories",
-    "t2"
-  ],
-  "armhalab": [
-    "factories",
-    "t3"
-  ],
-  "armhavp": [
-    "factories",
-    "t3"
-  ],
   "armhp": [
     "factories",
     "t1.5"
@@ -547,10 +526,6 @@
     "factories",
     "t1.5"
   ],
-  "armhasy": [
-    "factories",
-    "t3"
-  ],
   "armplat": [
     "factories",
     "t1.5"
@@ -611,12 +586,9 @@
     "t3"
   ],
   "armlun": [
-    "vehicles",
-    "ships",
     "t3"
   ],
   "armmar": [
-    "bots",
     "t3"
   ],
   "armprowl": [
@@ -656,11 +628,6 @@
     "aircraft",
     "factories",
     "t1"
-  ],
-  "armhaca": [
-    "aircraft",
-    "factories",
-    "t3"
   ],
   "armsaber": [
     "aircraft",
@@ -755,11 +722,6 @@
   "armexcalibur": [
     "ships",
     "t2"
-  ],
-  "armhacs": [
-    "ships",
-    "factories",
-    "t3"
   ],
   "armlship": [
     "ships",
@@ -862,11 +824,6 @@
   "armgremlin": [
     "vehicles",
     "t2"
-  ],
-  "armhacv": [
-    "vehicles",
-    "factories",
-    "t3"
   ],
   "armjam": [
     "vehicles",
@@ -1017,11 +974,6 @@
     "bots",
     "factories",
     "t2"
-  ],
-  "corhack": [
-    "bots",
-    "factories",
-    "t3"
   ],
   "corhrk": [
     "bots",
@@ -1228,22 +1180,6 @@
     "factories",
     "t3"
   ],
-  "corhaap": [
-    "factories",
-    "t3"
-  ],
-  "corhaapuw": [
-    "factories",
-    "t2"
-  ],
-  "corhalab": [
-    "factories",
-    "t3"
-  ],
-  "corhavp": [
-    "factories",
-    "t3"
-  ],
   "corhp": [
     "factories",
     "t1.5"
@@ -1255,10 +1191,6 @@
   "corvp": [
     "factories",
     "t1"
-  ],
-  "leghaap": [
-    "factories",
-    "t3"
   ],
   "corarad": [
     "buildings",
@@ -1429,10 +1361,6 @@
     "factories",
     "t3"
   ],
-  "corhasy": [
-    "factories",
-    "t3"
-  ],
   "corplat": [
     "factories",
     "t1.5"
@@ -1501,12 +1429,9 @@
     "t3"
   ],
   "corshiva": [
-    "bots",
     "t3"
   ],
   "corsok": [
-    "vehicles",
-    "ships",
     "t3"
   ],
   "corah": [
@@ -1543,11 +1468,6 @@
     "aircraft",
     "t1"
   ],
-  "corhaca": [
-    "aircraft",
-    "factories",
-    "t3"
-  ],
   "corhunt": [
     "aircraft",
     "t1"
@@ -1567,11 +1487,6 @@
   "corsfig2": [
     "aircraft",
     "t1"
-  ],
-  "leghaca": [
-    "aircraft",
-    "factories",
-    "t2"
   ],
   "corcs": [
     "ships",
@@ -1642,11 +1557,6 @@
   "corfship": [
     "ships",
     "t2"
-  ],
-  "corhacs": [
-    "ships",
-    "factories",
-    "t3"
   ],
   "cormls": [
     "ships",
@@ -1744,11 +1654,6 @@
   "corgol": [
     "vehicles",
     "t2"
-  ],
-  "corhacv": [
-    "vehicles",
-    "factories",
-    "t3"
   ],
   "cormabm": [
     "vehicles",
@@ -2030,16 +1935,6 @@
     "vehicles",
     "t1"
   ],
-  "leghack": [
-    "factories",
-    "bots",
-    "t2"
-  ],
-  "leghacv": [
-    "factories",
-    "vehicles",
-    "t2"
-  ],
   "legnavyconship": [
     "ships",
     "factories",
@@ -2281,14 +2176,6 @@
     "t3"
   ],
   "leggantuw": [
-    "factories",
-    "t3"
-  ],
-  "leghalab": [
-    "factories",
-    "t3"
-  ],
-  "leghavp": [
     "factories",
     "t3"
   ],
@@ -2541,7 +2428,6 @@
   ],
   "legehovertank": [
     "hovercraft",
-    "vehicles",
     "t3"
   ],
   "legelrpcmech": [
@@ -2554,7 +2440,6 @@
     "t3"
   ],
   "legjav": [
-    "bots",
     "t3"
   ],
   "legkeres": [
@@ -2718,9 +2603,6 @@
     "t2"
   ],
   "ceg_test_projectile_unit": [
-    "t1"
-  ],
-  "chip": [
     "t1"
   ],
   "corsat": [
@@ -3415,6 +3297,10 @@
     "buildings",
     "t2"
   ],
+  "vision_grant": [
+    "buildings",
+    "t1"
+  ],
   "volcano_projectile_unit": [
     "t1"
   ],
@@ -3518,6 +3404,10 @@
     "bots",
     "t3"
   ],
+  "armmygalomorph": [
+    "bots",
+    "t3"
+  ],
   "armpwt4": [
     "bots",
     "t3"
@@ -3596,6 +3486,10 @@
     "defenses",
     "t2"
   ],
+  "corobligator": [
+    "defenses",
+    "t2"
+  ],
   "corscavdrag": [
     "buildings",
     "t1"
@@ -3651,6 +3545,10 @@
   "corafust3": [
     "buildings",
     "t3"
+  ],
+  "corhltfus": [
+    "defenses",
+    "t2"
   ],
   "cormmkrt3": [
     "buildings",
@@ -3730,6 +3628,10 @@
   ],
   "scavtacnukespawner": [
     "defenses",
+    "t1"
+  ],
+  "scavwraith": [
+    "aircraft",
     "t1"
   ],
   "armdecadet3": [
@@ -3987,12 +3889,6 @@
     "t2",
     "scavenger"
   ],
-  "scav_armhack": [
-    "bots",
-    "factories",
-    "t3",
-    "scavenger"
-  ],
   "scav_armmark": [
     "bots",
     "t2",
@@ -4238,26 +4134,6 @@
     "t2",
     "scavenger"
   ],
-  "scav_armhaap": [
-    "factories",
-    "t3",
-    "scavenger"
-  ],
-  "scav_armhaapuw": [
-    "factories",
-    "t2",
-    "scavenger"
-  ],
-  "scav_armhalab": [
-    "factories",
-    "t3",
-    "scavenger"
-  ],
-  "scav_armhavp": [
-    "factories",
-    "t3",
-    "scavenger"
-  ],
   "scav_armhp": [
     "factories",
     "t1.5",
@@ -4484,11 +4360,6 @@
     "t1.5",
     "scavenger"
   ],
-  "scav_armhasy": [
-    "factories",
-    "t3",
-    "scavenger"
-  ],
   "scav_armplat": [
     "factories",
     "t1.5",
@@ -4619,12 +4490,6 @@
     "t1",
     "scavenger"
   ],
-  "scav_armhaca": [
-    "aircraft",
-    "factories",
-    "t3",
-    "scavenger"
-  ],
   "scav_armsaber": [
     "aircraft",
     "t1",
@@ -4740,12 +4605,6 @@
   "scav_armexcalibur": [
     "ships",
     "t2",
-    "scavenger"
-  ],
-  "scav_armhacs": [
-    "ships",
-    "factories",
-    "t3",
     "scavenger"
   ],
   "scav_armlship": [
@@ -4872,12 +4731,6 @@
   "scav_armgremlin": [
     "vehicles",
     "t2",
-    "scavenger"
-  ],
-  "scav_armhacv": [
-    "vehicles",
-    "factories",
-    "t3",
     "scavenger"
   ],
   "scav_armjam": [
@@ -5064,12 +4917,6 @@
     "bots",
     "factories",
     "t2",
-    "scavenger"
-  ],
-  "scav_corhack": [
-    "bots",
-    "factories",
-    "t3",
     "scavenger"
   ],
   "scav_corhrk": [
@@ -5328,26 +5175,6 @@
     "t3",
     "scavenger"
   ],
-  "scav_corhaap": [
-    "factories",
-    "t3",
-    "scavenger"
-  ],
-  "scav_corhaapuw": [
-    "factories",
-    "t2",
-    "scavenger"
-  ],
-  "scav_corhalab": [
-    "factories",
-    "t3",
-    "scavenger"
-  ],
-  "scav_corhavp": [
-    "factories",
-    "t3",
-    "scavenger"
-  ],
   "scav_corhp": [
     "factories",
     "t1.5",
@@ -5361,11 +5188,6 @@
   "scav_corvp": [
     "factories",
     "t1",
-    "scavenger"
-  ],
-  "scav_leghaap": [
-    "factories",
-    "t3",
     "scavenger"
   ],
   "scav_corarad": [
@@ -5579,11 +5401,6 @@
     "t3",
     "scavenger"
   ],
-  "scav_corhasy": [
-    "factories",
-    "t3",
-    "scavenger"
-  ],
   "scav_corplat": [
     "factories",
     "t1.5",
@@ -5719,12 +5536,6 @@
     "t1",
     "scavenger"
   ],
-  "scav_corhaca": [
-    "aircraft",
-    "factories",
-    "t3",
-    "scavenger"
-  ],
   "scav_corhunt": [
     "aircraft",
     "t1",
@@ -5748,12 +5559,6 @@
   "scav_corsfig2": [
     "aircraft",
     "t1",
-    "scavenger"
-  ],
-  "scav_leghaca": [
-    "aircraft",
-    "factories",
-    "t2",
     "scavenger"
   ],
   "scav_corcs": [
@@ -5841,12 +5646,6 @@
   "scav_corfship": [
     "ships",
     "t2",
-    "scavenger"
-  ],
-  "scav_corhacs": [
-    "ships",
-    "factories",
-    "t3",
     "scavenger"
   ],
   "scav_cormls": [
@@ -5967,12 +5766,6 @@
   "scav_corgol": [
     "vehicles",
     "t2",
-    "scavenger"
-  ],
-  "scav_corhacv": [
-    "vehicles",
-    "factories",
-    "t3",
     "scavenger"
   ],
   "scav_cormabm": [
@@ -6313,16 +6106,6 @@
     "t1",
     "scavenger"
   ],
-  "scav_leghack": [
-    "factories",
-    "t2",
-    "scavenger"
-  ],
-  "scav_leghacv": [
-    "factories",
-    "t2",
-    "scavenger"
-  ],
   "scav_legnavyconship": [
     "ships",
     "factories",
@@ -6622,16 +6405,6 @@
     "scavenger"
   ],
   "scav_leggantuw": [
-    "factories",
-    "t3",
-    "scavenger"
-  ],
-  "scav_leghalab": [
-    "factories",
-    "t3",
-    "scavenger"
-  ],
-  "scav_leghavp": [
     "factories",
     "t3",
     "scavenger"
@@ -7171,10 +6944,6 @@
     "t1",
     "scavenger"
   ],
-  "scav_chip": [
-    "t1",
-    "scavenger"
-  ],
   "scav_corsat": [
     "aircraft",
     "t2",
@@ -7370,6 +7139,11 @@
     "t2",
     "scavenger"
   ],
+  "scav_vision_grant": [
+    "buildings",
+    "t1",
+    "scavenger"
+  ],
   "scav_volcano_projectile_unit": [
     "t1",
     "scavenger"
@@ -7502,6 +7276,11 @@
     "t3",
     "scavenger"
   ],
+  "scav_armmygalomorph": [
+    "bots",
+    "t3",
+    "scavenger"
+  ],
   "scav_armpwt4": [
     "bots",
     "t3",
@@ -7599,6 +7378,11 @@
     "t2",
     "scavenger"
   ],
+  "scav_corobligator": [
+    "defenses",
+    "t2",
+    "scavenger"
+  ],
   "scav_legdtf": [
     "defenses",
     "t1",
@@ -7642,6 +7426,11 @@
   "scav_corafust3": [
     "buildings",
     "t3",
+    "scavenger"
+  ],
+  "scav_corhltfus": [
+    "defenses",
+    "t2",
     "scavenger"
   ],
   "scav_cormmkrt3": [
@@ -7783,6 +7572,249 @@
   "scav_legapollyon": [
     "vehicles",
     "t3",
+    "scavenger"
+  ],
+  "armhack": [
+    "bots",
+    "factories",
+    "t3"
+  ],
+  "armhaap": [
+    "factories",
+    "t3"
+  ],
+  "armhaapuw": [
+    "factories",
+    "t2"
+  ],
+  "armhalab": [
+    "factories",
+    "t3"
+  ],
+  "armhavp": [
+    "factories",
+    "t3"
+  ],
+  "armhasy": [
+    "factories",
+    "t3"
+  ],
+  "armhaca": [
+    "aircraft",
+    "factories",
+    "t3"
+  ],
+  "armhacs": [
+    "ships",
+    "factories",
+    "t3"
+  ],
+  "armhacv": [
+    "vehicles",
+    "factories",
+    "t3"
+  ],
+  "corhack": [
+    "bots",
+    "factories",
+    "t3"
+  ],
+  "corhaap": [
+    "factories",
+    "t3"
+  ],
+  "corhaapuw": [
+    "factories",
+    "t2"
+  ],
+  "corhalab": [
+    "factories",
+    "t3"
+  ],
+  "corhavp": [
+    "factories",
+    "t3"
+  ],
+  "leghaap": [
+    "factories",
+    "t3"
+  ],
+  "corhasy": [
+    "factories",
+    "t3"
+  ],
+  "corhaca": [
+    "aircraft",
+    "factories",
+    "t3"
+  ],
+  "leghaca": [
+    "aircraft",
+    "factories",
+    "t2"
+  ],
+  "corhacs": [
+    "ships",
+    "factories",
+    "t3"
+  ],
+  "corhacv": [
+    "vehicles",
+    "factories",
+    "t3"
+  ],
+  "leghack": [
+    "factories",
+    "bots",
+    "t2"
+  ],
+  "leghacv": [
+    "factories",
+    "vehicles",
+    "t2"
+  ],
+  "leghalab": [
+    "factories",
+    "t3"
+  ],
+  "leghavp": [
+    "factories",
+    "t3"
+  ],
+  "chip": [
+    "t1"
+  ],
+  "scav_armhack": [
+    "bots",
+    "factories",
+    "t3",
+    "scavenger"
+  ],
+  "scav_armhaap": [
+    "factories",
+    "t3",
+    "scavenger"
+  ],
+  "scav_armhaapuw": [
+    "factories",
+    "t2",
+    "scavenger"
+  ],
+  "scav_armhalab": [
+    "factories",
+    "t3",
+    "scavenger"
+  ],
+  "scav_armhavp": [
+    "factories",
+    "t3",
+    "scavenger"
+  ],
+  "scav_armhasy": [
+    "factories",
+    "t3",
+    "scavenger"
+  ],
+  "scav_armhaca": [
+    "aircraft",
+    "factories",
+    "t3",
+    "scavenger"
+  ],
+  "scav_armhacs": [
+    "ships",
+    "factories",
+    "t3",
+    "scavenger"
+  ],
+  "scav_armhacv": [
+    "vehicles",
+    "factories",
+    "t3",
+    "scavenger"
+  ],
+  "scav_corhack": [
+    "bots",
+    "factories",
+    "t3",
+    "scavenger"
+  ],
+  "scav_corhaap": [
+    "factories",
+    "t3",
+    "scavenger"
+  ],
+  "scav_corhaapuw": [
+    "factories",
+    "t2",
+    "scavenger"
+  ],
+  "scav_corhalab": [
+    "factories",
+    "t3",
+    "scavenger"
+  ],
+  "scav_corhavp": [
+    "factories",
+    "t3",
+    "scavenger"
+  ],
+  "scav_leghaap": [
+    "factories",
+    "t3",
+    "scavenger"
+  ],
+  "scav_corhasy": [
+    "factories",
+    "t3",
+    "scavenger"
+  ],
+  "scav_corhaca": [
+    "aircraft",
+    "factories",
+    "t3",
+    "scavenger"
+  ],
+  "scav_leghaca": [
+    "aircraft",
+    "factories",
+    "t2",
+    "scavenger"
+  ],
+  "scav_corhacs": [
+    "ships",
+    "factories",
+    "t3",
+    "scavenger"
+  ],
+  "scav_corhacv": [
+    "vehicles",
+    "factories",
+    "t3",
+    "scavenger"
+  ],
+  "scav_leghack": [
+    "factories",
+    "t2",
+    "scavenger"
+  ],
+  "scav_leghacv": [
+    "factories",
+    "t2",
+    "scavenger"
+  ],
+  "scav_leghalab": [
+    "factories",
+    "t3",
+    "scavenger"
+  ],
+  "scav_leghavp": [
+    "factories",
+    "t3",
+    "scavenger"
+  ],
+  "scav_chip": [
+    "t1",
     "scavenger"
   ],
   "armsack": [

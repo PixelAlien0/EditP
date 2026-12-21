@@ -270,6 +270,33 @@ export const ADVANCED_MECHANICS_RUNTIME_FIXTURES = Object.freeze([
     },
   }),
   Object.freeze({
+    id: 'projectile-launchrail-contract',
+    contractIds: Object.freeze(['projectile-launchrail']),
+    description: 'writes launchrail_length into WeaponDef customparams for BAR projectile launch alignment',
+    units: [{ id: 'editp_railgun', name: 'Runtime Railgun', isClone: false }],
+    defaultsDb: {
+      editp_railgun: {
+        weaponSlots: [{ slot: 1, defKey: 'railweapon' }],
+      },
+    },
+    tweaks: {
+      editp_railgun: {
+        weapon_slot_1_launchrail_length: 42,
+      },
+    },
+    runtimeUnitDefs: {
+      editp_railgun: {
+        weapons: [{ def: 'RAILWEAPON' }],
+        weapondefs: { railweapon: {} },
+      },
+    },
+    expectations: {
+      paths: [
+        { path: 'editp_railgun.weapondefs.railweapon.customparams.launchrail_length', equals: 42 },
+      ],
+    },
+  }),
+  Object.freeze({
     id: 'unit-prerequisite-contract',
     contractIds: Object.freeze(['unit-prerequisites']),
     description: 'writes a team-local technology prerequisite contract into UnitDef custom parameters',

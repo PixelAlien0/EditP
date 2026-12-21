@@ -1,7 +1,7 @@
 {
   "version": 6,
   "sourceRepository": "beyond-all-reason/Beyond-All-Reason",
-  "sourceCommit": "e03f8af274ad97c327d4863432c406e33a4062fa",
+  "sourceCommit": "eae0d88836ad4add6c6ce4161e849b6f16724fa4",
   "delivery": {
     "mode": "lazy-official-proxy",
     "publicPrefix": "/bar-model-cdn/glb",
@@ -14,11 +14,11 @@
     "discoveryConcurrency": 12
   },
   "coverage": {
-    "totalUnits": 1792,
+    "totalUnits": 1801,
     "unitsWithModels": 1771,
-    "uniqueModelPaths": 876,
+    "uniqueModelPaths": 880,
     "supported": 865,
-    "unsupported": 11,
+    "unsupported": 15,
     "nativeMaterialModels": 28,
     "discoveredMaterialModels": 117,
     "discoveredTextureFamilies": 49,
@@ -446,7 +446,7 @@
   },
   "entries": {
     "chip": {
-      "name": "Chip",
+      "name": "chip",
       "role": "Unit",
       "faction": "other",
       "modelPath": "chip.s3o",
@@ -1566,7 +1566,7 @@
       "modelBytes": 267896
     },
     "armhaapuw": {
-      "name": "Advanced Aircraft Plant",
+      "name": "armhaapuw",
       "role": "Factory",
       "faction": "arm",
       "modelPath": "units/armaaplat.s3o",
@@ -1966,7 +1966,7 @@
       "modelBytes": 283796
     },
     "armhacv": {
-      "name": "Consul",
+      "name": "armhacv",
       "role": "Factory",
       "faction": "arm",
       "modelPath": "units/armconsul.s3o",
@@ -2366,7 +2366,7 @@
       "modelBytes": 71836
     },
     "armhaap": {
-      "name": "Experimental Aircraft Plant",
+      "name": "armhaap",
       "role": "Factory",
       "faction": "arm",
       "modelPath": "units/armhaap.s3o",
@@ -2382,7 +2382,7 @@
       "modelBytes": 72916
     },
     "armhasy": {
-      "name": "Experimental Shipyard",
+      "name": "armhasy",
       "role": "Factory",
       "faction": "arm",
       "modelPath": "units/armhasy.s3o",
@@ -2390,7 +2390,7 @@
       "modelBytes": 189084
     },
     "armhavp": {
-      "name": "Experimental Vehicle Plant",
+      "name": "armhavp",
       "role": "Factory",
       "faction": "arm",
       "modelPath": "units/armhavp.s3o",
@@ -2535,7 +2535,7 @@
     },
     "armlun": {
       "name": "Lunkhead",
-      "role": "Ship",
+      "role": "Unit",
       "faction": "arm",
       "modelPath": "units/armlun.s3o",
       "textureFamily": "arm",
@@ -2567,7 +2567,7 @@
     },
     "armmar": {
       "name": "Marauder",
-      "role": "Bot",
+      "role": "Unit",
       "faction": "arm",
       "modelPath": "units/armmar.s3o",
       "textureFamily": "arm",
@@ -2998,7 +2998,7 @@
       "modelBytes": 93600
     },
     "armhalab": {
-      "name": "Experimental Bot Lab",
+      "name": "armhalab",
       "role": "Factory",
       "faction": "arm",
       "modelPath": "units/armshltx.s3o",
@@ -3334,7 +3334,7 @@
       "modelBytes": 211456
     },
     "corhaapuw": {
-      "name": "Advanced Aircraft Plant",
+      "name": "corhaapuw",
       "role": "Factory",
       "faction": "cor",
       "modelPath": "units/coraaplat.s3o",
@@ -4078,7 +4078,7 @@
       "modelBytes": 68368
     },
     "corhaap": {
-      "name": "Experimental Aircraft Plant",
+      "name": "corhaap",
       "role": "Factory",
       "faction": "cor",
       "modelPath": "units/corhaap.s3o",
@@ -4094,7 +4094,7 @@
       "modelBytes": 95496
     },
     "corhasy": {
-      "name": "Experimental Shipyard",
+      "name": "corhasy",
       "role": "Factory",
       "faction": "cor",
       "modelPath": "units/corhasy.s3o",
@@ -4102,7 +4102,7 @@
       "modelBytes": 224184
     },
     "corhavp": {
-      "name": "Experimental Vehicle Plant",
+      "name": "corhavp",
       "role": "Factory",
       "faction": "cor",
       "modelPath": "units/corhavp.s3o",
@@ -4510,7 +4510,7 @@
       "modelBytes": 208704
     },
     "corhacv": {
-      "name": "Printer",
+      "name": "corhacv",
       "role": "Factory",
       "faction": "cor",
       "modelPath": "units/corprinter.s3o",
@@ -4735,7 +4735,7 @@
     },
     "corshiva": {
       "name": "Shiva",
-      "role": "Bot",
+      "role": "Unit",
       "faction": "cor",
       "modelPath": "units/corshiva.s3o",
       "textureFamily": "cor",
@@ -4791,7 +4791,7 @@
     },
     "corsok": {
       "name": "Cataphract",
-      "role": "Ship",
+      "role": "Unit",
       "faction": "cor",
       "modelPath": "units/corsok.s3o",
       "textureFamily": "cor",
@@ -6054,7 +6054,7 @@
       "modelBytes": 101016
     },
     "leghavp": {
-      "name": "Experimental Vehicle Plant",
+      "name": "leghavp",
       "role": "Factory",
       "faction": "leg",
       "modelPath": "units/leghavp.s3o",
@@ -6151,7 +6151,7 @@
     },
     "legjav": {
       "name": "Javelin",
-      "role": "Bot",
+      "role": "Unit",
       "faction": "leg",
       "modelPath": "units/legjav.s3o",
       "textureFamily": "leg",
@@ -7070,7 +7070,7 @@
       "modelBytes": 291264
     },
     "corforge": {
-      "name": "Forge",
+      "name": "Smithy",
       "role": "Factory",
       "faction": "cor",
       "modelPath": "units/scavboss/corforge.s3o",
@@ -8437,8 +8437,8 @@
     "armaas": "armaas",
     "scav_armaas": "armaas",
     "armaca": "armaca",
-    "armhaca": "armaca",
     "scav_armaca": "armaca",
+    "armhaca": "armaca",
     "scav_armhaca": "armaca",
     "armack": "armack",
     "scav_armack": "armack",
@@ -8558,8 +8558,8 @@
     "scav_armcomlvl8": "armcomlvl3",
     "scav_armcomlvl9": "armcomlvl3",
     "armconsul": "armhacv",
-    "armhacv": "armhacv",
     "scav_armconsul": "armhacv",
+    "armhacv": "armhacv",
     "scav_armhacv": "armhacv",
     "armcroc": "armcroc",
     "scav_armcroc": "armcroc",
@@ -8600,8 +8600,8 @@
     "armeyes": "armeyes",
     "scav_armeyes": "armeyes",
     "armfark": "armfark",
-    "armhack": "armfark",
     "scav_armfark": "armfark",
+    "armhack": "armfark",
     "scav_armhack": "armfark",
     "armfast": "armfast",
     "scav_armfast": "armfast",
@@ -8738,11 +8738,11 @@
     "armmine3": "armmine3",
     "scav_armmine3": "armmine3",
     "armtorps": "armmls",
-    "armhacs": "armmls",
     "armmls": "armmls",
     "scav_armtorps": "armmls",
-    "scav_armhacs": "armmls",
     "scav_armmls": "armmls",
+    "armhacs": "armmls",
+    "scav_armhacs": "armmls",
     "armmlv": "armmlv",
     "scav_armmlv": "armmlv",
     "armmmkr": "armmmkr",
@@ -8826,12 +8826,12 @@
     "scav_armsfig2": "armsfig2",
     "armsh": "armsh",
     "scav_armsh": "armsh",
-    "armhalab": "armhalab",
     "armshltx": "armhalab",
     "armshltxuw": "armhalab",
-    "scav_armhalab": "armhalab",
     "scav_armshltx": "armhalab",
     "scav_armshltxuw": "armhalab",
+    "armhalab": "armhalab",
+    "scav_armhalab": "armhalab",
     "armshockwave": "armshockwave",
     "scav_armshockwave": "armshockwave",
     "armsilo": "armsilo",
@@ -8917,8 +8917,8 @@
     "corhaapuw": "corhaapuw",
     "scav_corhaapuw": "corhaapuw",
     "coraca": "coraca",
-    "corhaca": "coraca",
     "scav_coraca": "coraca",
+    "corhaca": "coraca",
     "scav_corhaca": "coraca",
     "corack": "corack",
     "scav_corack": "corack",
@@ -9071,8 +9071,8 @@
     "coreyes": "coreyes",
     "scav_coreyes": "coreyes",
     "corfast": "corfast",
-    "corhack": "corfast",
     "scav_corfast": "corfast",
+    "corhack": "corfast",
     "scav_corhack": "corfast",
     "corfatf": "corfatf",
     "scav_corfatf": "corfatf",
@@ -9111,11 +9111,11 @@
     "corfus": "corfus",
     "scav_corfus": "corfus",
     "corgant": "corgant",
-    "corhalab": "corgant",
     "corgantuw": "corgant",
     "scav_corgant": "corgant",
-    "scav_corhalab": "corgant",
     "scav_corgantuw": "corgant",
+    "corhalab": "corgant",
+    "scav_corhalab": "corgant",
     "corgarp": "corgarp",
     "scav_corgarp": "corgarp",
     "corgate": "corgate",
@@ -9202,10 +9202,10 @@
     "scav_cormine3": "cormine3",
     "cormist": "cormist",
     "scav_cormist": "cormist",
-    "corhacs": "cormls",
     "cormls": "cormls",
-    "scav_corhacs": "cormls",
     "scav_cormls": "cormls",
+    "corhacs": "cormls",
+    "scav_corhacs": "cormls",
     "cormlv": "cormlv",
     "scav_cormlv": "cormlv",
     "cormmkr": "cormmkr",
@@ -9244,10 +9244,10 @@
     "scav_corphantom": "corphantom",
     "corplat": "corplat",
     "scav_corplat": "corplat",
-    "corhacv": "corhacv",
     "corprinter": "corhacv",
-    "scav_corhacv": "corhacv",
     "scav_corprinter": "corhacv",
+    "corhacv": "corhacv",
+    "scav_corhacv": "corhacv",
     "corpship": "corpship",
     "scav_corpship": "corpship",
     "corpt": "corpt",
@@ -9407,13 +9407,13 @@
     "scav_corsaap": "legaap",
     "legabm": "legabm",
     "scav_legabm": "legabm",
-    "leghaca": "legaca",
     "legaca": "legaca",
-    "scav_leghaca": "legaca",
     "scav_legaca": "legaca",
+    "leghaca": "legaca",
+    "scav_leghaca": "legaca",
     "legaceb": "legaceb",
-    "leghack": "legaceb",
     "scav_legaceb": "legaceb",
+    "leghack": "legaceb",
     "scav_leghack": "legaceb",
     "legack": "legack",
     "scav_legack": "legack",
@@ -9442,8 +9442,8 @@
     "legadvsol": "legadvsol",
     "scav_legadvsol": "legadvsol",
     "legafcv": "legafcv",
-    "leghacv": "legafcv",
     "scav_legafcv": "legafcv",
+    "leghacv": "legafcv",
     "scav_leghacv": "legafcv",
     "legafigdef": "legafigdef",
     "scav_legafigdef": "legafigdef",
@@ -9661,9 +9661,9 @@
     "scav_legfus": "legfus",
     "leggant": "leggant",
     "leggantuw": "leggant",
-    "leghalab": "leggant",
     "scav_leggant": "leggant",
     "scav_leggantuw": "leggant",
+    "leghalab": "leggant",
     "scav_leghalab": "leggant",
     "leggat": "leggat",
     "scav_leggat": "leggat",
@@ -10007,6 +10007,14 @@
     "scav_xmasball2_6": "xmasball2_6"
   },
   "unsupported": {
+    "empty.s3o": {
+      "modelPath": "empty.s3o",
+      "unitIds": [
+        "vision_grant",
+        "scav_vision_grant"
+      ],
+      "reason": "official_web_model_unavailable"
+    },
     "raptors/raptor_turretl_brood_v2.s3o": {
       "modelPath": "raptors/raptor_turretl_brood_v2.s3o",
       "unitIds": [
@@ -10039,7 +10047,16 @@
     "scavs/scavmistflare.s3o": {
       "modelPath": "scavs/scavmistflare.s3o",
       "unitIds": [
+        "scavwraith",
         "xl"
+      ],
+      "reason": "official_web_model_unavailable"
+    },
+    "units/armmygalomorph.s3o": {
+      "modelPath": "units/armmygalomorph.s3o",
+      "unitIds": [
+        "armmygalomorph",
+        "scav_armmygalomorph"
       ],
       "reason": "official_web_model_unavailable"
     },
@@ -10055,6 +10072,22 @@
       "modelPath": "units/corgatr.s3o",
       "unitIds": [
         "corgatr"
+      ],
+      "reason": "official_web_model_unavailable"
+    },
+    "units/corhltfus.s3o": {
+      "modelPath": "units/corhltfus.s3o",
+      "unitIds": [
+        "corhltfus",
+        "scav_corhltfus"
+      ],
+      "reason": "official_web_model_unavailable"
+    },
+    "units/corobligator.s3o": {
+      "modelPath": "units/corobligator.s3o",
+      "unitIds": [
+        "corobligator",
+        "scav_corobligator"
       ],
       "reason": "official_web_model_unavailable"
     },
@@ -10096,6 +10129,10 @@
     }
   },
   "materialFallbacks": {
+    "chip.s3o": {
+      "reason": "model_texture_reference_unavailable",
+      "detail": "Failed to download objects3d/chip.s3o: 404 Not Found"
+    },
     "lootboxes/lootboxv2_bronze.s3o": {
       "reason": "model_texture_reference_unavailable",
       "detail": "Failed to download objects3d/lootboxes/lootboxv2_bronze.s3o: 404 Not Found"
@@ -10111,10 +10148,6 @@
     "lootboxes/lootboxv2_silver.s3o": {
       "reason": "model_texture_reference_unavailable",
       "detail": "Failed to download objects3d/lootboxes/lootboxv2_silver.s3o: 404 Not Found"
-    },
-    "chip.s3o": {
-      "reason": "model_texture_conversion_failed",
-      "detail": "Unsupported DDS texture format \u0000\u0000\u0000\u0000."
     },
     "critters/critter_crab.s3o": {
       "reason": "model_texture_conversion_failed",

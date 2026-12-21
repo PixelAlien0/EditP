@@ -132,6 +132,34 @@ const curatedUnitParameters = [
     key: 'scavsquadbehaviorchance', label: 'Scavenger Behavior Chance', type: 'number', owner: 'BAR Scavenger system', maturity: 'stable', min: 0, max: 1,
     description: 'Controls how readily the behavior reacts when its trigger conditions are met.',
     inputHint: 'Enter a decimal from 0 to 1: 0 never reacts, 0.5 reacts at half sensitivity, and 1 always reacts. BAR behavior-specific defaults range from 0.1 to 1.'
+  },
+  {
+    key: 'deactivate_time', label: 'Jammer Deactivate Time', type: 'number', owner: 'BAR gadget', maturity: 'stable', min: 0, unit: 's',
+    description: 'Seconds a radar jammer remains tracked while deactivating in BAR\'s unit_jammed_fix gadget. Defaults to 8 seconds when omitted.'
+  },
+  {
+    key: 'eaterboss', label: 'Devouring Boss', type: 'boolean', owner: 'BAR PvE gadget', maturity: 'stable',
+    description: 'Marks a PvE boss UnitDef as eligible for the pve_boss_devour gadget.'
+  },
+  {
+    key: 'istorpedobomber', label: 'Torpedo Bomber Behavior', type: 'boolean', owner: 'BAR gadget', maturity: 'stable',
+    description: 'Marks an aircraft as a torpedo bomber for BAR\'s cmd_bomber_attack_building_ground command handling.'
+  },
+  {
+    key: 'not_counted', label: 'Excluded from Game-End Count', type: 'boolean', owner: 'BAR gadget', maturity: 'stable',
+    description: 'Excludes hidden or helper units (such as vision_grant) from victory/defeat unit counts in game_end.lua.'
+  },
+  {
+    key: 'not_drawn', label: 'Excluded from GL4 Unit Tracker', type: 'boolean', owner: 'BAR UI convention', maturity: 'stable',
+    description: 'Skips rendering hidden or helper units (such as vision_grant) in api_unit_tracker_gl4.lua.'
+  },
+  {
+    key: 'ownstagger', label: 'Owns Boss Stagger State', type: 'boolean', owner: 'BAR Scavenger system', maturity: 'stable',
+    description: 'Signals that a Scavenger boss manages its own stagger cycle rather than using scav_spawner_defense defaults.'
+  },
+  {
+    key: 'shield_emit_height', label: 'Shield Emit Height', type: 'number', owner: 'BAR gadget', maturity: 'stable', unit: 'elmos',
+    description: 'Vertical Y offset applied to the rendered shield center in gfx_unit_shield_effects.lua.'
   }
 ];
 

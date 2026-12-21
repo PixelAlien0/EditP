@@ -34,8 +34,8 @@ describe('special-unit defaults', () => {
       metalcost: 30000,
       energycost: 600000,
       buildtime: 400000,
-      health: 89000,
-      maxvelocity: 75,
+      health: 110000,
+      maxvelocity: 65,
     });
     expect(unitDefaults.coresuppt3.weaponSlots).toHaveLength(2);
   });
