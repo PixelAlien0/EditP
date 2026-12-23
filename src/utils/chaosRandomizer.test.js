@@ -267,4 +267,52 @@ describe('chaosRandomizer', () => {
     expect(mod.stage).toBe('after-editor');
     expect(mod.enabled).toBe(true);
   });
+
+  it('restricts both JS mutations and generated Lua loops to Scavengers when factionFilter is scav', () => {
+    const scavDb = {
+      ...DEFAULTS_DB,
+      scav_armpw: { health: 400, metalcost: 60, energycost: 900, buildtime: 1400, maxvelocity: 3, weaponSlots: [] },
+      custom_boss: { health: 9000, metalcost: 5000, energycost: 80000, buildtime: 60000, maxvelocity: 1.5, customParams: { scavcustomsquad: true }, weaponSlots: [] },
+    };
+    const targets = [
+      { id: 'armflash', name: 'Stout' },
+      { id: 'scav_armpw', name: 'Scav Pawn' },
+      { id: 'custom_boss', name: 'Custom Boss' },
+    ];
+    const res = computeChaosMutations(targets, scavDb, {
+      ...createDefaultChaosConfig('scav-only-seed'),
+      factionFilter: 'scav',
+      protectEdited: false,
+      domains: { durability: true, economy: false, mobility: false, weapons: false },
+    }, { rng: () => 1 });
+
+    const ids = [...new Set(res.updates.map(u => u.unitId))].sort();
+    expect(ids).toEqual(['custom_boss', 'scav_armpw']);
+
+    const luaCode = generateChaosLuaModule({
+      ...createDefaultChaosConfig('scav-only-lua'),
+      factionFilter: 'scav',
+      intensity: 'cursed',
+      domains: { durability: true, economy: false, mobility: false, weapons: false },
+    });
+    const L = lauxlib.luaL_newstate();
+    lualib.luaL_openlibs(L);
+    const run = `
+      UnitDefs = {
+        armflash = { health = 1000 },
+        scav_armpw = { health = 400 },
+        devourerapex = { health = 9000, customparams = { scavcustomsquad = true } },
+      }
+      ${luaCode}
+    `;
+    expect(lauxlib.luaL_dostring(L, to_luastring(run))).toBe(lua.LUA_OK);
+    lauxlib.luaL_dostring(L, to_luastring('return UnitDefs.armflash.health'));
+    expect(lua.lua_tonumber(L, -1)).toBe(1000);
+    lua.lua_pop(L, 1);
+    lauxlib.luaL_dostring(L, to_luastring('return UnitDefs.scav_armpw.health'));
+    expect(lua.lua_tonumber(L, -1)).not.toBe(400);
+    lua.lua_pop(L, 1);
+    lauxlib.luaL_dostring(L, to_luastring('return UnitDefs.devourerapex.health'));
+    expect(lua.lua_tonumber(L, -1)).not.toBe(9000);
+  });
 });

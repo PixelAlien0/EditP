@@ -182,10 +182,37 @@ export function generateRandomSeed(rng = Math.random) {
   return `${adj}-${noun}-${num}`;
 }
 
+export const CHAOS_FACTION_FILTERS = Object.freeze([
+  Object.freeze({ id: 'all', label: 'All units' }),
+  Object.freeze({ id: 'scav', label: 'Scavengers' }),
+  Object.freeze({ id: 'rap', label: 'Raptors' }),
+  Object.freeze({ id: 'arm', label: 'Armada' }),
+  Object.freeze({ id: 'cor', label: 'Cortex' }),
+  Object.freeze({ id: 'leg', label: 'Legion' }),
+]);
+
+export function matchesChaosFaction(unitId, factionFilter = 'all', { tweaks = null, defaults = null } = {}) {
+  if (!factionFilter || factionFilter === 'all') return true;
+  const id = String(unitId || '').toLowerCase();
+  if (!id) return false;
+  if (factionFilter === 'scav') {
+    if (id.includes('scav')) return true;
+    const tweakFlag = tweaks?.[unitId]?.['customparams.scavcustomsquad']
+      ?? tweaks?.[id]?.['customparams.scavcustomsquad'];
+    if (tweakFlag === true || tweakFlag === 'true' || tweakFlag === 1) return true;
+    const defFlag = defaults?.customParams?.scavcustomsquad ?? defaults?.customparams?.scavcustomsquad;
+    return defFlag === true || defFlag === 'true' || defFlag === 1;
+  }
+  if (factionFilter === 'rap') return id.includes('raptor') || id.includes('acid');
+  if (id.includes('scav') || id.includes('raptor')) return false;
+  return id.startsWith(factionFilter);
+}
+
 export function createDefaultChaosConfig(seed = 'scav-titan-420') {
   return {
     outputMode: 'tweaks',
     scope: 'selected',
+    factionFilter: 'all',
     seed,
     intensity: 'balanced',
     baseline: 'defaults',
@@ -316,6 +343,7 @@ export function computeChaosMutations(targets, defaultsDb, config = {}, options 
   } = options;
 
   const intensity = config.intensity || 'balanced';
+  const factionFilter = config.factionFilter || 'all';
   const baseline = config.baseline === 'current' ? 'current' : 'defaults';
   const protectEdited = Boolean(config.protectEdited);
   const autoBalanceCost = Boolean(config.autoBalanceCost);
@@ -365,6 +393,7 @@ export function computeChaosMutations(targets, defaultsDb, config = {}, options 
     const baseId = unit.isClone ? resolveCloneRootId(unit.id) : unit.id;
     const defaults = defaultsDb?.[baseId];
     if (!defaults) return;
+    if (!matchesChaosFaction(unit.id, factionFilter, { tweaks, defaults })) return;
 
     const unitChanges = new Map();
     const recordUnitChange = (key, label, beforeVal, afterVal) => {
@@ -557,6 +586,7 @@ export function generateChaosLuaModule(config = {}, options = {}) {
 
   const seedStr = String(config.seed || 'editp-chaos').trim() || 'editp-chaos';
   const seedHash = hashSeed(seedStr);
+  const factionFilter = CHAOS_FACTION_FILTERS.some(f => f.id === config.factionFilter) ? config.factionFilter : 'all';
   const intensity = CHAOS_VOLATILITY_PRESETS[config.intensity] ? config.intensity : 'balanced';
   const [minRatio, maxRatio] = getVolatilityRange(intensity);
   const domains = { ...CHAOS_DEFAULT_DOMAINS, ...(config.domains || {}) };
@@ -564,7 +594,7 @@ export function generateChaosLuaModule(config = {}, options = {}) {
   const autoBalanceCost = Boolean(config.autoBalanceCost);
 
   const lines = [
-    `-- EditP Chaos Randomizer | Seed: ${seedStr.replace(/[\r\n]/g, ' ')} | Profile: ${intensity}`,
+    `-- EditP Chaos Randomizer | Seed: ${seedStr.replace(/[\r\n]/g, ' ')} | Faction: ${factionFilter} | Profile: ${intensity}`,
     'do',
     '  if type(UnitDefs) ~= "table" then return end',
     `  local s = ${seedHash}`,
@@ -606,6 +636,38 @@ export function generateChaosLuaModule(config = {}, options = {}) {
     '  table.sort(ids)',
   );
 
+  if (factionFilter !== 'all') {
+    if (factionFilter === 'scav') {
+      lines.push(
+        'local function matchFaction(id, u)',
+        '  local il = tostring(id):lower()',
+        '  if il:find("scav") then return true end',
+        '  return type(u.customparams) == "table" and (u.customparams.scavcustomsquad == true or u.customparams.scavcustomsquad == "true" or u.customparams.scavcustomsquad == 1)',
+        'end',
+      );
+    } else if (factionFilter === 'rap') {
+      lines.push(
+        'local function matchFaction(id)',
+        '  local il = tostring(id):lower()',
+        '  return il:find("raptor") ~= nil or il:find("acid") ~= nil',
+        'end',
+      );
+    } else {
+      lines.push(
+        'local function matchFaction(id)',
+        '  local il = tostring(id):lower()',
+        `  return not il:find("scav") and not il:find("raptor") and il:sub(1, 3) == ${luaQuote(factionFilter)}`,
+        'end',
+      );
+    }
+  }
+
+  const unitGuard = [
+    protectedIds.length > 0 ? 'not skip[id]' : '',
+    'type(u) == "table"',
+    factionFilter !== 'all' ? 'matchFaction(id, u)' : '',
+  ].filter(Boolean).join(' and ');
+
   lines.push(
     '  local function isCombat(k, wd)',
     '    if type(wd) ~= "table" or wd.shield or wd.shieldpower or wd.shieldradius then return false end',
@@ -621,7 +683,7 @@ export function generateChaosLuaModule(config = {}, options = {}) {
       '  local pool = {}',
       '  for _, id in ipairs(ids) do',
       `    local u = UnitDefs[id]`,
-      `    if ${protectedIds.length > 0 ? 'not skip[id] and ' : ''}type(u) == "table" and type(u.weapondefs) == "table" then`,
+      `    if ${unitGuard} and type(u.weapondefs) == "table" then`,
       '      local wkeys = {}',
       '      for wk in pairs(u.weapondefs) do wkeys[#wkeys+1] = wk end',
       '      table.sort(wkeys)',
@@ -632,7 +694,7 @@ export function generateChaosLuaModule(config = {}, options = {}) {
       '  end',
       '  for _, id in ipairs(ids) do',
       '    local u = UnitDefs[id]',
-      `    if #pool > 1 and ${protectedIds.length > 0 ? 'not skip[id] and ' : ''}type(u) == "table" and type(u.weapondefs) == "table" then`,
+      `    if #pool > 1 and ${unitGuard} and type(u.weapondefs) == "table" then`,
       '      local wkeys = {}',
       '      for wk in pairs(u.weapondefs) do wkeys[#wkeys+1] = wk end',
       '      table.sort(wkeys)',
@@ -654,7 +716,7 @@ export function generateChaosLuaModule(config = {}, options = {}) {
   lines.push(
     '  for _, id in ipairs(ids) do',
     '    local u = UnitDefs[id]',
-    `    if ${protectedIds.length > 0 ? 'not skip[id] and ' : ''}type(u) == "table" then`,
+    `    if ${unitGuard} then`,
   );
 
   if (autoBalanceCost && (domains.durability || domains.weapons)) {

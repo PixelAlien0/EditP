@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import {
   CHAOS_DOMAIN_DEFINITIONS,
+  CHAOS_FACTION_FILTERS,
   CHAOS_MOD_PRESETS,
   CHAOS_VOLATILITY_PRESETS,
 } from '../utils/chaosRandomizer.js';
@@ -145,6 +146,23 @@ export default function MutationLabDialog({
           )}
 
           <div className="mutation-lab__section">
+            <span className="mutation-lab__label">Faction filter</span>
+            <div className="mutation-lab__segmented mutation-lab__segmented--three" role="group" aria-label="Faction filter">
+              {CHAOS_FACTION_FILTERS.map(faction => (
+                <button
+                  type="button"
+                  key={faction.id}
+                  className={(config.factionFilter || 'all') === faction.id ? 'is-active' : ''}
+                  aria-pressed={(config.factionFilter || 'all') === faction.id}
+                  onClick={() => onUpdateConfig({ factionFilter: faction.id })}
+                >
+                  {faction.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mutation-lab__section">
             <span className="mutation-lab__label">Volatility</span>
             <div className="mutation-lab__volatility" role="group" aria-label="Volatility range">
               {Object.values(CHAOS_VOLATILITY_PRESETS).map(preset => (
@@ -239,7 +257,7 @@ export default function MutationLabDialog({
           {isLuaMode ? (
             <>
               <div className="mutation-lab__metrics">
-                <div><span>Scope</span><strong>All UnitDefs</strong></div>
+                <div><span>Scope</span><strong>{CHAOS_FACTION_FILTERS.find(f => f.id === (config.factionFilter || 'all'))?.label || 'All units'}</strong></div>
                 <div><span>Seed</span><strong>{config.seed || 'default'}</strong></div>
                 <div><span>Lua size</span><strong>{luaPreview.length.toLocaleString()} B</strong></div>
                 <div><span>Slots</span><strong>1 field</strong></div>
