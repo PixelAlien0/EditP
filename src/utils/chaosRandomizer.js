@@ -208,6 +208,26 @@ export function matchesChaosFaction(unitId, factionFilter = 'all', { tweaks = nu
   return id.startsWith(factionFilter);
 }
 
+export const CHAOS_SPAWN_COUNTS = Object.freeze([1, 3, 5, 8, 12]);
+
+export const CHAOS_SPAWN_TARGETS = Object.freeze([
+  Object.freeze({ id: 'scav', label: 'Scav waves' }),
+  Object.freeze({ id: 'factory', label: 'Factories' }),
+  Object.freeze({ id: 'both', label: 'Both' }),
+  Object.freeze({ id: 'none', label: 'Clone only' }),
+]);
+
+export const CHAOS_UNIT_ARCHETYPES = Object.freeze([
+  Object.freeze({ id: 'apex', label: 'Apex', hp: 1.6, dmg: 1.35, speed: 0.85, range: 1.05, reload: 1, aoe: 1.1, vel: 1, cost: 1.5, behavior: 'berserk', rarity: 'special' }),
+  Object.freeze({ id: 'blitz', label: 'Blitz', hp: 0.75, dmg: 1.0, speed: 1.45, range: 0.95, reload: 0.8, aoe: 1, vel: 1.1, cost: 0.95, behavior: 'raider', rarity: 'basic' }),
+  Object.freeze({ id: 'siege', label: 'Siege', hp: 0.95, dmg: 1.3, speed: 0.8, range: 1.55, reload: 1.25, aoe: 1.2, vel: 1.15, cost: 1.35, behavior: 'artillery', rarity: 'basic' }),
+  Object.freeze({ id: 'volatile', label: 'Volatile', hp: 0.6, dmg: 1.75, speed: 1.05, range: 1, reload: 1.05, aoe: 1.35, vel: 1, cost: 1.1, behavior: 'berserk', rarity: 'special' }),
+  Object.freeze({ id: 'phantom', label: 'Phantom', hp: 0.9, dmg: 1.1, speed: 1.2, range: 1.2, reload: 1, aoe: 1, vel: 1.1, cost: 1.2, behavior: 'raider', rarity: 'special', stealth: true }),
+  Object.freeze({ id: 'juggernaut', label: 'Juggernaut', hp: 2.1, dmg: 1.15, speed: 0.7, range: 1, reload: 1.05, aoe: 1, vel: 1, cost: 1.7, behavior: 'berserk', rarity: 'special' }),
+  Object.freeze({ id: 'swarm', label: 'Swarm', hp: 0.55, dmg: 0.75, speed: 1.15, range: 0.9, reload: 0.65, aoe: 0.9, vel: 1, cost: 0.55, behavior: 'raider', rarity: 'basic' }),
+  Object.freeze({ id: 'nova', label: 'Nova', hp: 1.2, dmg: 1.25, speed: 1, range: 1.15, reload: 0.95, aoe: 1.1, vel: 1.45, cost: 1.3, behavior: 'berserk', rarity: 'special' }),
+]);
+
 export function createDefaultChaosConfig(seed = 'scav-titan-420') {
   return {
     outputMode: 'tweaks',
@@ -218,6 +238,9 @@ export function createDefaultChaosConfig(seed = 'scav-titan-420') {
     baseline: 'defaults',
     protectEdited: true,
     autoBalanceCost: false,
+    spawnCount: 3,
+    spawnTarget: 'scav',
+    spawnWeaponSwap: true,
     domains: { ...CHAOS_DEFAULT_DOMAINS },
   };
 }
@@ -278,38 +301,55 @@ function buildCuratedSoundPool(soundOptions) {
 function findCloneRecord(clones, unitId) {
   if (!Array.isArray(clones) || !unitId) return null;
   const lower = String(unitId).toLowerCase();
-  return clones.find(entry => String(entry?.id || '').toLowerCase() === lower) || null;
+  return clones.find(entry => String(entry?.newId || entry?.id || '').toLowerCase() === lower) || null;
 }
 
 function resolveEffectiveWeaponSlots(unit, baseDefaults, defaultsDb, clones) {
   const baseSlots = Array.isArray(baseDefaults?.weaponSlots) ? baseDefaults.weaponSlots : [];
   if (!unit?.isClone) return baseSlots;
   const clone = findCloneRecord(clones, unit.id);
-  const swaps = clone?.weaponSwaps;
-  if (!Array.isArray(swaps) || swaps.length === 0) return baseSlots;
+  const rawSwaps = clone?.weaponSwaps;
+  if (!rawSwaps) return baseSlots;
 
   const swapMap = new Map();
-  swaps.forEach(swap => {
-    const slotNum = Number(swap?.slot);
-    if (Number.isFinite(slotNum)) swapMap.set(slotNum, swap);
-  });
+  if (Array.isArray(rawSwaps)) {
+    rawSwaps.forEach(swap => {
+      const slotNum = Number(swap?.slot);
+      const sourceUnitId = swap?.sourceUnitId || swap?.sourceUnit;
+      const sourceWeaponDefKey = swap?.sourceWeaponDefKey || swap?.weaponDef;
+      if (Number.isFinite(slotNum) && sourceUnitId && sourceWeaponDefKey) {
+        swapMap.set(slotNum, { sourceUnitId, sourceWeaponDefKey });
+      }
+    });
+  } else if (typeof rawSwaps === 'object') {
+    Object.entries(rawSwaps).forEach(([slotKey, swap]) => {
+      const slotNum = Number(slotKey);
+      const sourceUnitId = swap?.sourceUnitId || swap?.sourceUnit;
+      const sourceWeaponDefKey = swap?.sourceWeaponDefKey || swap?.weaponDef;
+      if (Number.isFinite(slotNum) && sourceUnitId && sourceWeaponDefKey) {
+        swapMap.set(slotNum, { sourceUnitId, sourceWeaponDefKey });
+      }
+    });
+  }
+  if (swapMap.size === 0) return baseSlots;
+
+  const findDonorSlot = swap => {
+    const donorDefaults = defaultsDb[swap.sourceUnitId] || defaultsDb[String(swap.sourceUnitId).toLowerCase()];
+    return donorDefaults?.weaponSlots?.find(
+      candidate => String(candidate.defKey || candidate.def || '').toLowerCase() === String(swap.sourceWeaponDefKey).toLowerCase(),
+    ) || null;
+  };
 
   const merged = baseSlots.map(slot => {
     const swap = swapMap.get(Number(slot.slot));
-    if (!swap?.sourceUnit) return slot;
-    const donorDefaults = defaultsDb[swap.sourceUnit] || defaultsDb[String(swap.sourceUnit).toLowerCase()];
-    const donorSlot = donorDefaults?.weaponSlots?.find(
-      candidate => String(candidate.defKey || candidate.def || '').toLowerCase() === String(swap.weaponDef || '').toLowerCase(),
-    );
+    if (!swap) return slot;
+    const donorSlot = findDonorSlot(swap);
     return donorSlot ? { ...donorSlot, slot: slot.slot } : slot;
   });
 
   swapMap.forEach((swap, slotNum) => {
     if (merged.some(slot => Number(slot.slot) === slotNum)) return;
-    const donorDefaults = defaultsDb[swap.sourceUnit] || defaultsDb[String(swap.sourceUnit).toLowerCase()];
-    const donorSlot = donorDefaults?.weaponSlots?.find(
-      candidate => String(candidate.defKey || candidate.def || '').toLowerCase() === String(swap.weaponDef || '').toLowerCase(),
-    );
+    const donorSlot = findDonorSlot(swap);
     if (donorSlot) merged.push({ ...donorSlot, slot: slotNum });
   });
 
@@ -849,5 +889,260 @@ export function buildChaosTweakModule(config = {}, options = {}) {
     order: 999,
     attribution: 'Mutation Lab',
     requirements: [],
+  };
+}
+
+function resolveTierNumber(unit, defaults) {
+  const raw = String(unit?.techTier || defaults?.customParams?.techlevel || defaults?.customparams?.techlevel || '1').toLowerCase();
+  const match = raw.match(/([1-4])/);
+  return match ? Number(match[1]) : 1;
+}
+
+function resolveFactoryBuilders(baseId, activeFactoryRosters) {
+  if (!activeFactoryRosters || typeof activeFactoryRosters !== 'object') return [];
+  const lower = String(baseId || '').toLowerCase();
+  const stripped = lower.replace(/^scav_/, '').replace(/_scav$/, '');
+  const targets = stripped && stripped !== lower ? [lower, stripped] : [lower];
+  const builders = new Set();
+  Object.entries(activeFactoryRosters).forEach(([builderId, roster]) => {
+    if (!Array.isArray(roster)) return;
+    if (roster.some(id => targets.includes(String(id || '').toLowerCase()))) {
+      builders.add(builderId.toLowerCase());
+    }
+  });
+  return [...builders].sort();
+}
+
+function makeUniqueChaosId(baseId, seedHashHex, usedIds) {
+  const stem = String(baseId || 'unit').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 16) || 'unit';
+  const tag = seedHashHex.slice(0, 3);
+  let candidate = `chaos_${stem}_${tag}`.slice(0, 28);
+  let counter = 2;
+  while (usedIds.has(candidate)) {
+    const suffix = `_${counter}`;
+    candidate = `chaos_${stem.slice(0, Math.max(4, 22 - tag.length - suffix.length))}_${tag}${suffix}`;
+    counter += 1;
+  }
+  usedIds.add(candidate);
+  return candidate;
+}
+
+export function generateRandomCustomUnits(allUnitsList, defaultsDb, config = {}, options = {}) {
+  const {
+    existingClones = [],
+    activeFactoryRosters = {},
+    soundOptions = null,
+    tweaks = {},
+    rng: injectedRng = null,
+  } = options;
+
+  const seedStr = String(config.seed || 'editp-chaos').trim() || 'editp-chaos';
+  const seedHashHex = hashSeed(seedStr).toString(16).padStart(8, '0');
+  const rng = injectedRng || createSeededRng(`${seedStr}:spawn`);
+  const spawnCount = Math.min(12, Math.max(1, Math.round(Number(config.spawnCount) || 3)));
+  const spawnTarget = ['scav', 'factory', 'both', 'none'].includes(config.spawnTarget) ? config.spawnTarget : 'scav';
+  const spawnWeaponSwap = config.spawnWeaponSwap !== false;
+  const factionFilter = config.factionFilter || 'all';
+  const intensity = config.intensity || 'balanced';
+  const [minRatio, maxRatio] = getVolatilityRange(intensity);
+  const domains = { ...CHAOS_DEFAULT_DOMAINS, ...(config.domains || {}) };
+  const autoBalanceCost = Boolean(config.autoBalanceCost);
+  const soundPool = domains.soundShuffle ? buildCuratedSoundPool(soundOptions) : [];
+
+  const usedIds = new Set();
+  (allUnitsList || []).forEach(unit => { if (unit?.id) usedIds.add(String(unit.id).toLowerCase()); });
+  (existingClones || []).forEach(clone => { if (clone?.newId) usedIds.add(String(clone.newId).toLowerCase()); });
+
+  const candidates = (allUnitsList || [])
+    .filter(unit => unit?.id && !unit.isClone && !isUtilityMechanicUnit(unit.id))
+    .map(unit => ({ unit, defaults: defaultsDb?.[unit.id] }))
+    .filter(({ unit, defaults }) => (
+      defaults
+      && isPositiveFinite(defaults.health)
+      && matchesChaosFaction(unit.id, factionFilter, { tweaks, defaults })
+    ))
+    .sort((a, b) => String(a.unit.id).localeCompare(String(b.unit.id)));
+
+  const combatCandidates = candidates.filter(({ defaults }) => (
+    Array.isArray(defaults.weaponSlots) && defaults.weaponSlots.some(isCombatWeaponSlot)
+  ));
+  const donorPool = combatCandidates.length > 0 ? combatCandidates : candidates;
+
+  if (donorPool.length === 0) {
+    return { clones: [], tweaksByUnitId: {}, previewUnits: [], estimatedBase64Chars: 0 };
+  }
+
+  const weaponPool = [];
+  combatCandidates.forEach(({ unit, defaults }) => {
+    defaults.weaponSlots.forEach(slot => {
+      if (!isCombatWeaponSlot(slot)) return;
+      const defKey = String(slot.defKey || slot.def || '').toLowerCase();
+      if (!defKey) return;
+      weaponPool.push({ sourceUnitId: unit.id, sourceWeaponDefKey: defKey, slot });
+    });
+  });
+
+  const shuffledDonors = [...donorPool];
+  for (let i = shuffledDonors.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng() * (i + 1));
+    [shuffledDonors[i], shuffledDonors[j]] = [shuffledDonors[j], shuffledDonors[i]];
+  }
+
+  const clones = [];
+  const tweaksByUnitId = {};
+  const previewUnits = [];
+
+  for (let i = 0; i < spawnCount; i += 1) {
+    const { unit, defaults } = shuffledDonors[i % shuffledDonors.length];
+    const archetype = CHAOS_UNIT_ARCHETYPES[Math.floor(rng() * CHAOS_UNIT_ARCHETYPES.length)] || CHAOS_UNIT_ARCHETYPES[0];
+    const newId = makeUniqueChaosId(unit.id, seedHashHex, usedIds);
+    const displayName = `${archetype.label} ${unit.name || unit.id}`;
+    const weaponSwaps = {};
+    let activeSlot = (defaults.weaponSlots || []).find(isCombatWeaponSlot) || null;
+    let swapSummary = '';
+
+    if (spawnWeaponSwap && activeSlot && weaponPool.length > 1) {
+      const altPool = weaponPool.filter(entry => entry.sourceUnitId !== unit.id);
+      const pickPool = altPool.length > 0 ? altPool : weaponPool;
+      const picked = pickPool[Math.floor(rng() * pickPool.length)];
+      if (picked) {
+        weaponSwaps['1'] = {
+          sourceUnitId: picked.sourceUnitId,
+          sourceWeaponDefKey: picked.sourceWeaponDefKey,
+        };
+        activeSlot = { ...picked.slot, slot: 1 };
+        swapSummary = `${picked.sourceWeaponDefKey} (${picked.sourceUnitId})`;
+      }
+    }
+
+    const patch = {};
+    const healthBefore = Number(defaults.health);
+    const hpRatio = (domains.durability ? sampleRatio(rng, minRatio, maxRatio) : 1) * archetype.hp;
+    const healthAfter = clampAndRound(healthBefore * hpRatio, { min: 1, decimals: 0 });
+    patch.health = healthAfter;
+
+    if (domains.mobility && isPositiveFinite(defaults.maxvelocity)) {
+      patch.maxvelocity = clampAndRound(
+        Number(defaults.maxvelocity) * archetype.speed * sampleRatio(rng, minRatio, maxRatio),
+        { min: 1, decimals: 1 },
+      );
+    }
+
+    let dpsRatio = archetype.dmg / Math.max(0.25, archetype.reload);
+    let damageAfter = null;
+    if (activeSlot) {
+      const slotNum = activeSlot.slot || 1;
+      const prefix = `weapon_slot_${slotNum}_`;
+      if (domains.weapons) {
+        const dmgMult = archetype.dmg * sampleRatio(rng, minRatio, maxRatio);
+        const relMult = archetype.reload * sampleRatio(rng, minRatio, maxRatio);
+        if (isPositiveFinite(activeSlot.damage)) {
+          damageAfter = clampAndRound(Number(activeSlot.damage) * dmgMult, { min: 1, decimals: 0 });
+          patch[`${prefix}damage`] = damageAfter;
+        }
+        if (isPositiveFinite(activeSlot.range)) {
+          patch[`${prefix}range`] = clampAndRound(Number(activeSlot.range) * archetype.range * sampleRatio(rng, minRatio, maxRatio), { min: 40, decimals: 0 });
+        }
+        if (isPositiveFinite(activeSlot.reload)) {
+          patch[`${prefix}reload`] = clampAndRound(Number(activeSlot.reload) * relMult, { min: 0.05, max: 30, decimals: 2 });
+        }
+        const vel = activeSlot.velocity ?? activeSlot.weaponvelocity;
+        if (isPositiveFinite(vel)) {
+          patch[`${prefix}velocity`] = clampAndRound(Number(vel) * archetype.vel * sampleRatio(rng, minRatio, maxRatio), { min: 60, decimals: 0 });
+        }
+        const aoe = activeSlot.aoe ?? activeSlot.areaofeffect;
+        if (isPositiveFinite(aoe)) {
+          patch[`${prefix}aoe`] = clampAndRound(Number(aoe) * archetype.aoe * sampleRatio(rng, minRatio, maxRatio), { min: 8, max: 512, decimals: 0 });
+        }
+        dpsRatio = dmgMult / Math.max(0.25, relMult);
+      } else if (isPositiveFinite(activeSlot.damage)) {
+        damageAfter = Number(activeSlot.damage);
+      }
+      if (domains.colorRave) {
+        const palette = CHAOS_COLOR_PALETTES[Math.floor(rng() * CHAOS_COLOR_PALETTES.length)];
+        if (palette) {
+          patch[`${prefix}rgbcolor`] = palette.primary;
+          patch[`${prefix}rgbcolor2`] = palette.secondary;
+        }
+      }
+      if (domains.soundShuffle && soundPool.length > 0) {
+        patch[`${prefix}soundstart`] = soundPool[Math.floor(rng() * soundPool.length)];
+        patch[`${prefix}soundhit`] = soundPool[Math.floor(rng() * soundPool.length)];
+      }
+    }
+
+    const costScale = autoBalanceCost
+      ? Math.min(4, Math.max(0.25, Math.sqrt(Math.max(0.05, (healthAfter / healthBefore) * dpsRatio))))
+      : archetype.cost;
+    if (isPositiveFinite(defaults.metalcost)) {
+      patch.metalcost = clampAndRound(Number(defaults.metalcost) * costScale, { min: 1, decimals: 0 });
+    }
+    if (isPositiveFinite(defaults.energycost)) {
+      patch.energycost = clampAndRound(Number(defaults.energycost) * costScale, { min: 1, decimals: 0 });
+    }
+    if (isPositiveFinite(defaults.buildtime)) {
+      patch.buildtime = clampAndRound(Number(defaults.buildtime) * costScale, { min: 10, decimals: 0 });
+    }
+
+    if (archetype.stealth) {
+      patch.stealth = true;
+    }
+
+    const tier = resolveTierNumber(unit, defaults);
+    const inScavWaves = spawnTarget === 'scav' || spawnTarget === 'both';
+    const angerBands = { 1: [5, 45], 2: [30, 75], 3: [55, 95], 4: [75, 100] };
+    const squadCounts = { 1: 8, 2: 5, 3: 3, 4: 1 };
+    const [minAnger, maxAnger] = angerBands[tier] || angerBands[1];
+    if (inScavWaves) {
+      patch['customparams.scavcustomsquad'] = true;
+      patch['customparams.scavsquadrarity'] = archetype.rarity || 'basic';
+      patch['customparams.scavsquadminanger'] = minAnger;
+      patch['customparams.scavsquadmaxanger'] = maxAnger;
+      patch['customparams.scavsquadweight'] = 100;
+      patch['customparams.scavsquadunitsamount'] = squadCounts[tier] || 4;
+      patch['customparams.scavsquadbehavior'] = archetype.behavior || 'berserk';
+      patch['customparams.scavsquadbehaviorchance'] = 1;
+      patch['customparams.scavsquadbehaviordistance'] = 1000;
+    }
+
+    const builderIds = (spawnTarget === 'factory' || spawnTarget === 'both')
+      ? resolveFactoryBuilders(unit.id, activeFactoryRosters)
+      : [];
+
+    const description = `${archetype.label} variant of ${unit.name || unit.id}${swapSummary ? ` · Weapon: ${swapSummary}` : ''} (Seed: ${seedStr})`;
+    clones.push({
+      baseId: unit.id,
+      newId,
+      name: displayName,
+      description,
+      builderIds,
+      weaponSwaps,
+    });
+    tweaksByUnitId[newId] = patch;
+    previewUnits.push({
+      newId,
+      baseId: unit.id,
+      baseName: unit.name || unit.id,
+      name: displayName,
+      archetype: archetype.label,
+      swapSummary,
+      healthBefore,
+      healthAfter,
+      damageAfter,
+      builderCount: builderIds.length,
+      inScavWaves,
+      angerBand: inScavWaves ? `${minAnger}–${maxAnger}` : '',
+    });
+  }
+
+  const estimatedRaw = clones.length * 140 + Object.values(tweaksByUnitId).reduce(
+    (sum, p) => sum + Object.entries(p).reduce((s, [k, v]) => s + k.length + String(v).length + 6, 0),
+    0,
+  );
+  return {
+    clones,
+    tweaksByUnitId,
+    previewUnits,
+    estimatedBase64Chars: Math.ceil(estimatedRaw / 3) * 4,
   };
 }

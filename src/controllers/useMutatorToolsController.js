@@ -6,8 +6,10 @@ import {
   computeChaosPreview,
   createDefaultChaosConfig,
   generateChaosLuaModule,
+  generateRandomCustomUnits,
   generateRandomSeed,
 } from '../utils/chaosRandomizer.js';
+import { applyCloneBuilderAssignments } from './useCloneController.js';
 
 export const BULK_PARAMETER_GROUPS = Object.freeze([
   {
@@ -271,6 +273,8 @@ export function useMutatorToolsController({
   tweaks,
   clones = [],
   tweakModules = [],
+  allUnitsList = [],
+  activeFactoryRosters = {},
   activeCollectionUnits = [],
   soundOptions = null,
   bulkTargetUnits,
@@ -279,6 +283,7 @@ export function useMutatorToolsController({
   resolveCloneRootId,
   transactProject,
   setTweaks,
+  setSelectedUnitId = null,
   showToast,
 }) {
   // Bulk Edit states
@@ -314,6 +319,17 @@ export function useMutatorToolsController({
       ? generateChaosLuaModule(chaosConfig, { tweaks, soundOptions })
       : ''
   ), [chaosConfig, soundOptions, tweaks]);
+
+  const chaosSpawnPreview = useMemo(() => (
+    chaosConfig.outputMode === 'spawn-units'
+      ? generateRandomCustomUnits(allUnitsList, defaultsDb, chaosConfig, {
+          existingClones: clones,
+          activeFactoryRosters,
+          soundOptions,
+          tweaks,
+        })
+      : { clones: [], tweaksByUnitId: {}, previewUnits: [], estimatedBase64Chars: 0 }
+  ), [activeFactoryRosters, allUnitsList, chaosConfig, clones, defaultsDb, soundOptions, tweaks]);
 
   const updateChaosConfig = useCallback(patch => {
     setChaosConfig(current => ({
@@ -427,8 +443,46 @@ export function useMutatorToolsController({
     transactProject,
   ]);
 
-  // Mutation Lab v2 — Seeded Chaos Randomizer (Editable Tweaks or Whole-Game Lua Loop).
+  // Mutation Lab v2 — Seeded Chaos Randomizer (Editable Tweaks, Whole-Game Lua Loop, or Spawn Custom Units).
   const handleApplyChaos = useCallback(() => {
+    if (chaosConfig.outputMode === 'spawn-units') {
+      if (chaosSpawnPreview.clones.length === 0) {
+        showToast('No eligible donor units match the current faction filter.');
+        return;
+      }
+      transactProject(current => {
+        const existingIds = new Set((current.clones || []).map(c => String(c.newId || '').toLowerCase()));
+        const freshClones = chaosSpawnPreview.clones.filter(c => !existingIds.has(c.newId.toLowerCase()));
+        const nextTweaks = { ...current.tweaks };
+        let nextSteps = current.buildMenuSteps || [];
+        let assignedBuilders = false;
+
+        freshClones.forEach(clone => {
+          if (chaosSpawnPreview.tweaksByUnitId[clone.newId]) {
+            nextTweaks[clone.newId] = { ...chaosSpawnPreview.tweaksByUnitId[clone.newId] };
+          }
+          if (clone.builderIds.length > 0) {
+            nextSteps = applyCloneBuilderAssignments(nextSteps, clone.newId, clone.builderIds);
+            assignedBuilders = true;
+          }
+        });
+
+        return {
+          clones: [...(current.clones || []), ...freshClones],
+          tweaks: nextTweaks,
+          buildMenuSteps: nextSteps,
+          includeClones: true,
+          includeTweaks: true,
+          includeRosters: assignedBuilders ? true : current.includeRosters,
+        };
+      });
+      const firstId = chaosSpawnPreview.clones[0]?.newId;
+      if (firstId && setSelectedUnitId) setSelectedUnitId(firstId);
+      setShowRandomPanel(false);
+      showToast(`Spawned ${chaosSpawnPreview.clones.length} custom ${chaosSpawnPreview.clones.length === 1 ? 'unit' : 'units'} (seed: ${chaosConfig.seed}).`);
+      return;
+    }
+
     const enabledDomains = Object.entries(chaosConfig.domains || {}).filter(([, enabled]) => enabled);
     if (enabledDomains.length === 0) {
       showToast('Choose at least one chaos module.');
@@ -479,7 +533,9 @@ export function useMutatorToolsController({
   }, [
     chaosConfig,
     chaosPreview,
+    chaosSpawnPreview,
     chaosTargets,
+    setSelectedUnitId,
     soundOptions,
     showToast,
     transactProject,
@@ -520,6 +576,7 @@ export function useMutatorToolsController({
     rerollChaosSeed,
     chaosPreview,
     chaosLuaPreview,
+    chaosSpawnPreview,
     hasActiveChaosModule,
     handleApplyChaos,
     handleRemoveChaosModule,

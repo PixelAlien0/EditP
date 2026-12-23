@@ -637,6 +637,7 @@ export default function App() {
     rerollChaosSeed,
     chaosPreview,
     chaosLuaPreview,
+    chaosSpawnPreview,
     hasActiveChaosModule,
     handleApplyChaos,
     handleRemoveChaosModule,
@@ -659,6 +660,8 @@ export default function App() {
     tweaks,
     clones,
     tweakModules,
+    allUnitsList,
+    activeFactoryRosters,
     activeCollectionUnits,
     bulkTargetUnits,
     filteredUnits,
@@ -666,6 +669,7 @@ export default function App() {
     resolveCloneRootId,
     transactProject,
     setTweaks,
+    setSelectedUnitId,
     showToast,
   });
 
@@ -1817,6 +1821,7 @@ export default function App() {
             config={chaosConfig}
             preview={chaosPreview}
             luaPreview={chaosLuaPreview}
+            spawnPreview={chaosSpawnPreview}
             hasActiveChaosModule={hasActiveChaosModule}
             selectedUnitName={selectedUnit?.name}
             collectionUnitCount={activeCollectionUnits?.length || 0}

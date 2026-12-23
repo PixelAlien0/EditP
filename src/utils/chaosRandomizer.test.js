@@ -7,6 +7,7 @@ import {
   computeChaosMutations,
   createDefaultChaosConfig,
   generateChaosLuaModule,
+  generateRandomCustomUnits,
 } from './chaosRandomizer.js';
 import { analyzeTweakPackage } from './tweakPackage.js';
 import { buildCompatibilityPreflight } from './compatibilityPreflight.js';
@@ -405,5 +406,51 @@ describe('chaosRandomizer', () => {
     expect(preflight.items.filter(item => item.level === 'warning')).toEqual([]);
     expect(preflight.items.filter(item => item.level === 'info' && /unrecognized custom/i.test(item.title))).toEqual([]);
     expect(preflight.status).toBe('ready');
+  });
+
+  it('spawns deterministic custom units matching project clone schema and resolves object weaponSwaps', () => {
+    const units = [
+      { id: 'armflash', name: 'Stout', techTier: 't1' },
+      { id: 'armpw', name: 'Pawn', techTier: 't1' },
+    ];
+    const config = {
+      ...createDefaultChaosConfig('spawn-seed-99'),
+      spawnCount: 2,
+      spawnTarget: 'both',
+      spawnWeaponSwap: true,
+      domains: {
+        durability: true,
+        economy: false,
+        mobility: true,
+        weapons: true,
+        colorRave: true,
+        soundShuffle: false,
+        weaponSwap: false,
+      },
+    };
+    const res1 = generateRandomCustomUnits(units, DEFAULTS_DB, config, {
+      activeFactoryRosters: { armlab: ['armpw'], armvp: ['armflash'] },
+    });
+    const res2 = generateRandomCustomUnits(units, DEFAULTS_DB, config, {
+      activeFactoryRosters: { armlab: ['armpw'], armvp: ['armflash'] },
+    });
+
+    expect(res1.clones).toHaveLength(2);
+    expect(res1.clones).toEqual(res2.clones);
+    const first = res1.clones[0];
+    expect(first.newId).toMatch(/^chaos_/);
+    expect(first.builderIds.length).toBeGreaterThan(0);
+    expect(first.weaponSwaps['1']).toHaveProperty('sourceUnitId');
+    expect(first.weaponSwaps['1']).toHaveProperty('sourceWeaponDefKey');
+    expect(res1.tweaksByUnitId[first.newId]['customparams.scavcustomsquad']).toBe(true);
+
+    const cloneMutation = computeChaosMutations(
+      [{ id: first.newId, name: first.name, isClone: true }],
+      DEFAULTS_DB,
+      { ...createDefaultChaosConfig('post-spawn'), protectEdited: false },
+      { clones: res1.clones, resolveCloneRootId: () => first.baseId },
+    );
+    expect(cloneMutation.affectedUnitCount).toBe(1);
+    expect(cloneMutation.affectedFieldCount).toBeGreaterThan(0);
   });
 });
