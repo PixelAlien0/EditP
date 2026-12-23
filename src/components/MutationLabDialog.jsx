@@ -33,13 +33,15 @@ export default function MutationLabDialog({
   const mode = config.outputMode || 'tweaks';
   const isLuaMode = mode === 'lua-loop';
   const isSpawnMode = mode === 'spawn-units';
+  const showSpawnControls = isSpawnMode || (isLuaMode && Boolean(config.luaSpawnUnits));
+  const maxSpawnCount = isLuaMode ? 100 : 50;
   const enabledDomainCount = Object.entries(config.domains || {})
     .filter(([key, enabled]) => enabled && (isLuaMode || key !== 'weaponSwap'))
     .length;
   const canApply = isSpawnMode
     ? spawnPreview.previewUnits.length > 0
     : isLuaMode
-      ? enabledDomainCount > 0
+      ? enabledDomainCount > 0 || Boolean(config.luaSpawnUnits)
       : enabledDomainCount > 0 && preview.affectedFieldCount > 0;
   const activeFactionLabel = CHAOS_FACTION_FILTERS.find(f => f.id === (config.factionFilter || 'all'))?.label || 'All units';
   const activeSpawnTargetLabel = CHAOS_SPAWN_TARGETS.find(t => t.id === (config.spawnTarget || 'scav'))?.label || 'Scav waves';
@@ -136,22 +138,51 @@ export default function MutationLabDialog({
             </div>
           </div>
 
-          {isSpawnMode && (
+          {isLuaMode && (
+            <div className="mutation-lab__section">
+              <span className="mutation-lab__label">Combined spawning</span>
+              <label className="mutation-lab__toggle-row">
+                <Switch
+                  label="Also spawn random custom units in Lua loop"
+                  checked={Boolean(config.luaSpawnUnits)}
+                  onChange={event => onUpdateConfig({ luaSpawnUnits: event.target.checked })}
+                />
+                <span><strong>Also spawn random custom units</strong><small>Deep-clone &amp; mutate new units inside this 1-slot Lua loop</small></span>
+              </label>
+            </div>
+          )}
+
+          {showSpawnControls && (
             <>
               <div className="mutation-lab__section">
-                <span className="mutation-lab__label">Spawn count</span>
-                <div className="mutation-lab__segmented mutation-lab__segmented--five" role="group" aria-label="Spawn count">
-                  {CHAOS_SPAWN_COUNTS.map(count => (
-                    <button
-                      type="button"
-                      key={count}
-                      className={(config.spawnCount || 3) === count ? 'is-active' : ''}
-                      aria-pressed={(config.spawnCount || 3) === count}
-                      onClick={() => onUpdateConfig({ spawnCount: count })}
-                    >
-                      {count}
-                    </button>
-                  ))}
+                <span className="mutation-lab__label">Spawn count (1–{maxSpawnCount})</span>
+                <div className="mutation-lab__count-row">
+                  <div className="mutation-lab__segmented mutation-lab__segmented--five" role="group" aria-label="Spawn count presets">
+                    {CHAOS_SPAWN_COUNTS.map(count => (
+                      <button
+                        type="button"
+                        key={count}
+                        className={(config.spawnCount || 3) === count ? 'is-active' : ''}
+                        aria-pressed={(config.spawnCount || 3) === count}
+                        onClick={() => onUpdateConfig({ spawnCount: count })}
+                      >
+                        {count}
+                      </button>
+                    ))}
+                  </div>
+                  <TextField
+                    type="number"
+                    min={1}
+                    max={maxSpawnCount}
+                    aria-label="Custom spawn count"
+                    value={config.spawnCount ?? 3}
+                    onChange={event => {
+                      const raw = Number(event.target.value);
+                      if (Number.isFinite(raw)) {
+                        onUpdateConfig({ spawnCount: Math.min(maxSpawnCount, Math.max(1, Math.round(raw))) });
+                      }
+                    }}
+                  />
                 </div>
               </div>
 
@@ -244,15 +275,25 @@ export default function MutationLabDialog({
           <div className="mutation-lab__section">
             <span className="mutation-lab__label">Safety &amp; balance</span>
             <div className="mutation-lab__toggles">
-              {isSpawnMode ? (
-                <label className="mutation-lab__toggle-row">
-                  <Switch
-                    label="Swap primary weapon"
-                    checked={config.spawnWeaponSwap !== false}
-                    onChange={event => onUpdateConfig({ spawnWeaponSwap: event.target.checked })}
-                  />
-                  <span><strong>Swap primary weapon</strong><small>Mount a random donor gun</small></span>
-                </label>
+              {showSpawnControls ? (
+                <>
+                  <label className="mutation-lab__toggle-row">
+                    <Switch
+                      label="Swap all combat weapons"
+                      checked={config.spawnWeaponSwap !== false}
+                      onChange={event => onUpdateConfig({ spawnWeaponSwap: event.target.checked })}
+                    />
+                    <span><strong>Swap all weapons</strong><small>Replace every combat slot</small></span>
+                  </label>
+                  <label className="mutation-lab__toggle-row">
+                    <Switch
+                      label="Multi-weapon donors only"
+                      checked={Boolean(config.spawnMultiWeaponOnly)}
+                      onChange={event => onUpdateConfig({ spawnMultiWeaponOnly: event.target.checked })}
+                    />
+                    <span><strong>Multi-weapon only</strong><small>Pick 2+ gun hulls first</small></span>
+                  </label>
+                </>
               ) : (
                 <label className="mutation-lab__toggle-row">
                   <Switch
@@ -271,6 +312,16 @@ export default function MutationLabDialog({
                 />
                 <span><strong>Auto-balance cost</strong><small>Scale cost by HP × DPS</small></span>
               </label>
+              {isLuaMode && config.luaSpawnUnits && (
+                <label className="mutation-lab__toggle-row">
+                  <Switch
+                    label="Protect already-edited units"
+                    checked={config.protectEdited}
+                    onChange={event => onUpdateConfig({ protectEdited: event.target.checked })}
+                  />
+                  <span><strong>Protect edited units</strong><small>Skip units you customized</small></span>
+                </label>
+              )}
             </div>
             {mode === 'tweaks' && (
               <div className="mutation-lab__segmented" role="group" aria-label="Mutation baseline">
@@ -355,6 +406,7 @@ export default function MutationLabDialog({
                     <div className="mutation-lab__spawn-stats">
                       <span>HP {unit.healthBefore.toLocaleString()} → <b>{unit.healthAfter.toLocaleString()}</b></span>
                       {unit.damageAfter !== null && <span>DMG <b>{unit.damageAfter.toLocaleString()}</b></span>}
+                      {unit.weaponCount > 1 && <span><b>{unit.weaponCount}</b> guns</span>}
                       {unit.inScavWaves && <span>Scav <b>{unit.angerBand}</b></span>}
                       {unit.builderCount > 0 && <span><b>{unit.builderCount}</b> {unit.builderCount === 1 ? 'factory' : 'factories'}</span>}
                     </div>
@@ -369,7 +421,7 @@ export default function MutationLabDialog({
             <>
               <div className="mutation-lab__metrics">
                 <div><span>Scope</span><strong>{activeFactionLabel}</strong></div>
-                <div><span>Seed</span><strong title={config.seed || 'default'}>{config.seed || 'default'}</strong></div>
+                <div><span>{config.luaSpawnUnits ? 'New units' : 'Seed'}</span><strong title={config.seed || 'default'}>{config.luaSpawnUnits ? `+${config.spawnCount || 3}` : (config.seed || 'default')}</strong></div>
                 <div><span>Lua size</span><strong>{luaPreview.length.toLocaleString()} B</strong></div>
                 <div><span>Slots</span><strong>1 field</strong></div>
               </div>

@@ -1467,7 +1467,7 @@ export function analyzeTweakModule(module) {
   }
   const typeIssues = collectTypeIssues(source);
   const runtimeRisks = isEditorChaosModule
-    ? collectRuntimeRisks(source).filter(risk => risk.code !== 'dynamic-unit-id')
+    ? collectRuntimeRisks(source).filter(risk => risk.code !== 'dynamic-unit-id' && risk.code !== 'buildoptions-table')
     : collectRuntimeRisks(source);
   const assetReferences = collectAssetReferences(source);
 
@@ -1541,7 +1541,7 @@ export function analyzeTweakModule(module) {
     ]).filter(unitId => ![...created, ...mergeAnalysis.definedUnits].includes(unitId)),
     unitReferenceDetails,
     customParameters: v2.customParameters,
-    unknownCustomParameters: v2.unknownCustomParameters,
+    unknownCustomParameters: isEditorChaosModule ? [] : v2.unknownCustomParameters,
     weaponCustomParameters: supportedWeaponParams,
     weaponChanges: (source.match(/\.weapondefs|\[\s*["'][a-z0-9_]+["']\s*\]\.weapons/gi) || []).length + literalTable.weaponDefCount + mergeAnalysis.literalWeaponDefinitions + editpCompactAnalysis.literalWeaponDefinitions,
     buildMenuOperations: dedupedConversions.filter(conversion => (

@@ -34,7 +34,7 @@ export default defineConfig({
             return 'react-vendor'
           }
           if (
-            /\/src\/utils\/(?:tweakSerializer|tweakdefsHelper|lobbyModules|globalRules)\.js$/.test(id)
+            /\/src\/utils\/(?:tweakSerializer|tweakdefsHelper|lobbyModules|globalRules|chaosRandomizer)\.js$/.test(id)
           ) {
             return 'editor-compiler'
           }

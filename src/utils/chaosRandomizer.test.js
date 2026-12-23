@@ -453,4 +453,115 @@ describe('chaosRandomizer', () => {
     expect(cloneMutation.affectedUnitCount).toBe(1);
     expect(cloneMutation.affectedFieldCount).toBeGreaterThan(0);
   });
+
+  it('mutates and swaps all combat slots on multi-weapon donors and supports custom counts', () => {
+    const multiDb = {
+      ...DEFAULTS_DB,
+      armbanth: {
+        health: 60000,
+        metalcost: 12000,
+        energycost: 180000,
+        buildtime: 220000,
+        maxvelocity: 1.4,
+        weaponSlots: [
+          { slot: 1, defKey: 'armbantha_fire', damage: 500, range: 450, reload: 0.8, velocity: 600, aoe: 64 },
+          { slot: 2, defKey: 'tehlazerofdewm', damage: 4500, range: 600, reload: 3.5, velocity: 1200, aoe: 16 },
+        ],
+      },
+    };
+    const res = generateRandomCustomUnits(
+      [{ id: 'armbanth', name: 'Titan', techTier: 't3' }, { id: 'armflash', name: 'Stout', techTier: 't1' }],
+      multiDb,
+      {
+        ...createDefaultChaosConfig('multi-wep-7'),
+        spawnCount: 7,
+        spawnMultiWeaponOnly: true,
+        spawnWeaponSwap: true,
+        spawnTarget: 'scav',
+      },
+    );
+    expect(res.clones).toHaveLength(7);
+    expect(new Set(res.clones.map(c => c.newId)).size).toBe(7);
+    expect(res.clones.every(c => c.baseId === 'armbanth')).toBe(true);
+    const sample = res.clones[0];
+    expect(sample.weaponSwaps['1']).toBeDefined();
+    expect(sample.weaponSwaps['2']).toBeDefined();
+    expect(res.tweaksByUnitId[sample.newId].weapon_slot_1_damage).toBeGreaterThanOrEqual(1);
+    expect(res.tweaksByUnitId[sample.newId].weapon_slot_2_damage).toBeGreaterThanOrEqual(1);
+    expect(res.previewUnits[0].weaponCount).toBe(2);
+  });
+
+  it('combines whole-game Lua loop with random custom unit spawning cleanly in Fengari and Preflight', () => {
+    const comboConfig = {
+      ...createDefaultChaosConfig('combo-scav-55'),
+      factionFilter: 'scav',
+      intensity: 'arcade',
+      luaSpawnUnits: true,
+      spawnCount: 4,
+      spawnTarget: 'both',
+      spawnWeaponSwap: true,
+      autoBalanceCost: true,
+      domains: {
+        durability: true,
+        economy: true,
+        mobility: true,
+        weapons: true,
+        colorRave: true,
+        soundShuffle: true,
+        weaponSwap: true,
+      },
+    };
+    const luaCode = generateChaosLuaModule(comboConfig, { soundOptions: ['bertha1', 'xplomed2'] });
+    const estB64 = Math.ceil(luaCode.length / 3) * 4;
+    expect(estB64).toBeLessThan(16384);
+
+    const runLua = () => {
+      const L = lauxlib.luaL_newstate();
+      lualib.luaL_openlibs(L);
+      const fixture = `
+        UnitDefs = {
+          armflash = { health = 1000, metalcost = 200, energycost = 1500, buildtime = 2400, speed = 80, weapondefs = { emg = { damage = { default = 40 }, range = 200, reloadtime = 0.4 } } },
+          scav_armbanth = {
+            health = 60000, metalcost = 12000, energycost = 180000, buildtime = 200000, speed = 35,
+            weapondefs = {
+              w1 = { damage = { default = 500 }, range = 450, reloadtime = 0.8 },
+              w2 = { damage = { default = 4000 }, range = 600, reloadtime = 3.0 },
+            },
+          },
+          scav_lab = { health = 4000, buildoptions = { "scav_armbanth" } },
+        }
+        UnitDefNames = {}
+        ${luaCode}
+        local count = 0
+        for id in pairs(UnitDefs) do if id:sub(1, 6) == "chaos_" then count = count + 1 end end
+        return count, UnitDefs.armflash.health, #UnitDefs.scav_lab.buildoptions
+      `;
+      expect(lauxlib.luaL_dostring(L, to_luastring(fixture))).toBe(lua.LUA_OK);
+      const boLen = lua.lua_tonumber(L, -1);
+      const armHp = lua.lua_tonumber(L, -2);
+      const spawned = lua.lua_tonumber(L, -3);
+      return { spawned, armHp, boLen };
+    };
+
+    const r1 = runLua();
+    const r2 = runLua();
+    expect(r1).toEqual(r2);
+    expect(r1.spawned).toBe(4);
+    expect(r1.armHp).toBe(1000);
+    expect(r1.boLen).toBe(5);
+
+    const mod = buildChaosTweakModule(comboConfig);
+    const knownUnitIds = ['armflash', 'scav_armbanth', 'scav_lab', 'legah', 'armmh', 'legsd', 'corint', 'dice'];
+    const analysis = analyzeTweakPackage([mod], { knownUnitIds });
+    const preflight = buildCompatibilityPreflight({
+      tweakModules: [mod],
+      packageAnalysis: analysis,
+      knownUnitIds,
+      validationIssues: [],
+      compiledModules: { slots: [], units: { required: 0, maximum: 30 }, defs: { required: 1, maximum: 30 } },
+    });
+    expect(analysis.unknownCustomParameters).toEqual([]);
+    expect(preflight.items.filter(i => i.level === 'blocker' || i.level === 'warning')).toEqual([]);
+    expect(preflight.status).toBe('ready');
+  });
 });

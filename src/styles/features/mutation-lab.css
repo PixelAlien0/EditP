@@ -96,6 +96,7 @@
 .mutation-lab__segmented { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding: 2px; border-radius: var(--radius-sm); background: var(--color-surface-muted); }
 .mutation-lab__segmented--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .mutation-lab__segmented--five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.mutation-lab__count-row { display: grid; grid-template-columns: minmax(0, 1fr) 76px; align-items: center; gap: var(--space-2); }
 .mutation-lab__segmented button {
   min-height: 30px;
   padding: 4px 8px;

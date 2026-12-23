@@ -208,7 +208,7 @@ export function matchesChaosFaction(unitId, factionFilter = 'all', { tweaks = nu
   return id.startsWith(factionFilter);
 }
 
-export const CHAOS_SPAWN_COUNTS = Object.freeze([1, 3, 5, 8, 12]);
+export const CHAOS_SPAWN_COUNTS = Object.freeze([1, 3, 5, 10, 20]);
 
 export const CHAOS_SPAWN_TARGETS = Object.freeze([
   Object.freeze({ id: 'scav', label: 'Scav waves' }),
@@ -241,6 +241,8 @@ export function createDefaultChaosConfig(seed = 'scav-titan-420') {
     spawnCount: 3,
     spawnTarget: 'scav',
     spawnWeaponSwap: true,
+    spawnMultiWeaponOnly: false,
+    luaSpawnUnits: false,
     domains: { ...CHAOS_DEFAULT_DOMAINS },
   };
 }
@@ -865,8 +867,118 @@ export function generateChaosLuaModule(config = {}, options = {}) {
   lines.push(
     '    end',
     '  end',
-    'end',
   );
+
+  if (config.luaSpawnUnits) {
+    const luaSpawnCount = Math.min(100, Math.max(1, Math.round(Number(config.spawnCount) || 3)));
+    const spawnTarget = ['scav', 'factory', 'both', 'none'].includes(config.spawnTarget) ? config.spawnTarget : 'scav';
+    const spawnWeaponSwap = config.spawnWeaponSwap !== false;
+    const spawnMultiWeaponOnly = Boolean(config.spawnMultiWeaponOnly);
+    const archLua = CHAOS_UNIT_ARCHETYPES.map(a => (
+      `{${luaQuote(a.label)},${a.hp},${a.dmg},${a.speed},${a.range},${a.reload},${a.aoe},${a.vel},${a.cost},${luaQuote(a.behavior)},${luaQuote(a.rarity)},${a.stealth ? 'true' : 'false'}}`
+    )).join(',');
+    lines.push(
+      '  local function dcopy(v) if type(v)~="table" then return v end local c={} for k,x in pairs(v) do c[dcopy(k)]=dcopy(x) end return c end',
+      '  local function cntCombat(u)',
+      '    if type(u)~="table" or type(u.weapondefs)~="table" then return 0 end',
+      '    local n=0 for wk,wd in pairs(u.weapondefs) do if isCombat(wk,wd) then n=n+1 end end return n',
+      '  end',
+      `  local arch={${archLua}}`,
+      '  local sPool,sAll={},{ }',
+      '  for _,id in ipairs(ids) do',
+      '    local u=UnitDefs[id]',
+      `    if ${unitGuard} and type(u.health)=="number" and u.health>0 then`,
+      '      local cw=cntCombat(u)',
+      '      if cw>=1 then sAll[#sAll+1]=id end',
+      `      if cw>=${spawnMultiWeaponOnly ? 2 : 1} then sPool[#sPool+1]=id end`,
+      '    end',
+      '  end',
+      '  if #sPool==0 then sPool=sAll end',
+    );
+    if (spawnWeaponSwap && !domains.weaponSwap) {
+      lines.push(
+        '  local pool={}',
+        '  for _,id in ipairs(ids) do',
+        '    local u=UnitDefs[id]',
+        `    if ${unitGuard} and type(u.weapondefs)=="table" then`,
+        '      local wk2={} for wk in pairs(u.weapondefs) do wk2[#wk2+1]=wk end table.sort(wk2)',
+        '      for _,wk in ipairs(wk2) do if isCombat(wk,u.weapondefs[wk]) then pool[#pool+1]=u.weapondefs[wk] end end',
+        '    end',
+        '  end',
+      );
+    }
+    lines.push(
+      `  for i=1,${luaSpawnCount} do`,
+      '    if #sPool==0 then break end',
+      '    local bid=sPool[math.floor(rnd()*#sPool)+1]',
+      '    local src=UnitDefs[bid]',
+      '    local a=arch[math.floor(rnd()*#arch)+1]',
+      '    local nid="chaos_"..bid:sub(1,14).."_"..i',
+      '    while UnitDefs[nid] do nid=nid.."x" end',
+      '    local u=dcopy(src)',
+      '    u.maxthisunit=nil',
+      '    u.customparams=type(u.customparams)=="table" and u.customparams or {}',
+      '    u.customparams.raptorbuildmeta=nil',
+      '    local nm=a[1].." "..(u.name or u.customparams.i18n_en_humanname or bid)',
+      '    u.name=nm u.customparams.i18n_en_humanname=nm',
+      '    u.customparams.i18n_en_tooltip=a[1].." chaos variant of "..bid',
+      '    local oh=type(u.health)=="number" and u.health>0 and u.health or 100',
+      `    u.health=math.max(1,math.floor(oh*a[2]*${domains.durability ? '(lo+rnd()*(hi-lo))' : '1'}+0.5))`,
+      '    local hpR=u.health/oh',
+      '    if type(u.speed)=="number" and u.speed>0 then u.speed=math.max(1,math.floor(u.speed*a[4]*10+0.5)/10)',
+      '    elseif type(u.maxvelocity)=="number" and u.maxvelocity>0 then u.maxvelocity=math.max(1,math.floor(u.maxvelocity*a[4]*10+0.5)/10) end',
+      '    if a[12] then u.stealth=true end',
+      '    local dSum,dN=0,0',
+      '    if type(u.weapondefs)=="table" then',
+      '      local wkeys={} for wk in pairs(u.weapondefs) do wkeys[#wkeys+1]=wk end table.sort(wkeys)',
+      '      for _,wk in ipairs(wkeys) do',
+      '        local wd=u.weapondefs[wk]',
+      '        if isCombat(wk,wd) then',
+      ...(spawnWeaponSwap ? ['          if #pool>1 then wd=dcopy(pool[math.floor(rnd()*#pool)+1]) u.weapondefs[wk]=wd end'] : []),
+      '          local dm=a[3]*(lo+rnd()*(hi-lo))',
+      '          local rm=a[6]*(lo+rnd()*(hi-lo))',
+      '          if type(wd.damage)=="table" then for dk,dv in pairs(wd.damage) do if type(dv)=="number" and dv>0 then wd.damage[dk]=math.max(1,math.floor(dv*dm+0.5)) end end end',
+      '          if type(wd.range)=="number" and wd.range>0 then wd.range=math.max(40,math.floor(wd.range*a[5]+0.5)) end',
+      '          if type(wd.reloadtime)=="number" and wd.reloadtime>0 then wd.reloadtime=math.min(30,math.max(0.05,math.floor(wd.reloadtime*rm*100+0.5)/100)) end',
+      '          if type(wd.areaofeffect)=="number" and wd.areaofeffect>0 then wd.areaofeffect=math.min(512,math.max(8,math.floor(wd.areaofeffect*a[7]+0.5))) end',
+      '          if type(wd.weaponvelocity)=="number" and wd.weaponvelocity>0 then wd.weaponvelocity=math.max(60,math.floor(wd.weaponvelocity*a[8]+0.5)) end',
+      ...(domains.colorRave ? ['          local p=pals[math.floor(rnd()*#pals)+1] wd.rgbcolor=p[1] wd.rgbcolor2=p[2]'] : []),
+      ...(domains.soundShuffle ? ['          wd.soundstart=snds[math.floor(rnd()*#snds)+1] wd.soundhit=snds[math.floor(rnd()*#snds)+1]'] : []),
+      '          dSum=dSum+(dm/math.max(0.25,rm)) dN=dN+1',
+      '        end',
+      '      end',
+      '    end',
+      `    local cs=${autoBalanceCost ? 'math.min(4,math.max(0.25,math.sqrt(math.max(0.05,hpR*(dN>0 and dSum/dN or 1)))))' : 'a[9]'}`,
+      '    if type(u.metalcost)=="number" and u.metalcost>0 then u.metalcost=math.max(1,math.floor(u.metalcost*cs+0.5)) end',
+      '    if type(u.energycost)=="number" and u.energycost>0 then u.energycost=math.max(1,math.floor(u.energycost*cs+0.5)) end',
+      '    if type(u.buildtime)=="number" and u.buildtime>0 then u.buildtime=math.max(10,math.floor(u.buildtime*cs+0.5)) end',
+    );
+    if (spawnTarget === 'scav' || spawnTarget === 'both') {
+      lines.push(
+        '    local tl=tonumber(u.customparams.techlevel) or 1',
+        '    u.customparams.scavcustomsquad=true u.customparams.scavsquadrarity=a[11]',
+        '    u.customparams.scavsquadminanger=tl>=4 and 75 or (tl==3 and 55 or (tl==2 and 30 or 5))',
+        '    u.customparams.scavsquadmaxanger=tl>=4 and 100 or (tl==3 and 95 or (tl==2 and 75 or 45))',
+        '    u.customparams.scavsquadweight=100 u.customparams.scavsquadunitsamount=tl>=4 and 1 or (tl==3 and 3 or (tl==2 and 5 or 8))',
+        '    u.customparams.scavsquadbehavior=a[10] u.customparams.scavsquadbehaviorchance=1 u.customparams.scavsquadbehaviordistance=1000',
+      );
+    }
+    if (spawnTarget === 'factory' || spawnTarget === 'both') {
+      lines.push(
+        '    local st=bid:gsub("^scav_",""):gsub("_scav$","")',
+        '    for _,fb in ipairs(ids) do',
+        '      local bo=UnitDefs[fb] and UnitDefs[fb].buildoptions',
+        '      if type(bo)=="table" then for _,bv in ipairs(bo) do if bv==bid or bv==st then bo[#bo+1]=nid break end end end',
+        '    end',
+      );
+    }
+    lines.push(
+      '    UnitDefs[nid]=u if UnitDefNames then UnitDefNames[nid]=u end',
+      '  end',
+    );
+  }
+
+  lines.push('end');
 
   return lines.map(line => line.trim()).filter(Boolean).join('\n');
 }
@@ -939,9 +1051,10 @@ export function generateRandomCustomUnits(allUnitsList, defaultsDb, config = {},
   const seedStr = String(config.seed || 'editp-chaos').trim() || 'editp-chaos';
   const seedHashHex = hashSeed(seedStr).toString(16).padStart(8, '0');
   const rng = injectedRng || createSeededRng(`${seedStr}:spawn`);
-  const spawnCount = Math.min(12, Math.max(1, Math.round(Number(config.spawnCount) || 3)));
+  const spawnCount = Math.min(50, Math.max(1, Math.round(Number(config.spawnCount) || 3)));
   const spawnTarget = ['scav', 'factory', 'both', 'none'].includes(config.spawnTarget) ? config.spawnTarget : 'scav';
   const spawnWeaponSwap = config.spawnWeaponSwap !== false;
+  const spawnMultiWeaponOnly = Boolean(config.spawnMultiWeaponOnly);
   const factionFilter = config.factionFilter || 'all';
   const intensity = config.intensity || 'balanced';
   const [minRatio, maxRatio] = getVolatilityRange(intensity);
@@ -966,7 +1079,12 @@ export function generateRandomCustomUnits(allUnitsList, defaultsDb, config = {},
   const combatCandidates = candidates.filter(({ defaults }) => (
     Array.isArray(defaults.weaponSlots) && defaults.weaponSlots.some(isCombatWeaponSlot)
   ));
-  const donorPool = combatCandidates.length > 0 ? combatCandidates : candidates;
+  const multiCandidates = combatCandidates.filter(({ defaults }) => (
+    defaults.weaponSlots.filter(isCombatWeaponSlot).length >= 2
+  ));
+  const donorPool = (spawnMultiWeaponOnly && multiCandidates.length > 0)
+    ? multiCandidates
+    : (combatCandidates.length > 0 ? combatCandidates : candidates);
 
   if (donorPool.length === 0) {
     return { clones: [], tweaksByUnitId: {}, previewUnits: [], estimatedBase64Chars: 0 };
@@ -998,22 +1116,30 @@ export function generateRandomCustomUnits(allUnitsList, defaultsDb, config = {},
     const newId = makeUniqueChaosId(unit.id, seedHashHex, usedIds);
     const displayName = `${archetype.label} ${unit.name || unit.id}`;
     const weaponSwaps = {};
-    let activeSlot = (defaults.weaponSlots || []).find(isCombatWeaponSlot) || null;
-    let swapSummary = '';
+    const sourceCombatSlots = (defaults.weaponSlots || []).filter(isCombatWeaponSlot);
+    const activeSlots = [];
+    const swapLabels = [];
 
-    if (spawnWeaponSwap && activeSlot && weaponPool.length > 1) {
-      const altPool = weaponPool.filter(entry => entry.sourceUnitId !== unit.id);
-      const pickPool = altPool.length > 0 ? altPool : weaponPool;
-      const picked = pickPool[Math.floor(rng() * pickPool.length)];
-      if (picked) {
-        weaponSwaps['1'] = {
-          sourceUnitId: picked.sourceUnitId,
-          sourceWeaponDefKey: picked.sourceWeaponDefKey,
-        };
-        activeSlot = { ...picked.slot, slot: 1 };
-        swapSummary = `${picked.sourceWeaponDefKey} (${picked.sourceUnitId})`;
+    sourceCombatSlots.forEach(srcSlot => {
+      if (spawnWeaponSwap && weaponPool.length > 1) {
+        const altPool = weaponPool.filter(entry => entry.sourceUnitId !== unit.id);
+        const pickPool = altPool.length > 0 ? altPool : weaponPool;
+        const picked = pickPool[Math.floor(rng() * pickPool.length)];
+        if (picked) {
+          weaponSwaps[String(srcSlot.slot)] = {
+            sourceUnitId: picked.sourceUnitId,
+            sourceWeaponDefKey: picked.sourceWeaponDefKey,
+          };
+          activeSlots.push({ ...picked.slot, slot: srcSlot.slot });
+          swapLabels.push(`${picked.sourceWeaponDefKey} (${picked.sourceUnitId})`);
+          return;
+        }
       }
-    }
+      activeSlots.push(srcSlot);
+    });
+    const swapSummary = swapLabels.length > 1
+      ? `${swapLabels.length} swaps: ${swapLabels.join(', ')}`
+      : (swapLabels[0] || '');
 
     const patch = {};
     const healthBefore = Number(defaults.health);
@@ -1028,17 +1154,19 @@ export function generateRandomCustomUnits(allUnitsList, defaultsDb, config = {},
       );
     }
 
-    let dpsRatio = archetype.dmg / Math.max(0.25, archetype.reload);
+    let dpsRatioSum = 0;
+    let dpsRatioCount = 0;
     let damageAfter = null;
-    if (activeSlot) {
+    activeSlots.forEach(activeSlot => {
       const slotNum = activeSlot.slot || 1;
       const prefix = `weapon_slot_${slotNum}_`;
       if (domains.weapons) {
         const dmgMult = archetype.dmg * sampleRatio(rng, minRatio, maxRatio);
         const relMult = archetype.reload * sampleRatio(rng, minRatio, maxRatio);
         if (isPositiveFinite(activeSlot.damage)) {
-          damageAfter = clampAndRound(Number(activeSlot.damage) * dmgMult, { min: 1, decimals: 0 });
-          patch[`${prefix}damage`] = damageAfter;
+          const slotDmg = clampAndRound(Number(activeSlot.damage) * dmgMult, { min: 1, decimals: 0 });
+          patch[`${prefix}damage`] = slotDmg;
+          if (damageAfter === null) damageAfter = slotDmg;
         }
         if (isPositiveFinite(activeSlot.range)) {
           patch[`${prefix}range`] = clampAndRound(Number(activeSlot.range) * archetype.range * sampleRatio(rng, minRatio, maxRatio), { min: 40, decimals: 0 });
@@ -1054,8 +1182,9 @@ export function generateRandomCustomUnits(allUnitsList, defaultsDb, config = {},
         if (isPositiveFinite(aoe)) {
           patch[`${prefix}aoe`] = clampAndRound(Number(aoe) * archetype.aoe * sampleRatio(rng, minRatio, maxRatio), { min: 8, max: 512, decimals: 0 });
         }
-        dpsRatio = dmgMult / Math.max(0.25, relMult);
-      } else if (isPositiveFinite(activeSlot.damage)) {
+        dpsRatioSum += dmgMult / Math.max(0.25, relMult);
+        dpsRatioCount += 1;
+      } else if (damageAfter === null && isPositiveFinite(activeSlot.damage)) {
         damageAfter = Number(activeSlot.damage);
       }
       if (domains.colorRave) {
@@ -1069,7 +1198,8 @@ export function generateRandomCustomUnits(allUnitsList, defaultsDb, config = {},
         patch[`${prefix}soundstart`] = soundPool[Math.floor(rng() * soundPool.length)];
         patch[`${prefix}soundhit`] = soundPool[Math.floor(rng() * soundPool.length)];
       }
-    }
+    });
+    const dpsRatio = dpsRatioCount > 0 ? dpsRatioSum / dpsRatioCount : (archetype.dmg / Math.max(0.25, archetype.reload));
 
     const costScale = autoBalanceCost
       ? Math.min(4, Math.max(0.25, Math.sqrt(Math.max(0.05, (healthAfter / healthBefore) * dpsRatio))))
@@ -1129,6 +1259,7 @@ export function generateRandomCustomUnits(allUnitsList, defaultsDb, config = {},
       healthBefore,
       healthAfter,
       damageAfter,
+      weaponCount: activeSlots.length,
       builderCount: builderIds.length,
       inScavWaves,
       angerBand: inScavWaves ? `${minAnger}–${maxAnger}` : '',
