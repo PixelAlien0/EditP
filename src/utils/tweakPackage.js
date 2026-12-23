@@ -1427,7 +1427,7 @@ export function analyzeTweakModule(module) {
       parameterConversions.push({ type: 'unit-parameter', unitId: match[1].toLowerCase(), key: `customparams.${key}`, value });
     }
   }
-  for (const match of source.matchAll(/customparams(?:\.([a-z0-9_]+)|\s*\[\s*["']([a-z0-9_]+)["']\s*\])\s*=/gi)) {
+  for (const match of source.matchAll(/customparams(?:\.([a-z0-9_]+)|\s*\[\s*["']([a-z0-9_]+)["']\s*\])\s*=(?!=)/gi)) {
     customParameters.push((match[1] || match[2]).toLowerCase());
   }
   for (const tableMatch of source.matchAll(/customparams\s*=\s*\{([\s\S]*?)\}/gi)) {
@@ -1455,17 +1455,20 @@ export function analyzeTweakModule(module) {
     }
   }
 
+  const isEditorChaosModule = module?.id === 'editp-chaos-randomizer' || module?.sourceName === 'Mutation Lab';
   const warnings = [];
   if (parseError) warnings.push({ level: 'error', code: 'syntax', message: parseError });
-  if (/for\s+[^\n]+\s+in\s+pairs\s*\(\s*UnitDefs\s*\)/i.test(source)) warnings.push({ level: 'warning', code: 'global-loop', message: 'Iterates over every UnitDef.' });
+  if (!isEditorChaosModule && /for\s+[^\n]+\s+in\s+pairs\s*\(\s*UnitDefs\s*\)/i.test(source)) warnings.push({ level: 'warning', code: 'global-loop', message: 'Iterates over every UnitDef.' });
   if (/UnitDefs(?:\s*\[[^\]]+\]|\.[a-z0-9_]+)\s*=\s*nil/i.test(source)) warnings.push({ level: 'warning', code: 'deletion', message: 'Deletes one or more unit definitions.' });
   if (/\b(loadstring|loadfile|dofile|require)\s*\(/i.test(source)) warnings.push({ level: 'warning', code: 'runtime-code', message: 'Loads code dynamically at runtime.' });
   if (/\.(objectname|script|buildpic|collisionvolumetype|collisionvolumescales)\s*=/i.test(source)) warnings.push({ level: 'info', code: 'asset-swap', message: 'Changes model, script, artwork, or collision assets.' });
-  if (/UnitDefs\s*\[[^"'\]]+\]/i.test(source) && (!ast || hasNonHelperDynamicUnitId(ast))) {
+  if (!isEditorChaosModule && /UnitDefs\s*\[[^"'\]]+\]/i.test(source) && (!ast || hasNonHelperDynamicUnitId(ast))) {
     warnings.push({ level: 'info', code: 'dynamic-id', message: 'Uses computed unit IDs that cannot be converted safely.' });
   }
   const typeIssues = collectTypeIssues(source);
-  const runtimeRisks = collectRuntimeRisks(source);
+  const runtimeRisks = isEditorChaosModule
+    ? collectRuntimeRisks(source).filter(risk => risk.code !== 'dynamic-unit-id')
+    : collectRuntimeRisks(source);
   const assetReferences = collectAssetReferences(source);
 
   const supportedWeaponParams = unique(customParameters.filter(key => SUPPORTED_WEAPON_CUSTOM_PARAMS.has(key)));

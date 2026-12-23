@@ -8,6 +8,8 @@ import {
   createDefaultChaosConfig,
   generateChaosLuaModule,
 } from './chaosRandomizer.js';
+import { analyzeTweakPackage } from './tweakPackage.js';
+import { buildCompatibilityPreflight } from './compatibilityPreflight.js';
 
 const DEFAULTS_DB = {
   armflash: {
@@ -21,12 +23,12 @@ const DEFAULTS_DB = {
     weaponSlots: [
       {
         slot: 1,
-        def: 'emg',
+        defKey: 'emg',
         damage: 40,
         range: 200,
         reload: 0.4,
-        weaponvelocity: 450,
-        areaofeffect: 16,
+        velocity: 450,
+        aoe: 16,
         impulsefactor: 0.2,
         rgbcolor: '1 1 0',
         soundstart: 'lasrfir1',
@@ -52,7 +54,7 @@ const DEFAULTS_DB = {
     weaponSlots: [
       {
         slot: 1,
-        def: 'repulsor',
+        defKey: 'repulsor',
         isShield: true,
         damage: 0,
         range: 550,
@@ -71,12 +73,12 @@ const DEFAULTS_DB = {
     weaponSlots: [
       {
         slot: 1,
-        def: 'emg',
+        defKey: 'emg',
         damage: 14,
         range: 180,
         reload: 0.3,
-        weaponvelocity: 420,
-        areaofeffect: 8,
+        velocity: 420,
+        aoe: 8,
         impulsefactor: 0.1,
       },
     ],
@@ -178,6 +180,8 @@ describe('chaosRandomizer', () => {
     expect(byKey.get('armflash.buildtime')).toBeGreaterThanOrEqual(10);
     expect(byKey.get('armflash.weapon_slot_1_reload')).toBeGreaterThanOrEqual(0.05);
     expect(byKey.get('armflash.weapon_slot_1_range')).toBeGreaterThanOrEqual(40);
+    expect(byKey.get('armflash.weapon_slot_1_velocity')).toBeGreaterThanOrEqual(60);
+    expect(byKey.get('armflash.weapon_slot_1_aoe')).toBeGreaterThanOrEqual(8);
     expect(byKey.get('armflash.maxvelocity')).toBeGreaterThanOrEqual(1);
 
     expect(byKey.has('corvoy.metalcost')).toBe(false);
@@ -261,6 +265,61 @@ describe('chaosRandomizer', () => {
     expect(runA.readExpr('UnitDefs.corgate.weapondefs.repulsor.shield.power')).toBe(3250);
     expect(runA.readExpr('UnitDefs.armflash.weapondefs.emg.rgbcolor')).toMatch(/^\d+\.\d+\s\d+\.\d+\s\d+\.\d+$/);
 
+    // Verify BAR u.speed, all damage armor classes, utility unit protection, and weaponSwap exclusions
+    const luaFixCheck = generateChaosLuaModule({
+      ...createDefaultChaosConfig('all-fixes-check'),
+      factionFilter: 'all',
+      intensity: 'cursed',
+      autoBalanceCost: true,
+      domains: {
+        durability: true,
+        economy: true,
+        mobility: true,
+        weapons: true,
+        colorRave: false,
+        soundShuffle: false,
+        weaponSwap: true,
+      },
+    });
+    const L = lauxlib.luaL_newstate();
+    lualib.luaL_openlibs(L);
+    const fx = `
+      UnitDefs = {
+        armtank = {
+          health = 1000, metalcost = 200, energycost = 1500, buildtime = 3000, speed = 45,
+          weapondefs = {
+            flak = { damage = { default = 100, vtol = 500 }, range = 600, reloadtime = 0.5 },
+          },
+        },
+        armsilo = {
+          health = 5000, metalcost = 8000, energycost = 90000, buildtime = 100000,
+          weapondefs = {
+            nuke = { stockpile = true, damage = { default = 15000 }, range = 7000, reloadtime = 2 },
+          },
+        },
+        scavbeacon_t1 = { health = 500, metalcost = 100, energycost = 100, buildtime = 100 },
+        scavsafeareabeacon = { health = 1000, metalcost = 100, energycost = 100, buildtime = 100 },
+        scavempspawner = { health = 1000, metalcost = 100, energycost = 100, buildtime = 100 },
+        scavengerdroppod = { health = 800, metalcost = 100, energycost = 100, buildtime = 100 },
+      }
+      ${luaFixCheck}
+    `;
+    expect(lauxlib.luaL_dostring(L, to_luastring(fx))).toBe(lua.LUA_OK);
+    const readNum = expr => {
+      lauxlib.luaL_dostring(L, to_luastring(`return ${expr}`));
+      const val = lua.lua_tonumber(L, -1);
+      lua.lua_pop(L, 1);
+      return val;
+    };
+    expect(readNum('UnitDefs.armtank.speed')).not.toBe(45);
+    expect(readNum('UnitDefs.armtank.weapondefs.flak.damage.vtol')).not.toBe(500);
+    expect(readNum('UnitDefs.armtank.weapondefs.flak.damage.default')).toBeLessThan(2000);
+    expect(readNum('UnitDefs.scavbeacon_t1.health')).toBe(500);
+    expect(readNum('UnitDefs.scavsafeareabeacon.health')).toBe(1000);
+    expect(readNum('UnitDefs.scavempspawner.health')).toBe(1000);
+    expect(readNum('UnitDefs.scavengerdroppod.health')).toBe(800);
+    expect(readNum('UnitDefs.armsilo.weapondefs.nuke.damage.default')).toBe(15000);
+
     const mod = buildChaosTweakModule(config, { soundOptions: ['bertha1', 'xplomed2'] });
     expect(mod.id).toBe(CHAOS_MODULE_ID);
     expect(mod.kind).toBe('defs');
@@ -314,5 +373,37 @@ describe('chaosRandomizer', () => {
     lua.lua_pop(L, 1);
     lauxlib.luaL_dostring(L, to_luastring('return UnitDefs.devourerapex.health'));
     expect(lua.lua_tonumber(L, -1)).not.toBe(9000);
+  });
+
+  it('produces zero preflight warnings or unrecognized customparams for Mutation Lab Lua modules', () => {
+    const mod = buildChaosTweakModule({
+      ...createDefaultChaosConfig('leg-nova-258'),
+      factionFilter: 'scav',
+      intensity: 'cursed',
+      domains: {
+        durability: true,
+        economy: true,
+        mobility: true,
+        weapons: true,
+        colorRave: true,
+        soundShuffle: true,
+        weaponSwap: true,
+      },
+    });
+    const knownUnitIds = ['armflash', 'legah', 'armmh', 'legsd', 'corint', 'dice', 'scav_armpw'];
+    const packageAnalysis = analyzeTweakPackage([mod], { knownUnitIds });
+    expect(packageAnalysis.unknownCustomParameters).toEqual([]);
+
+    const preflight = buildCompatibilityPreflight({
+      tweakModules: [mod],
+      packageAnalysis,
+      knownUnitIds,
+      validationIssues: [],
+      compiledModules: { slots: [], units: { required: 0, maximum: 30 }, defs: { required: 1, maximum: 30 } },
+    });
+    expect(preflight.items.filter(item => item.level === 'blocker')).toEqual([]);
+    expect(preflight.items.filter(item => item.level === 'warning')).toEqual([]);
+    expect(preflight.items.filter(item => item.level === 'info' && /unrecognized custom/i.test(item.title))).toEqual([]);
+    expect(preflight.status).toBe('ready');
   });
 });

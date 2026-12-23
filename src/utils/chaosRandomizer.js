@@ -64,7 +64,7 @@ export const CHAOS_MOD_PRESETS = Object.freeze([
       autoBalanceCost: true,
       domains: Object.freeze({
         durability: true,
-        economy: true,
+        economy: false,
         mobility: true,
         weapons: true,
         colorRave: false,
@@ -146,8 +146,8 @@ const FIELD_LABELS = Object.freeze({
   damage: 'Damage',
   range: 'Range',
   reload: 'Reload',
-  weaponvelocity: 'Velocity',
-  areaofeffect: 'AoE',
+  velocity: 'Velocity',
+  aoe: 'Splash AoE',
   impulsefactor: 'Impulse',
   rgbcolor: 'Color',
   rgbcolor2: 'Color 2',
@@ -299,7 +299,7 @@ function resolveEffectiveWeaponSlots(unit, baseDefaults, defaultsDb, clones) {
     if (!swap?.sourceUnit) return slot;
     const donorDefaults = defaultsDb[swap.sourceUnit] || defaultsDb[String(swap.sourceUnit).toLowerCase()];
     const donorSlot = donorDefaults?.weaponSlots?.find(
-      candidate => String(candidate.def || '').toLowerCase() === String(swap.weaponDef || '').toLowerCase(),
+      candidate => String(candidate.defKey || candidate.def || '').toLowerCase() === String(swap.weaponDef || '').toLowerCase(),
     );
     return donorSlot ? { ...donorSlot, slot: slot.slot } : slot;
   });
@@ -308,7 +308,7 @@ function resolveEffectiveWeaponSlots(unit, baseDefaults, defaultsDb, clones) {
     if (merged.some(slot => Number(slot.slot) === slotNum)) return;
     const donorDefaults = defaultsDb[swap.sourceUnit] || defaultsDb[String(swap.sourceUnit).toLowerCase()];
     const donorSlot = donorDefaults?.weaponSlots?.find(
-      candidate => String(candidate.def || '').toLowerCase() === String(swap.weaponDef || '').toLowerCase(),
+      candidate => String(candidate.defKey || candidate.def || '').toLowerCase() === String(swap.weaponDef || '').toLowerCase(),
     );
     if (donorSlot) merged.push({ ...donorSlot, slot: slotNum });
   });
@@ -316,10 +316,16 @@ function resolveEffectiveWeaponSlots(unit, baseDefaults, defaultsDb, clones) {
   return merged.sort((a, b) => Number(a.slot) - Number(b.slot));
 }
 
+function isUtilityMechanicUnit(unitId) {
+  return /(?:beacon|spawner|droppod|lootbox|safearea|meteor|meteorite|airdrop)/i.test(String(unitId || ''));
+}
+
 function isCombatWeaponSlot(slot) {
   if (!slot) return false;
   if (slot.isShield) return false;
-  const defName = String(slot.def || '').toLowerCase();
+  if (slot.stockpile || slot.interceptor || slot.commandfire || slot.waterweapon) return false;
+  if (Number(slot.coverage) > 0) return false;
+  const defName = String(slot.defKey || slot.def || '').toLowerCase();
   if (/shield|repulsor|dummy|fake|death|selfd|explode|noweapon/.test(defName)) return false;
   return isPositiveFinite(slot.damage);
 }
@@ -394,6 +400,7 @@ export function computeChaosMutations(targets, defaultsDb, config = {}, options 
     const defaults = defaultsDb?.[baseId];
     if (!defaults) return;
     if (!matchesChaosFaction(unit.id, factionFilter, { tweaks, defaults })) return;
+    if (config.scope !== 'selected' && isUtilityMechanicUnit(unit.id)) return;
 
     const unitChanges = new Map();
     const recordUnitChange = (key, label, beforeVal, afterVal) => {
@@ -414,7 +421,8 @@ export function computeChaosMutations(targets, defaultsDb, config = {}, options 
       }
     }
 
-    if (domains.economy) {
+    const autoScaleActive = autoBalanceCost && (domains.durability || domains.weapons);
+    if (domains.economy && !autoScaleActive) {
       const econSpecs = [
         ['metalcost', 1],
         ['energycost', 1],
@@ -481,16 +489,16 @@ export function computeChaosMutations(targets, defaultsDb, config = {}, options 
           dpsRatioSum += dmgRatio / Math.max(0.1, relRatio);
           dpsRatioCount += 1;
 
-          const baseVel = readBaseValue(unit.id, `${prefix}weaponvelocity`, slot.weaponvelocity);
+          const baseVel = readBaseValue(unit.id, `${prefix}velocity`, slot.velocity ?? slot.weaponvelocity);
           if (isPositiveFinite(baseVel)) {
             const nextVel = clampAndRound(Number(baseVel) * sampleRatio(rng, minRatio, maxRatio), { min: 60, decimals: 0 });
-            recordUnitChange(`${prefix}weaponvelocity`, `${slotTag} ${FIELD_LABELS.weaponvelocity}`, Number(baseVel), nextVel);
+            recordUnitChange(`${prefix}velocity`, `${slotTag} ${FIELD_LABELS.velocity}`, Number(baseVel), nextVel);
           }
 
-          const baseAoe = readBaseValue(unit.id, `${prefix}areaofeffect`, slot.areaofeffect);
+          const baseAoe = readBaseValue(unit.id, `${prefix}aoe`, slot.aoe ?? slot.areaofeffect);
           if (isPositiveFinite(baseAoe)) {
             const nextAoe = clampAndRound(Number(baseAoe) * sampleRatio(rng, minRatio, maxRatio), { min: 8, max: 512, decimals: 0 });
-            recordUnitChange(`${prefix}areaofeffect`, `${slotTag} ${FIELD_LABELS.areaofeffect}`, Number(baseAoe), nextAoe);
+            recordUnitChange(`${prefix}aoe`, `${slotTag} ${FIELD_LABELS.aoe}`, Number(baseAoe), nextAoe);
           }
 
           const baseImpulse = readBaseValue(unit.id, `${prefix}impulsefactor`, slot.impulsefactor);
@@ -662,15 +670,24 @@ export function generateChaosLuaModule(config = {}, options = {}) {
     }
   }
 
+  lines.push(
+    '  local function isUtility(id)',
+    '    local il = tostring(id):lower()',
+    '    return il:find("beacon") or il:find("spawner") or il:find("droppod") or il:find("lootbox") or il:find("safearea") or il:find("meteor") or il:find("airdrop")',
+    '  end',
+  );
+
   const unitGuard = [
     protectedIds.length > 0 ? 'not skip[id]' : '',
     'type(u) == "table"',
+    'not isUtility(id)',
     factionFilter !== 'all' ? 'matchFaction(id, u)' : '',
   ].filter(Boolean).join(' and ');
 
   lines.push(
     '  local function isCombat(k, wd)',
     '    if type(wd) ~= "table" or wd.shield or wd.shieldpower or wd.shieldradius then return false end',
+    '    if wd.stockpile or wd.interceptor or wd.commandfire or wd.waterweapon or (type(wd.coverage) == "number" and wd.coverage > 0) then return false end',
     '    local kl = tostring(k):lower()',
     '    if kl:find("shield") or kl:find("repulsor") or kl:find("dummy") or kl:find("death") or kl:find("selfd") or kl:find("explode") then return false end',
     '    if type(wd.damage) ~= "table" or type(wd.damage.default) ~= "number" or wd.damage.default <= 0 then return false end',
@@ -719,19 +736,20 @@ export function generateChaosLuaModule(config = {}, options = {}) {
     `    if ${unitGuard} then`,
   );
 
-  if (autoBalanceCost && (domains.durability || domains.weapons)) {
+  const autoScaleActiveLua = autoBalanceCost && (domains.durability || domains.weapons);
+  if (autoScaleActiveLua) {
     lines.push('      local hpR, dpsSum, dpsN = 1, 0, 0');
   }
 
   if (domains.durability) {
     lines.push(
       '      if type(u.health) == "number" and u.health > 0 then',
-      `        ${autoBalanceCost && (domains.durability || domains.weapons) ? 'local oldHp = u.health; ' : ''}u.health = mul(u.health, 1)${autoBalanceCost && (domains.durability || domains.weapons) ? '; hpR = u.health / oldHp' : ''}`,
+      `        ${autoScaleActiveLua ? 'local oldHp = u.health; ' : ''}u.health = mul(u.health, 1)${autoScaleActiveLua ? '; hpR = u.health / oldHp' : ''}`,
       '      end',
     );
   }
 
-  if (domains.economy) {
+  if (domains.economy && !autoScaleActiveLua) {
     lines.push(
       '      if type(u.metalcost) == "number" and u.metalcost > 0 then u.metalcost = mul(u.metalcost, 1) end',
       '      if type(u.energycost) == "number" and u.energycost > 0 then u.energycost = mul(u.energycost, 1) end',
@@ -741,7 +759,7 @@ export function generateChaosLuaModule(config = {}, options = {}) {
 
   if (domains.mobility) {
     lines.push(
-      '      if type(u.maxvelocity) == "number" and u.maxvelocity > 0 then u.maxvelocity = mul(u.maxvelocity, 1, nil, 1) end',
+      '      if type(u.speed) == "number" and u.speed > 0 then u.speed = mul(u.speed, 1, nil, 1) elseif type(u.maxvelocity) == "number" and u.maxvelocity > 0 then u.maxvelocity = mul(u.maxvelocity, 1, nil, 1) end',
       '      if type(u.turnrate) == "number" and u.turnrate > 0 then u.turnrate = mul(u.turnrate, 10) end',
       '      if type(u.sightdistance) == "number" and u.sightdistance > 0 then u.sightdistance = mul(u.sightdistance, 100) end',
     );
@@ -758,17 +776,17 @@ export function generateChaosLuaModule(config = {}, options = {}) {
       '          if isCombat(wk, wd) then',
     );
     if (domains.weapons) {
-      const trackDps = autoBalanceCost && (domains.durability || domains.weapons);
       lines.push(
-        `            ${trackDps ? 'local dR, rR = 1, 1; ' : ''}local d = wd.damage.default`,
-        `            wd.damage.default = mul(d, 1)${trackDps ? '; dR = wd.damage.default / d' : ''}`,
+        `            ${autoScaleActiveLua ? 'local dR, rR = 1, 1; local d = wd.damage.default; ' : ''}local dr = lo + rnd() * (hi - lo)`,
+        '            for dk, dv in pairs(wd.damage) do if type(dv) == "number" and dv > 0 then wd.damage[dk] = math.max(1, math.floor(dv * dr + 0.5)) end end',
+        ...(autoScaleActiveLua ? ['            dR = wd.damage.default / d'] : []),
         '            if type(wd.range) == "number" and wd.range > 0 then wd.range = mul(wd.range, 40) end',
-        `            if type(wd.reloadtime) == "number" and wd.reloadtime > 0 then ${trackDps ? 'local oR = wd.reloadtime; ' : ''}wd.reloadtime = mul(wd.reloadtime, 0.05, 30, 2)${trackDps ? '; rR = wd.reloadtime / oR' : ''} end`,
+        `            if type(wd.reloadtime) == "number" and wd.reloadtime > 0 then ${autoScaleActiveLua ? 'local oR = wd.reloadtime; ' : ''}wd.reloadtime = mul(wd.reloadtime, 0.05, 30, 2)${autoScaleActiveLua ? '; rR = wd.reloadtime / oR' : ''} end`,
         '            if type(wd.weaponvelocity) == "number" and wd.weaponvelocity > 0 then wd.weaponvelocity = mul(wd.weaponvelocity, 60) end',
         '            if type(wd.areaofeffect) == "number" and wd.areaofeffect > 0 then wd.areaofeffect = mul(wd.areaofeffect, 8, 512) end',
         '            if type(wd.impulsefactor) == "number" and wd.impulsefactor > 0 then wd.impulsefactor = mul(wd.impulsefactor, 0, 4, 2) end',
       );
-      if (trackDps) {
+      if (autoScaleActiveLua) {
         lines.push('            dpsSum = dpsSum + (dR / math.max(0.1, rR)); dpsN = dpsN + 1');
       }
     }
