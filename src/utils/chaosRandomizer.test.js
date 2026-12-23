@@ -520,9 +520,13 @@ describe('chaosRandomizer', () => {
       lualib.luaL_openlibs(L);
       const fixture = `
         UnitDefs = {
-          armflash = { health = 1000, metalcost = 200, energycost = 1500, buildtime = 2400, speed = 80, weapondefs = { emg = { damage = { default = 40 }, range = 200, reloadtime = 0.4 } } },
+          armflash = { health = 1000, metalcost = 200, energycost = 1500, buildtime = 2400, speed = 80, weapons = { { def = "EMG", onlytargetcategory = "SURFACE" } }, weapondefs = { emg = { damage = { default = 40 }, range = 200, reloadtime = 0.4 } } },
           scav_armbanth = {
             health = 60000, metalcost = 12000, energycost = 180000, buildtime = 200000, speed = 35,
+            weapons = {
+              { def = "W1", onlytargetcategory = "SURFACE" },
+              { def = "W2", onlytargetcategory = "SURFACE" },
+            },
             weapondefs = {
               w1 = { damage = { default = 500 }, range = 450, reloadtime = 0.8 },
               w2 = { damage = { default = 4000 }, range = 600, reloadtime = 3.0 },
@@ -767,27 +771,27 @@ describe('chaosRandomizer', () => {
       lualib.luaL_openlibs(L);
       const fixture = `
         UnitDefs = {
-          armscavengerbossv2_veryeasy = { name = "Boss VE", health = 400000, metalcost = 50000, speed = 37.5, weapondefs = { bw = { damage = { default = 5000 }, range = 900, reloadtime = 1 } } },
-          armscavengerbossv2_easy = { name = "Boss E", health = 600000, metalcost = 50000, speed = 37.5, weapondefs = { bw = { damage = { default = 6000 }, range = 900, reloadtime = 1 } } },
-          armscavengerbossv2_normal = { name = "Boss N", health = 800000, metalcost = 50000, speed = 37.5, weapondefs = { bw = { damage = { default = 7000 }, range = 900, reloadtime = 1 } } },
-          armscavengerbossv2_hard = { name = "Boss H", health = 1200000, metalcost = 50000, speed = 37.5, weapondefs = { bw = { damage = { default = 8000 }, range = 900, reloadtime = 1 } } },
-          armscavengerbossv2_veryhard = { name = "Boss VH", health = 1600000, metalcost = 50000, speed = 37.5, weapondefs = { bw = { damage = { default = 9000 }, range = 900, reloadtime = 1 } } },
-          armscavengerbossv2_epic = { name = "Boss Epic", health = 2000000, metalcost = 50000, speed = 37.5, weapondefs = { bw = { damage = { default = 10000 }, range = 900, reloadtime = 1 } } },
-          scavengerbossv4 = { name = "Boss V4", health = 240000, metalcost = 50000, speed = 37.5, weapondefs = { bw = { damage = { default = 4000 }, range = 900, reloadtime = 1 } } },
-          scavengerbossv5 = { name = "Boss V5", health = 1520000, metalcost = 50000, speed = 37.5, weapondefs = { bw = { damage = { default = 9000 }, range = 900, reloadtime = 1 } } },
-          corscavdtf = { name = "Scav DTF", health = 1610, metalcost = 300, speed = 0, weapondefs = { fw = { damage = { default = 50 }, range = 220, reloadtime = 0.2 } } },
-          corscavdtl = { name = "Scav DTL", health = 1330, metalcost = 300, speed = 0, weapondefs = { lw = { damage = { default = 80 }, range = 400, reloadtime = 0.5 } } },
-          corscavdtm = { name = "Scav DTM", health = 1610, metalcost = 300, speed = 0, weapondefs = { mw = { damage = { default = 100 }, range = 550, reloadtime = 1.0 } } },
-          armpw = { name = "Pawn", health = 320, metalcost = 54, speed = 87, weapondefs = { w = { damage = { default = 30 }, range = 180, reloadtime = 0.3 } } },
-          armflash = { name = "Stout", health = 600, metalcost = 110, speed = 101, weapondefs = { w = { damage = { default = 40 }, range = 200, reloadtime = 0.4 } } },
-          corak = { name = "Grunt", health = 310, metalcost = 52, speed = 85, weapondefs = { w = { damage = { default = 28 }, range = 190, reloadtime = 0.3 } } },
-          corraid = { name = "Brute", health = 950, metalcost = 210, speed = 78, weapondefs = { w = { damage = { default = 75 }, range = 260, reloadtime = 0.7 } } },
-          legkark = { name = "Kark", health = 1100, metalcost = 310, speed = 42, weapondefs = { w = { damage = { default = 110 }, range = 320, reloadtime = 0.9 } } },
-          armbull = { name = "Bull", health = 4500, metalcost = 1000, speed = 62, weapondefs = { w = { damage = { default = 260 }, range = 420, reloadtime = 1.3 } } },
-          corpyro = { name = "Fiend", health = 1050, metalcost = 220, speed = 82, weapondefs = { w = { damage = { default = 60 }, range = 140, reloadtime = 0.1 } } },
-          legfort = { name = "Fort", health = 22000, metalcost = 5600, speed = 93, weapondefs = { w = { damage = { default = 650 }, range = 520, reloadtime = 1.1 } } },
-          armfido = { name = "Hound", health = 1250, metalcost = 300, speed = 69, weapondefs = { w = { damage = { default = 160 }, range = 500, reloadtime = 1.5 } } },
-          corgol = { name = "Tzar", health = 7500, metalcost = 1700, speed = 48, weapondefs = { w = { damage = { default = 520 }, range = 480, reloadtime = 2.0 } } },
+          armscavengerbossv2_veryeasy = { name = "Boss VE", health = 400000, metalcost = 50000, speed = 37.5, weapons = { { def = "BW" } }, weapondefs = { bw = { damage = { default = 5000 }, range = 900, reloadtime = 1 } } },
+          armscavengerbossv2_easy = { name = "Boss E", health = 600000, metalcost = 50000, speed = 37.5, weapons = { { def = "BW" } }, weapondefs = { bw = { damage = { default = 6000 }, range = 900, reloadtime = 1 } } },
+          armscavengerbossv2_normal = { name = "Boss N", health = 800000, metalcost = 50000, speed = 37.5, weapons = { { def = "BW" } }, weapondefs = { bw = { damage = { default = 7000 }, range = 900, reloadtime = 1 } } },
+          armscavengerbossv2_hard = { name = "Boss H", health = 1200000, metalcost = 50000, speed = 37.5, weapons = { { def = "BW" } }, weapondefs = { bw = { damage = { default = 8000 }, range = 900, reloadtime = 1 } } },
+          armscavengerbossv2_veryhard = { name = "Boss VH", health = 1600000, metalcost = 50000, speed = 37.5, weapons = { { def = "BW" } }, weapondefs = { bw = { damage = { default = 9000 }, range = 900, reloadtime = 1 } } },
+          armscavengerbossv2_epic = { name = "Boss Epic", health = 2000000, metalcost = 50000, speed = 37.5, weapons = { { def = "BW" } }, weapondefs = { bw = { damage = { default = 10000 }, range = 900, reloadtime = 1 } } },
+          scavengerbossv4 = { name = "Boss V4", health = 240000, metalcost = 50000, speed = 37.5, weapons = { { def = "BW" } }, weapondefs = { bw = { damage = { default = 4000 }, range = 900, reloadtime = 1 } } },
+          scavengerbossv5 = { name = "Boss V5", health = 1520000, metalcost = 50000, speed = 37.5, weapons = { { def = "BW" } }, weapondefs = { bw = { damage = { default = 9000 }, range = 900, reloadtime = 1 } } },
+          corscavdtf = { name = "Scav DTF", health = 1610, metalcost = 300, speed = 0, weapons = { { def = "FW" } }, weapondefs = { fw = { damage = { default = 50 }, range = 220, reloadtime = 0.2 } } },
+          corscavdtl = { name = "Scav DTL", health = 1330, metalcost = 300, speed = 0, weapons = { { def = "LW" } }, weapondefs = { lw = { damage = { default = 80 }, range = 400, reloadtime = 0.5 } } },
+          corscavdtm = { name = "Scav DTM", health = 1610, metalcost = 300, speed = 0, weapons = { { def = "MW" } }, weapondefs = { mw = { damage = { default = 100 }, range = 550, reloadtime = 1.0 } } },
+          armpw = { name = "Pawn", health = 320, metalcost = 54, speed = 87, weapons = { { def = "W", onlytargetcategory = "SURFACE" } }, weapondefs = { w = { damage = { default = 30 }, range = 180, reloadtime = 0.3 } } },
+          armflash = { name = "Stout", health = 600, metalcost = 110, speed = 101, weapons = { { def = "W", onlytargetcategory = "SURFACE" } }, weapondefs = { w = { damage = { default = 40 }, range = 200, reloadtime = 0.4 } } },
+          corak = { name = "Grunt", health = 310, metalcost = 52, speed = 85, weapons = { { def = "W", onlytargetcategory = "SURFACE" } }, weapondefs = { w = { damage = { default = 28 }, range = 190, reloadtime = 0.3 } } },
+          corraid = { name = "Brute", health = 950, metalcost = 210, speed = 78, weapons = { { def = "W", onlytargetcategory = "SURFACE" } }, weapondefs = { w = { damage = { default = 75 }, range = 260, reloadtime = 0.7 } } },
+          legkark = { name = "Kark", health = 1100, metalcost = 310, speed = 42, weapons = { { def = "W", onlytargetcategory = "SURFACE" } }, weapondefs = { w = { damage = { default = 110 }, range = 320, reloadtime = 0.9 } } },
+          armbull = { name = "Bull", health = 4500, metalcost = 1000, speed = 62, weapons = { { def = "W", onlytargetcategory = "SURFACE" } }, weapondefs = { w = { damage = { default = 260 }, range = 420, reloadtime = 1.3 } } },
+          corpyro = { name = "Fiend", health = 1050, metalcost = 220, speed = 82, weapons = { { def = "W", onlytargetcategory = "SURFACE" } }, weapondefs = { w = { damage = { default = 60 }, range = 140, reloadtime = 0.1 } } },
+          legfort = { name = "Fort", health = 22000, metalcost = 5600, speed = 93, weapons = { { def = "W", onlytargetcategory = "SURFACE" } }, weapondefs = { w = { damage = { default = 650 }, range = 520, reloadtime = 1.1 } } },
+          armfido = { name = "Hound", health = 1250, metalcost = 300, speed = 69, weapons = { { def = "W", onlytargetcategory = "SURFACE" } }, weapondefs = { w = { damage = { default = 160 }, range = 500, reloadtime = 1.5 } } },
+          corgol = { name = "Tzar", health = 7500, metalcost = 1700, speed = 48, weapons = { { def = "W", onlytargetcategory = "SURFACE" } }, weapondefs = { w = { damage = { default = 520 }, range = 480, reloadtime = 2.0 } } },
         }
         UnitDefNames = {}
         ${code}
@@ -797,7 +801,7 @@ describe('chaosRandomizer', () => {
             local base = id:match("^chaos_(.-)_%d+$")
             if base:find("boss") or base:find("corscavdt") or u.customparams.scavcustomsquad ~= true then badCount = badCount + 1 end
             bases[base] = true
-            list[#list+1] = id .. ":" .. (u.name or "")
+            list[#list+1] = id .. ":" .. (u.customparams.i18n_en_humanname or u.humanname or "")
             if base == "legfort" then legfortMinAnger = u.customparams.scavsquadminanger or -1 end
           end
         end
@@ -878,5 +882,172 @@ describe('chaosRandomizer', () => {
     );
     expect(res.clones).toHaveLength(3);
     expect(res.clones.every(c => c.baseId === 'scav_armflash')).toBe(true);
+  });
+
+  it('uses real BAR human names instead of internal unit IDs in Whole-Game Lua spawns', () => {
+    const mockDb = {
+      armart: {
+        health: 700, metalcost: 160, energycost: 1500, buildtime: 2600, maxvelocity: 60,
+        weaponSlots: [{ slot: 1, defKey: 'tawf113_weapon', damage: 180, range: 710, reload: 4.3, velocity: 600, onlytargetcategory: 'SURFACE' }],
+      },
+      armflash: {
+        health: 600, metalcost: 110, energycost: 1000, buildtime: 1800, maxvelocity: 101,
+        weaponSlots: [{ slot: 1, defKey: 'emg', damage: 40, range: 200, reload: 0.4, velocity: 500, onlytargetcategory: 'SURFACE' }],
+      },
+    };
+    const mockUnits = [
+      { id: 'armart', name: 'Shellshocker' },
+      { id: 'armflash', name: 'Stout' },
+    ];
+    const cfg = {
+      ...createDefaultChaosConfig('names-check-1'),
+      factionFilter: 'all',
+      luaSpawnUnits: true,
+      spawnCount: 2,
+      spawnTarget: 'scav',
+      spawnDomain: 'ground',
+      domains: { durability: true, economy: false, mobility: false, weapons: true, colorRave: false, soundShuffle: false, weaponSwap: false },
+    };
+    const luaCode = generateChaosLuaModule(cfg, { allUnitsList: mockUnits, defaultsDb: mockDb });
+    const L = lauxlib.luaL_newstate();
+    lualib.luaL_openlibs(L);
+    const fixture = `
+      UnitDefs = {
+        armart = { name = "armart", health = 700, metalcost = 160, energycost = 1500, buildtime = 2600, speed = 60, weapons = { { def = "TAWF113_WEAPON", onlytargetcategory = "SURFACE" } }, weapondefs = { tawf113_weapon = { damage = { default = 180 }, range = 710, reloadtime = 4.3, weaponvelocity = 600 } } },
+        armflash = { name = "armflash", health = 600, metalcost = 110, energycost = 1000, buildtime = 1800, speed = 101, weapons = { { def = "EMG", onlytargetcategory = "SURFACE" } }, weapondefs = { emg = { damage = { default = 40 }, range = 200, reloadtime = 0.4, weaponvelocity = 500 } } },
+      }
+      UnitDefNames = {}
+      ${luaCode}
+      local hasShell, hasBadId, overwroteName = false, false, false
+      for id, u in pairs(UnitDefs) do
+        if id:sub(1, 6) == "chaos_" then
+          local hn = tostring(u.customparams.i18n_en_humanname or "")
+          if hn:find("Shellshocker") then hasShell = true end
+          if hn:lower():find("armart") or hn:lower():find("armflash") then hasBadId = true end
+          if tostring(u.name or ""):find(" ") then overwroteName = true end
+        end
+      end
+      return hasShell and 1 or 0, hasBadId and 1 or 0, overwroteName and 1 or 0
+    `;
+    expect(lauxlib.luaL_dostring(L, to_luastring(fixture))).toBe(lua.LUA_OK);
+    expect(lua.lua_tonumber(L, -3)).toBe(1);
+    expect(lua.lua_tonumber(L, -2)).toBe(0);
+    expect(lua.lua_tonumber(L, -1)).toBe(0);
+  });
+
+  it('dynamically separates Ground, Air, and Sea domains so ships never strand on ground', () => {
+    const autoCfg = {
+      ...createDefaultChaosConfig('domain-mix-7'),
+      factionFilter: 'all',
+      luaSpawnUnits: true,
+      spawnCount: 6,
+      spawnTarget: 'scav',
+      spawnDomain: 'auto',
+      domains: { durability: true, economy: false, mobility: false, weapons: true, colorRave: false, soundShuffle: false, weaponSwap: false },
+    };
+    const seaCfg = { ...autoCfg, spawnCount: 2, spawnTarget: 'factory', spawnDomain: 'sea' };
+    const mkFixture = code => `
+      UnitDefs = {
+        armart = { name = "Shellshocker", health = 700, metalcost = 160, speed = 60, weapons = { { def = "W", onlytargetcategory = "SURFACE" } }, weapondefs = { w = { damage = { default = 180 }, range = 700, reloadtime = 4, weaponvelocity = 600 } } },
+        armflash = { name = "Stout", health = 600, metalcost = 110, speed = 101, weapons = { { def = "W", onlytargetcategory = "SURFACE" } }, weapondefs = { w = { damage = { default = 40 }, range = 200, reloadtime = 0.4, weaponvelocity = 500 } } },
+        corraid = { name = "Brute", health = 950, metalcost = 210, speed = 78, weapons = { { def = "W", onlytargetcategory = "SURFACE" } }, weapondefs = { w = { damage = { default = 75 }, range = 260, reloadtime = 0.7, weaponvelocity = 450 } } },
+        armbull = { name = "Bull", health = 4500, metalcost = 1000, speed = 62, weapons = { { def = "W", onlytargetcategory = "SURFACE" } }, weapondefs = { w = { damage = { default = 260 }, range = 420, reloadtime = 1.3, weaponvelocity = 500 } } },
+        armbrawl = { name = "Roughneck", health = 1600, metalcost = 350, canfly = true, cruisealt = 100, speed = 140, weapons = { { def = "W", onlytargetcategory = "SURFACE" } }, weapondefs = { w = { damage = { default = 110 }, range = 300, reloadtime = 0.5, weaponvelocity = 600 } } },
+        corape = { name = "Wasp", health = 1800, metalcost = 400, canfly = true, cruisealt = 100, speed = 135, weapons = { { def = "W", onlytargetcategory = "SURFACE" } }, weapondefs = { w = { damage = { default = 120 }, range = 320, reloadtime = 0.6, weaponvelocity = 600 } } },
+        armroy = { name = "Corsair", health = 3200, metalcost = 1000, minwaterdepth = 12, speed = 65, weapons = { { def = "W", onlytargetcategory = "SURFACE" } }, weapondefs = { w = { damage = { default = 235 }, range = 700, reloadtime = 1.6, weaponvelocity = 325 } } },
+        armsub = { name = "Orca", health = 1400, metalcost = 650, movementclass = "UBOAT3", speed = 55, weapons = { { def = "W", onlytargetcategory = "SURFACE" } }, weapondefs = { w = { damage = { default = 200 }, range = 400, reloadtime = 2.0, weaponvelocity = 250 } } },
+        armsy = { name = "Shipyard", health = 3000, buildoptions = { "armroy", "armsub" } },
+      }
+      UnitDefNames = {}
+      ${code}
+      local gN, aN, nN = 0, 0, 0
+      for id in pairs(UnitDefs) do
+        if id:sub(1, 6) == "chaos_" then
+          local base = id:match("^chaos_(.-)_%d+$")
+          if base == "armroy" or base == "armsub" then nN = nN + 1
+          elseif base == "armbrawl" or base == "corape" then aN = aN + 1
+          else gN = gN + 1 end
+        end
+      end
+      return gN, aN, nN, #UnitDefs.armsy.buildoptions
+    `;
+
+    const La = lauxlib.luaL_newstate();
+    lualib.luaL_openlibs(La);
+    expect(lauxlib.luaL_dostring(La, to_luastring(mkFixture(generateChaosLuaModule(autoCfg))))).toBe(lua.LUA_OK);
+    expect(lua.lua_tonumber(La, -4)).toBeGreaterThanOrEqual(1);
+    expect(lua.lua_tonumber(La, -3)).toBeGreaterThanOrEqual(1);
+    expect(lua.lua_tonumber(La, -2)).toBe(0);
+
+    const Ls = lauxlib.luaL_newstate();
+    lualib.luaL_openlibs(Ls);
+    expect(lauxlib.luaL_dostring(Ls, to_luastring(mkFixture(generateChaosLuaModule(seaCfg))))).toBe(lua.LUA_OK);
+    expect(lua.lua_tonumber(Ls, -4)).toBe(0);
+    expect(lua.lua_tonumber(Ls, -3)).toBe(0);
+    expect(lua.lua_tonumber(Ls, -2)).toBe(2);
+    expect(lua.lua_tonumber(Ls, -1)).toBe(4);
+  });
+
+  it('guarantees spawned units have real mounted combat weapons that aim and attack', () => {
+    const cfg = {
+      ...createDefaultChaosConfig('weapon-safety-9'),
+      factionFilter: 'all',
+      luaSpawnUnits: true,
+      spawnCount: 2,
+      spawnTarget: 'scav',
+      spawnDomain: 'ground',
+      spawnWeaponSwap: true,
+      domains: { durability: true, economy: false, mobility: false, weapons: true, colorRave: false, soundShuffle: false, weaponSwap: false },
+    };
+    const luaCode = generateChaosLuaModule(cfg);
+    expect(Math.ceil(luaCode.length / 3) * 4).toBeLessThan(16384);
+
+    const L = lauxlib.luaL_newstate();
+    lualib.luaL_openlibs(L);
+    const fixture = `
+      UnitDefs = {
+        armthund = { name = "Thunder", health = 600, speed = 150, canfly = true, weapons = { { def = "ARMBOMB", onlytargetcategory = "NOTSUB" } }, weapondefs = { armbomb = { weapontype = "AircraftBomb", weaponvelocity = 0, damage = { default = 110 }, range = 1280, reloadtime = 6 } } },
+        armfig = { name = "Freedom Fighter", health = 400, speed = 200, canfly = true, weapons = { { def = "AA_MSL", onlytargetcategory = "VTOL", badtargetcategory = "NOTAIR" } }, weapondefs = { aa_msl = { damage = { default = 120 }, range = 680, reloadtime = 0.9, weaponvelocity = 850 } } },
+        armsub_dc = { name = "Sub DC", health = 1000, speed = 50, weapons = { { def = "DC_GUN", onlytargetcategory = "UNDERWATER" } }, weapondefs = { dc_gun = { damage = { default = 200 }, range = 400, reloadtime = 2, weaponvelocity = 140 } } },
+        armvader = { name = "Crawler", health = 200, speed = 80, weapons = { { def = "CRAWL_DET", onlytargetcategory = "NOTSUB" } }, weapondefs = { crawl_det = { damage = { default = 1200 }, range = 1, reloadtime = 1 } } },
+        nowep = { name = "Stray Def", health = 500, speed = 60, weapons = {}, weapondefs = { stray = { damage = { default = 200 }, range = 300, reloadtime = 1, weaponvelocity = 500 } } },
+        armart = { name = "Shellshocker", health = 700, metalcost = 160, speed = 60, weapons = { { def = "TAWF113_WEAPON", onlytargetcategory = "SURFACE" } }, weapondefs = { tawf113_weapon = { damage = { default = 180 }, range = 710, reloadtime = 4.3, weaponvelocity = 600, energypershot = 50 } } },
+        corraid = { name = "Brute", health = 950, metalcost = 210, speed = 78, weapons = { { def = "COR_LIGHTCANNON", onlytargetcategory = "SURFACE" } }, weapondefs = { cor_lightcannon = { damage = { default = 75 }, range = 260, reloadtime = 0.7, weaponvelocity = 450, energypershot = 20 } } },
+      }
+      UnitDefNames = {}
+      ${luaCode}
+      local ok, bad, count = true, 0, 0
+      for id, u in pairs(UnitDefs) do
+        if id:sub(1, 6) == "chaos_" then
+          count = count + 1
+          local base = id:match("^chaos_(.-)_%d+$")
+          if base ~= "armart" and base ~= "corraid" then bad = bad + 1 end
+          if u.canattack ~= true then ok = false end
+          local w = u.weapons[1]
+          local wd = u.weapondefs[w.def:lower()]
+          if wd.turret ~= true or wd.energypershot ~= nil then ok = false end
+          if w.onlytargetcategory ~= "SURFACE" or w.badtargetcategory == "NOTAIR" then ok = false end
+        end
+      end
+      return count, bad, ok and 1 or 0
+    `;
+    expect(lauxlib.luaL_dostring(L, to_luastring(fixture))).toBe(lua.LUA_OK);
+    expect(lua.lua_tonumber(L, -3)).toBe(2);
+    expect(lua.lua_tonumber(L, -2)).toBe(0);
+    expect(lua.lua_tonumber(L, -1)).toBe(1);
+
+    const mod = buildChaosTweakModule(cfg);
+    const knownUnitIds = ['armart', 'corraid', 'armthund', 'armfig', 'armvader', 'nowep'];
+    const analysis = analyzeTweakPackage([mod], { knownUnitIds });
+    const preflight = buildCompatibilityPreflight({
+      tweakModules: [mod],
+      packageAnalysis: analysis,
+      knownUnitIds,
+      validationIssues: [],
+      compiledModules: { slots: [], units: { required: 0, maximum: 30 }, defs: { required: 1, maximum: 30 } },
+    });
+    expect(analysis.unknownCustomParameters).toEqual([]);
+    expect(preflight.items.filter(i => i.level === 'blocker' || i.level === 'warning')).toEqual([]);
+    expect(preflight.status).toBe('ready');
   });
 });

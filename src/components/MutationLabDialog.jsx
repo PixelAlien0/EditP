@@ -4,6 +4,7 @@ import {
   CHAOS_FACTION_FILTERS,
   CHAOS_MOD_PRESETS,
   CHAOS_SPAWN_COUNTS,
+  CHAOS_SPAWN_DOMAINS,
   CHAOS_SPAWN_TARGETS,
   CHAOS_VOLATILITY_PRESETS,
 } from '../utils/chaosRandomizer.js';
@@ -45,6 +46,7 @@ export default function MutationLabDialog({
       : enabledDomainCount > 0 && preview.affectedFieldCount > 0;
   const activeFactionLabel = CHAOS_FACTION_FILTERS.find(f => f.id === (config.factionFilter || 'all'))?.label || 'All units';
   const activeSpawnTargetLabel = CHAOS_SPAWN_TARGETS.find(t => t.id === (config.spawnTarget || 'scav'))?.label || 'Scav waves';
+  const activeSpawnDomainLabel = CHAOS_SPAWN_DOMAINS.find(d => d.id === (config.spawnDomain || 'auto'))?.label || 'Land + Air';
 
   const handleCopyLua = async () => {
     if (!luaPreview) return;
@@ -198,6 +200,24 @@ export default function MutationLabDialog({
                       onClick={() => onUpdateConfig({ spawnTarget: target.id })}
                     >
                       {target.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mutation-lab__section">
+                <span className="mutation-lab__label">Unit domain</span>
+                <div className="mutation-lab__pills" role="group" aria-label="Unit domain">
+                  {CHAOS_SPAWN_DOMAINS.map(domain => (
+                    <button
+                      type="button"
+                      key={domain.id}
+                      title={domain.note}
+                      className={`mutation-lab__pill${(config.spawnDomain || 'auto') === domain.id ? ' is-active' : ''}`}
+                      aria-pressed={(config.spawnDomain || 'auto') === domain.id}
+                      onClick={() => onUpdateConfig({ spawnDomain: domain.id })}
+                    >
+                      {domain.label}
                     </button>
                   ))}
                 </div>
@@ -404,6 +424,7 @@ export default function MutationLabDialog({
                       <code>{unit.newId}</code> · from {unit.baseName}
                     </small>
                     <div className="mutation-lab__spawn-stats">
+                      {unit.domain && <span><b>{unit.domain}</b></span>}
                       <span>HP {unit.healthBefore.toLocaleString()} → <b>{unit.healthAfter.toLocaleString()}</b></span>
                       {unit.damageAfter !== null && <span>DMG <b>{unit.damageAfter.toLocaleString()}</b></span>}
                       {unit.weaponCount > 1 && <span><b>{unit.weaponCount}</b> guns</span>}
@@ -431,7 +452,7 @@ export default function MutationLabDialog({
                     Spawns {config.spawnCount || 3} unique custom {(config.spawnCount || 3) === 1 ? 'unit' : 'units'} across 8 archetypes
                   </strong>
                   <small>
-                    Placement: {activeSpawnTargetLabel} · Shuffled without replacement
+                    Placement: {activeSpawnTargetLabel} · Domain: {activeSpawnDomainLabel} · Shuffled without replacement
                     {(config.factionFilter || 'all') === 'scav' ? ' · Auto-falls back to regular combat hulls if BAR Scav pool is small' : ''}
                   </small>
                 </div>

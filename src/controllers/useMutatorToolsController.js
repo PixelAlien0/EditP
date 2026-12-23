@@ -316,9 +316,9 @@ export function useMutatorToolsController({
 
   const chaosLuaPreview = useMemo(() => (
     chaosConfig.outputMode === 'lua-loop'
-      ? generateChaosLuaModule(chaosConfig, { tweaks, soundOptions })
+      ? generateChaosLuaModule(chaosConfig, { tweaks, soundOptions, allUnitsList, defaultsDb })
       : ''
-  ), [chaosConfig, soundOptions, tweaks]);
+  ), [allUnitsList, chaosConfig, defaultsDb, soundOptions, tweaks]);
 
   const chaosSpawnPreview = useMemo(() => (
     chaosConfig.outputMode === 'spawn-units'
@@ -489,7 +489,7 @@ export function useMutatorToolsController({
         showToast('Choose at least one chaos module or enable custom unit spawning.');
         return;
       }
-      const module = buildChaosTweakModule(chaosConfig, { tweaks, soundOptions });
+      const module = buildChaosTweakModule(chaosConfig, { tweaks, soundOptions, allUnitsList, defaultsDb });
       transactProject(current => {
         const existing = (current.tweakModules || []).filter(item => item?.id !== CHAOS_MODULE_ID);
         return {
@@ -535,10 +535,12 @@ export function useMutatorToolsController({
     setShowRandomPanel(false);
     showToast(`Applied ${chaosPreview.affectedFieldCount.toLocaleString()} chaos mutations across ${chaosPreview.affectedUnitCount.toLocaleString()} ${chaosPreview.affectedUnitCount === 1 ? 'unit' : 'units'} (seed: ${chaosConfig.seed}).`);
   }, [
+    allUnitsList,
     chaosConfig,
     chaosPreview,
     chaosSpawnPreview,
     chaosTargets,
+    defaultsDb,
     setSelectedUnitId,
     soundOptions,
     showToast,
