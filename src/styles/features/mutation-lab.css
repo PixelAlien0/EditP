@@ -1,47 +1,68 @@
-.mutation-lab-overlay {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-4);
-}
+.mutation-lab-overlay { display: flex; align-items: center; justify-content: center; padding: var(--space-4); }
 .mutation-lab.ui-dialog {
-  width: min(1080px, 100%);
-  max-height: min(88vh, 840px);
-  display: flex;
-  flex-direction: column;
+  width: min(1120px, 100%);
+  height: min(88dvh, 840px);
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   overflow: hidden;
 }
 .mutation-lab__header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
   padding: var(--space-4) var(--space-5);
   border-bottom: 1px solid var(--color-border);
   background: var(--color-surface);
 }
+.mutation-lab__title-block { min-width: 0; }
 .mutation-lab__eyebrow {
   display: inline-block;
-  margin-bottom: var(--space-1);
+  margin-bottom: 2px;
   color: var(--color-accent-strong);
   font: 700 10px/1.2 var(--font-mono);
   letter-spacing: .08em;
   text-transform: uppercase;
 }
-.mutation-lab__header h2 { margin: 0; font-size: var(--font-size-lg); line-height: 1.2; }
-.mutation-lab__header p { margin: var(--space-1) 0 0; color: var(--color-text-muted); font-size: var(--font-size-xs); }
-.mutation-lab__presets {
+.mutation-lab__header h2 { margin: 0; font-size: var(--font-size-lg); line-height: 1.2; color: var(--color-text-strong); }
+.mutation-lab__header p { margin: 2px 0 0; color: var(--color-text-muted); font-size: var(--font-size-xs); }
+.mutation-lab__header-actions { display: flex; align-items: center; gap: var(--space-3); flex: 0 0 auto; }
+.mutation-lab__mode-switch {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-5);
+  grid-template-columns: repeat(2, auto);
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+}
+.mutation-lab__mode-switch button {
+  min-height: 30px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: 600 var(--font-size-xs)/1 var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mutation-lab__mode-switch button.is-active { background: var(--color-surface); color: var(--color-text-strong); box-shadow: var(--shadow-selection); }
+.mutation-lab__presets {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-5);
   border-bottom: 1px solid var(--color-border-subtle);
   background: var(--color-surface-subtle);
 }
+.mutation-lab__preset-list { flex: 1 1 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
 .mutation-lab__preset {
-  display: grid;
-  gap: 2px;
-  padding: var(--space-2) var(--space-3);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 7px 10px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
@@ -51,17 +72,17 @@
   transition: border-color var(--motion-fast), background-color var(--motion-fast);
 }
 .mutation-lab__preset:hover { border-color: var(--color-border-strong); background: var(--color-surface-hover); }
-.mutation-lab__preset strong { color: var(--color-text-strong); font-size: var(--font-size-xs); }
-.mutation-lab__preset small { color: var(--color-text-muted); font-size: 10px; }
+.mutation-lab__preset strong { color: var(--color-text-strong); font-size: var(--font-size-xs); white-space: nowrap; }
+.mutation-lab__preset small { overflow: hidden; color: var(--color-text-muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 .mutation-lab__body {
   min-height: 0;
-  flex: 1 1 auto;
   display: grid;
-  grid-template-columns: minmax(340px, 1.05fr) minmax(300px, 0.95fr);
+  grid-template-columns: minmax(380px, 1.02fr) minmax(320px, 0.98fr);
   overflow: hidden;
   background: var(--color-canvas);
 }
 .mutation-lab__controls {
+  min-height: 0;
   display: grid;
   align-content: start;
   gap: var(--space-4);
@@ -71,20 +92,8 @@
   background: var(--color-surface);
 }
 .mutation-lab__section { display: grid; gap: var(--space-2); }
-.mutation-lab__label {
-  color: var(--color-text-muted);
-  font: 700 10px/1.2 var(--font-mono);
-  letter-spacing: .07em;
-  text-transform: uppercase;
-}
-.mutation-lab__segmented {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2px;
-  padding: 2px;
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-muted);
-}
+.mutation-lab__label { color: var(--color-text-muted); font: 700 10px/1.2 var(--font-mono); letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; }
+.mutation-lab__segmented { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding: 2px; border-radius: var(--radius-sm); background: var(--color-surface-muted); }
 .mutation-lab__segmented--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .mutation-lab__segmented button {
   min-height: 30px;
@@ -99,22 +108,27 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.mutation-lab__segmented button.is-active {
-  background: var(--color-surface);
-  color: var(--color-text-strong);
-  box-shadow: var(--shadow-selection);
+.mutation-lab__segmented button.is-active { background: var(--color-surface); color: var(--color-text-strong); box-shadow: var(--shadow-selection); }
+.mutation-lab__pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.mutation-lab__pill {
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-subtle);
+  color: var(--color-text-muted);
+  font: 600 var(--font-size-xs)/1 var(--font-ui);
+  cursor: pointer;
+  transition: border-color var(--motion-fast), background-color var(--motion-fast), color var(--motion-fast);
 }
-.mutation-lab__seed-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: var(--space-2);
-}
+.mutation-lab__pill:hover { border-color: var(--color-border-strong); color: var(--color-text-strong); }
+.mutation-lab__pill.is-active { border-color: var(--color-accent); background: var(--color-accent-soft); color: var(--color-accent-strong); }
+.mutation-lab__seed-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-2); }
 .mutation-lab__volatility { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
 .mutation-lab__volatility button {
   display: grid;
   gap: 2px;
-  padding: var(--space-2);
+  padding: 8px 6px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface-subtle);
@@ -126,35 +140,28 @@
 .mutation-lab__volatility button.is-active { border-color: var(--color-accent); background: var(--color-accent-soft); }
 .mutation-lab__volatility strong { color: var(--color-text-strong); font-size: var(--font-size-xs); }
 .mutation-lab__volatility small { color: var(--color-text-muted); font: 600 10px/1.2 var(--font-mono); }
-.mutation-lab__toggles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
-.mutation-lab__toggle-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-subtle);
-  cursor: pointer;
-}
-.mutation-lab__toggle-row > span { display: grid; gap: 2px; min-width: 0; }
-.mutation-lab__toggle-row strong { color: var(--color-text-strong); font-size: var(--font-size-xs); }
-.mutation-lab__toggle-row small { color: var(--color-text-muted); font-size: 10px; }
+.mutation-lab__toggles,
 .mutation-lab__domains { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.mutation-lab__toggle-row,
 .mutation-lab__domain {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
+  padding: 9px 10px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface-subtle);
   transition: border-color var(--motion-fast), background-color var(--motion-fast);
 }
+.mutation-lab__toggle-row { cursor: pointer; }
+.mutation-lab__domain.is-full-span { grid-column: 1 / -1; }
 .mutation-lab__domain.is-active { border-color: var(--color-border-accent-muted); background: var(--color-surface-accent-subtle); }
-.mutation-lab__domain.is-disabled { opacity: 0.55; }
+.mutation-lab__domain.is-disabled { opacity: 0.52; }
+.mutation-lab__toggle-row > span,
 .mutation-lab__domain-copy { display: grid; gap: 2px; min-width: 0; }
-.mutation-lab__domain-copy strong { display: flex; align-items: center; gap: var(--space-1); color: var(--color-text-strong); font-size: var(--font-size-xs); }
+.mutation-lab__toggle-row strong,
+.mutation-lab__domain-copy strong { display: flex; align-items: center; gap: 6px; color: var(--color-text-strong); font-size: var(--font-size-xs); }
+.mutation-lab__toggle-row small,
 .mutation-lab__domain-copy small { color: var(--color-text-muted); font-size: 10px; }
 .mutation-lab__preview {
   min-width: 0;
@@ -166,59 +173,27 @@
   overflow: hidden;
 }
 .mutation-lab__metrics {
+  flex: 0 0 auto;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  min-height: 54px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
   overflow: hidden;
 }
-.mutation-lab__metrics > div {
-  display: grid;
-  gap: 2px;
-  padding: var(--space-2) var(--space-3);
-  border-left: 1px solid var(--color-border-subtle);
-}
+.mutation-lab__metrics > div { display: grid; align-content: center; gap: 3px; min-width: 0; padding: 8px 12px; border-left: 1px solid var(--color-border-subtle); }
 .mutation-lab__metrics > div:first-child { border-left: 0; }
-.mutation-lab__metrics span { color: var(--color-text-muted); font: 700 10px/1.2 var(--font-mono); text-transform: uppercase; }
-.mutation-lab__metrics strong { overflow: hidden; color: var(--color-text-strong); font: 700 12px/1.2 var(--font-mono); text-overflow: ellipsis; white-space: nowrap; }
+.mutation-lab__metrics span { color: var(--color-text-muted); font: 700 10px/1.1 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; }
+.mutation-lab__metrics strong { overflow: hidden; color: var(--color-text-strong); font: 700 13px/1.2 var(--font-mono); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
 .mutation-lab__metrics .is-danger strong { color: var(--color-danger); }
-.mutation-lab__warnings {
-  display: grid;
-  gap: 3px;
-  padding: var(--space-2) var(--space-3);
-  border-left: 2px solid var(--color-warning);
-  border-radius: var(--radius-xs);
-  background: var(--color-warning-surface);
-  color: var(--color-warning);
-  font-size: 10px;
-}
-.mutation-lab__ledger {
-  min-height: 0;
-  flex: 1 1 auto;
-  overflow-y: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-}
+.mutation-lab__preview-bar { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.mutation-lab__preview-actions { display: flex; align-items: center; gap: var(--space-2); }
+.mutation-lab__warnings { flex: 0 0 auto; display: grid; gap: 3px; padding: var(--space-2) var(--space-3); border-left: 2px solid var(--color-warning); border-radius: var(--radius-xs); background: var(--color-warning-surface); color: var(--color-warning); font-size: 10px; }
+.mutation-lab__ledger { flex: 1 1 0%; min-height: 0; overflow-y: auto; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); }
 .mutation-lab__ledger-head,
-.mutation-lab__ledger-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(60px, .7fr) minmax(60px, .7fr);
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-}
-.mutation-lab__ledger-head {
-  position: sticky;
-  z-index: 2;
-  top: 0;
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface-muted);
-  color: var(--color-text-muted);
-  font: 700 10px/1.2 var(--font-mono);
-  text-transform: uppercase;
-}
+.mutation-lab__ledger-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(60px, .7fr) minmax(60px, .7fr); align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); }
+.mutation-lab__ledger-head { position: sticky; z-index: 2; top: 0; border-bottom: 1px solid var(--color-border); background: var(--color-surface-muted); color: var(--color-text-muted); font: 700 10px/1.2 var(--font-mono); text-transform: uppercase; }
 .mutation-lab__ledger-row { border-bottom: 1px solid var(--color-border-subtle); font-size: var(--font-size-xs); }
 .mutation-lab__ledger-copy { display: grid; gap: 1px; min-width: 0; }
 .mutation-lab__ledger-copy strong { overflow: hidden; color: var(--color-text-strong); text-overflow: ellipsis; white-space: nowrap; }
@@ -226,32 +201,27 @@
 .mutation-lab__ledger-row code { overflow: hidden; color: var(--color-text-muted); font: 500 10px/1.2 var(--font-mono); text-overflow: ellipsis; white-space: nowrap; }
 .mutation-lab__ledger-row code.is-after { color: var(--color-accent-strong); font-weight: 700; }
 .mutation-lab__code {
+  flex: 1 1 0%;
   min-height: 0;
-  flex: 1 1 auto;
   margin: 0;
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   overflow: auto;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-code-canvas);
   color: var(--color-text-on-dark);
-  font: 10.5px/1.45 var(--font-mono);
+  font: 11px/1.5 var(--font-mono);
   white-space: pre-wrap;
   word-break: break-word;
 }
-.mutation-lab__footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-5);
-  border-top: 1px solid var(--color-border);
-  background: var(--color-surface);
-}
+.mutation-lab__footer { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-5); border-top: 1px solid var(--color-border); background: var(--color-surface); }
 .mutation-lab__footer-note { color: var(--color-text-muted); font-size: var(--font-size-xs); }
 .mutation-lab__footer-actions { display: flex; align-items: center; gap: var(--space-2); }
-@media (max-width: 860px) {
-  .mutation-lab__presets,
+@media (max-width: 900px) {
+  .mutation-lab__header { align-items: flex-start; flex-direction: column; }
+  .mutation-lab__header-actions { width: 100%; justify-content: space-between; }
+  .mutation-lab__presets { flex-direction: column; align-items: stretch; }
+  .mutation-lab__preset-list,
   .mutation-lab__volatility { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mutation-lab__body { grid-template-columns: 1fr; overflow-y: auto; }
   .mutation-lab__controls { border-right: 0; border-bottom: 1px solid var(--color-border); }

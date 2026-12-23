@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import {
   CHAOS_DOMAIN_DEFINITIONS,
   CHAOS_FACTION_FILTERS,
@@ -26,6 +26,7 @@ export default function MutationLabDialog({
 }) {
   const titleId = useId();
   const descriptionId = useId();
+  const [luaCopied, setLuaCopied] = useState(false);
   const isLuaMode = config.outputMode === 'lua-loop';
   const enabledDomainCount = Object.entries(config.domains || {})
     .filter(([key, enabled]) => enabled && (isLuaMode || key !== 'weaponSwap'))
@@ -33,6 +34,18 @@ export default function MutationLabDialog({
   const canApply = isLuaMode
     ? enabledDomainCount > 0
     : enabledDomainCount > 0 && preview.affectedFieldCount > 0;
+  const activeFactionLabel = CHAOS_FACTION_FILTERS.find(f => f.id === (config.factionFilter || 'all'))?.label || 'All units';
+
+  const handleCopyLua = async () => {
+    if (!luaPreview) return;
+    try {
+      await navigator.clipboard.writeText(luaPreview);
+      setLuaCopied(true);
+      window.setTimeout(() => setLuaCopied(false), 1400);
+    } catch {
+      setLuaCopied(false);
+    }
+  };
 
   return (
     <Dialog
@@ -44,61 +57,64 @@ export default function MutationLabDialog({
       describedBy={descriptionId}
     >
       <header className="mutation-lab__header">
-        <div>
+        <div className="mutation-lab__title-block">
           <span className="mutation-lab__eyebrow">Seeded chaos randomizer</span>
           <h2 id={titleId}>Mutation Lab</h2>
           <p id={descriptionId}>
-            Generate deterministic, clamped variations from a shareable seed — either editable tweaks or one compact Lua loop for the whole roster.
+            Deterministic, clamped variations from a shareable seed — editable tweaks or one compact Lua loop.
           </p>
         </div>
-        <IconButton variant="quiet" size="sm" label="Close Mutation Lab" onClick={onClose}>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" /></svg>
-        </IconButton>
+        <div className="mutation-lab__header-actions">
+          <div className="mutation-lab__mode-switch" role="group" aria-label="Output mode">
+            <button
+              type="button"
+              className={!isLuaMode ? 'is-active' : ''}
+              aria-pressed={!isLuaMode}
+              onClick={() => onUpdateConfig({ outputMode: 'tweaks' })}
+            >
+              Editable tweaks
+            </button>
+            <button
+              type="button"
+              className={isLuaMode ? 'is-active' : ''}
+              aria-pressed={isLuaMode}
+              onClick={() => onUpdateConfig({ outputMode: 'lua-loop' })}
+            >
+              Whole-game Lua
+            </button>
+          </div>
+          <IconButton variant="quiet" size="sm" label="Close Mutation Lab" onClick={onClose}>
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+              <path d="m4 4 8 8M12 4l-8 8" />
+            </svg>
+          </IconButton>
+        </div>
       </header>
 
       <div className="mutation-lab__presets" role="group" aria-label="Chaos presets">
-        {CHAOS_MOD_PRESETS.map(preset => (
-          <button
-            type="button"
-            key={preset.id}
-            className="mutation-lab__preset"
-            onClick={() => onUpdateConfig({
-              intensity: preset.config.intensity,
-              protectEdited: preset.config.protectEdited,
-              autoBalanceCost: preset.config.autoBalanceCost,
-              domains: { ...preset.config.domains },
-            })}
-          >
-            <strong>{preset.label}</strong>
-            <small>{preset.note}</small>
-          </button>
-        ))}
+        <span className="mutation-lab__label">Presets</span>
+        <div className="mutation-lab__preset-list">
+          {CHAOS_MOD_PRESETS.map(preset => (
+            <button
+              type="button"
+              key={preset.id}
+              className="mutation-lab__preset"
+              onClick={() => onUpdateConfig({
+                intensity: preset.config.intensity,
+                protectEdited: preset.config.protectEdited,
+                autoBalanceCost: preset.config.autoBalanceCost,
+                domains: { ...preset.config.domains },
+              })}
+            >
+              <strong>{preset.label}</strong>
+              <small>{preset.note}</small>
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="mutation-lab__body">
         <div className="mutation-lab__controls">
-          <div className="mutation-lab__section">
-            <span className="mutation-lab__label">Output mode</span>
-            <div className="mutation-lab__segmented" role="group" aria-label="Output mode">
-              <button
-                type="button"
-                className={!isLuaMode ? 'is-active' : ''}
-                aria-pressed={!isLuaMode}
-                onClick={() => onUpdateConfig({ outputMode: 'tweaks' })}
-              >
-                Editable tweaks
-              </button>
-              <button
-                type="button"
-                className={isLuaMode ? 'is-active' : ''}
-                aria-pressed={isLuaMode}
-                onClick={() => onUpdateConfig({ outputMode: 'lua-loop' })}
-              >
-                Whole-game Lua loop
-              </button>
-            </div>
-          </div>
-
           <div className="mutation-lab__section">
             <span className="mutation-lab__label">Shareable seed</span>
             <div className="mutation-lab__seed-row">
@@ -147,12 +163,12 @@ export default function MutationLabDialog({
 
           <div className="mutation-lab__section">
             <span className="mutation-lab__label">Faction filter</span>
-            <div className="mutation-lab__segmented mutation-lab__segmented--three" role="group" aria-label="Faction filter">
+            <div className="mutation-lab__pills" role="group" aria-label="Faction filter">
               {CHAOS_FACTION_FILTERS.map(faction => (
                 <button
                   type="button"
                   key={faction.id}
-                  className={(config.factionFilter || 'all') === faction.id ? 'is-active' : ''}
+                  className={`mutation-lab__pill${(config.factionFilter || 'all') === faction.id ? ' is-active' : ''}`}
                   aria-pressed={(config.factionFilter || 'all') === faction.id}
                   onClick={() => onUpdateConfig({ factionFilter: faction.id })}
                 >
@@ -189,7 +205,7 @@ export default function MutationLabDialog({
                   checked={config.protectEdited}
                   onChange={event => onUpdateConfig({ protectEdited: event.target.checked })}
                 />
-                <span><strong>Protect edited units</strong><small>Skip units you already customized</small></span>
+                <span><strong>Protect edited units</strong><small>Skip units you customized</small></span>
               </label>
               <label className="mutation-lab__toggle-row">
                 <Switch
@@ -197,7 +213,7 @@ export default function MutationLabDialog({
                   checked={config.autoBalanceCost}
                   onChange={event => onUpdateConfig({ autoBalanceCost: event.target.checked })}
                 />
-                <span><strong>Auto-balance cost</strong><small>Scale metal/energy with HP × DPS</small></span>
+                <span><strong>Auto-balance cost</strong><small>Scale cost by HP × DPS</small></span>
               </label>
             </div>
             {!isLuaMode && (
@@ -231,7 +247,7 @@ export default function MutationLabDialog({
                 return (
                   <div
                     key={domain.id}
-                    className={`mutation-lab__domain${checked && !disabled ? ' is-active' : ''}${disabled ? ' is-disabled' : ''}`}
+                    className={`mutation-lab__domain${checked && !disabled ? ' is-active' : ''}${disabled ? ' is-disabled' : ''}${domain.luaOnly ? ' is-full-span' : ''}`}
                   >
                     <Switch
                       label={`Toggle ${domain.label}`}
@@ -257,17 +273,25 @@ export default function MutationLabDialog({
           {isLuaMode ? (
             <>
               <div className="mutation-lab__metrics">
-                <div><span>Scope</span><strong>{CHAOS_FACTION_FILTERS.find(f => f.id === (config.factionFilter || 'all'))?.label || 'All units'}</strong></div>
-                <div><span>Seed</span><strong>{config.seed || 'default'}</strong></div>
+                <div><span>Scope</span><strong>{activeFactionLabel}</strong></div>
+                <div><span>Seed</span><strong title={config.seed || 'default'}>{config.seed || 'default'}</strong></div>
                 <div><span>Lua size</span><strong>{luaPreview.length.toLocaleString()} B</strong></div>
                 <div><span>Slots</span><strong>1 field</strong></div>
               </div>
+              <div className="mutation-lab__preview-bar">
+                <span className="mutation-lab__label">Generated tweakdefs Lua</span>
+                <div className="mutation-lab__preview-actions">
+                  {hasActiveChaosModule && (
+                    <Button size="sm" variant="secondary" onClick={onRemoveChaosModule}>
+                      Remove active
+                    </Button>
+                  )}
+                  <Button size="sm" variant="secondary" onClick={handleCopyLua}>
+                    {luaCopied ? 'Copied' : 'Copy Lua'}
+                  </Button>
+                </div>
+              </div>
               <pre className="mutation-lab__code">{luaPreview}</pre>
-              {hasActiveChaosModule && (
-                <Button size="sm" variant="secondary" onClick={onRemoveChaosModule}>
-                  Remove active Chaos module
-                </Button>
-              )}
             </>
           ) : (
             <>
@@ -318,8 +342,8 @@ export default function MutationLabDialog({
       <footer className="mutation-lab__footer">
         <span className="mutation-lab__footer-note">
           {isLuaMode
-            ? 'Deterministic Lua 5.1 loop runs after editor tweaks (multiplayer-safe, 1 undo reverts).'
-            : `${preview.affectedFieldCount.toLocaleString()} field edits ready across ${preview.affectedUnitCount.toLocaleString()} ${preview.affectedUnitCount === 1 ? 'unit' : 'units'} (1 undo reverts).`}
+            ? `Deterministic Lua 5.1 loop · ${activeFactionLabel} · runs after editor tweaks (1 undo reverts).`
+            : `${preview.affectedFieldCount.toLocaleString()} edits ready across ${preview.affectedUnitCount.toLocaleString()} ${preview.affectedUnitCount === 1 ? 'unit' : 'units'} (1 undo reverts).`}
         </span>
         <div className="mutation-lab__footer-actions">
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
