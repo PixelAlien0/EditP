@@ -260,7 +260,7 @@
 }
 
 .weapon-swap-unit:hover {
-  border-color: var(--color-border);
+  border-color: var(--color-border-strong);
   background: var(--color-surface-hover);
   transform: none;
 }
@@ -575,41 +575,10 @@
 .weapon-swap-overlay .weapon-swap-welcome,
 .weapon-swap-overlay .weapon-swap-empty {
   min-height: 220px;
-  padding: var(--space-6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
   flex: 1;
-  flex-direction: column;
-  gap: var(--space-2);
-  border: 1px dashed var(--color-border-strong);
+  border: 1px dashed var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface-subtle);
-  color: var(--color-text-muted);
-  text-align: center;
-  backdrop-filter: none;
-}
-
-.weapon-swap-welcome svg,
-.weapon-swap-empty svg {
-  width: 32px;
-  height: 32px;
-  margin-bottom: var(--space-1);
-  color: var(--color-accent-strong);
-  opacity: .8;
-}
-
-.weapon-swap-welcome h4,
-.weapon-swap-empty h4 {
-  color: var(--color-text-strong);
-  font: 560 var(--font-size-lg)/1.2 var(--font-display);
-}
-
-.weapon-swap-welcome p,
-.weapon-swap-empty p {
-  max-width: 40ch;
-  color: var(--color-text-muted);
-  font: 500 var(--font-size-sm)/var(--line-height-body) var(--font-ui);
 }
 
 @media (max-width: 900px) {

@@ -1,11 +1,11 @@
 :root {
   color-scheme: light;
   /* Modern alabaster light palette. */
-  --color-canvas: #f6f6f7;
+  --color-canvas: #f1f2f4;
   --color-surface: #ffffff;
   --color-surface-raised: #ffffff;
-  --color-surface-muted: #ececef;
-  --color-surface-hover: #f1f1f4;
+  --color-surface-muted: #e5e7eb;
+  --color-surface-hover: #ebedf0;
   --color-code-canvas: #141418;
   --color-code-raised: #1b1b21;
 
@@ -14,9 +14,9 @@
   --color-text-muted: #71717a;
   --color-text-on-dark: #f4f4f6;
 
-  --color-border-subtle: rgba(24, 24, 27, 0.07);
-  --color-border: rgba(24, 24, 27, 0.12);
-  --color-border-strong: rgba(24, 24, 27, 0.2);
+  --color-border-subtle: rgba(24, 24, 27, 0.08);
+  --color-border: rgba(24, 24, 27, 0.13);
+  --color-border-strong: rgba(24, 24, 27, 0.22);
 
   --color-accent: #c05e76;
   --color-accent-strong: #9f465d;
@@ -28,9 +28,9 @@
   --color-focus-ring: rgba(192, 94, 118, 0.26);
 
   /* Component materials — components consume roles, never literal palette values. */
-  --color-surface-context: #efeff2;
+  --color-surface-context: #eaecf0;
   --color-surface-accent-subtle: rgba(192, 94, 118, 0.06);
-  --color-surface-subtle: #f4f4f6;
+  --color-surface-subtle: #f7f7f9;
   --color-surface-status: #f2f2f5;
   --color-border-warm: #c4c4cc;
   --color-border-muted: #d8d8de;
@@ -40,12 +40,12 @@
   --color-text-inverse: #ffffff;
   --color-scrollbar: #c6c6ce;
   --color-scrollbar-hover: #9a9aa4;
-  --shadow-selection: 0 1px 2px rgba(24, 24, 27, 0.06);
+  --shadow-selection: 0 1px 3px rgba(24, 24, 27, 0.08);
   --color-success-surface: rgba(62, 122, 82, 0.1);
   --color-warning-surface: rgba(161, 98, 7, 0.1);
   --color-danger-surface: rgba(190, 58, 70, 0.1);
   --color-info-surface: rgba(45, 111, 142, 0.1);
-  --color-disabled-surface: #ececef;
+  --color-disabled-surface: #e8eaee;
   --color-overlay: rgba(14, 14, 17, 0.54);
 
   --color-faction-arm: #668895;

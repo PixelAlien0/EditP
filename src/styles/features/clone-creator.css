@@ -56,6 +56,11 @@
   color: var(--color-text-strong);
 }
 
+.clone-creator-close:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
 .clone-creator-form {
   min-width: 0;
   min-height: 0;
@@ -236,6 +241,15 @@
   background: var(--color-surface-subtle);
   color: var(--color-text);
   transition: background-color var(--motion-fast), border-color var(--motion-fast);
+}
+
+.clone-builder-mode:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface-hover);
+}
+
+.clone-builder-mode:focus-within {
+  box-shadow: var(--shadow-focus);
 }
 
 .clone-builder-mode.is-active {

@@ -64,12 +64,9 @@
 }
 
 .global-rules__empty {
-  padding: var(--space-6) var(--space-4);
-  text-align: center;
   border: 1px dashed var(--color-border);
   border-radius: var(--radius-md);
-  color: var(--color-text);
-  font-size: var(--font-size-sm);
+  background: var(--color-surface-subtle);
 }
 
 .global-rules__item {
@@ -80,6 +77,15 @@
   background: var(--color-surface-subtle);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+  transition: border-color var(--motion-fast), background-color var(--motion-fast);
+}
+
+.global-rules__item:hover {
+  border-color: var(--color-border-strong);
+}
+
+.global-rules__item:focus-within {
+  border-color: var(--color-border-accent-muted);
 }
 
 .global-rules__item.is-disabled {

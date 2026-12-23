@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import '../styles/features/batch-adjust.css';
 import UnitArtwork from './UnitArtwork.jsx';
-import { Badge, Button, ButtonGroup, Dialog, IconButton, SelectField, TextField } from './ui.jsx';
+import { Badge, Button, ButtonGroup, Dialog, EmptyState, IconButton, SelectField, TextField } from './ui.jsx';
 
 const UNIT_PAGE_SIZE = 40;
 
@@ -157,10 +157,13 @@ export default function BatchAdjustDialog({
 
             <div className="batch-adjust__unit-list" role="list" aria-label="Selectable units">
               {visibleUnits.length === 0 ? (
-                <div className="batch-adjust__unit-empty">
-                  <strong>{selectionView === 'selected' ? 'No units selected' : 'No matching units'}</strong>
-                  <span>{selectionView === 'selected' ? 'Return to Candidates and choose the units this operation may change.' : 'Try a different search term.'}</span>
-                </div>
+                <EmptyState
+                  compact
+                  className="batch-adjust__unit-empty"
+                  title={selectionView === 'selected' ? 'No units selected' : 'No matching units'}
+                  description={selectionView === 'selected' ? 'Return to Candidates and choose the units this operation may change.' : 'Try a different search term.'}
+                  icon={<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" width="16" height="16"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5 14 14" /></svg>}
+                />
               ) : visibleUnits.map(unit => {
                 const isSelected = selectedIds.has(unit.id);
                 return (
@@ -247,10 +250,13 @@ export default function BatchAdjustDialog({
             <div className="batch-adjust__ledger" role="region" aria-label="Bulk adjustment preview" tabIndex="0">
               <div className="batch-adjust__ledger-head" aria-hidden="true"><span>Unit and field</span><span>Current</span><span>Result</span><span>Source</span></div>
               {visibleRows.length === 0 ? (
-                <div className="batch-adjust__empty">
-                  <strong>{preview?.error || 'No eligible changes for this selection.'}</strong>
-                  <span>{selectedUnitIds.length === 0 ? 'Use the unit selector to create a deliberate batch.' : 'Choose another parameter, operation, or value.'}</span>
-                </div>
+                <EmptyState
+                  compact
+                  className="batch-adjust__empty"
+                  title={preview?.error || 'No eligible changes for this selection.'}
+                  description={selectedUnitIds.length === 0 ? 'Use the unit selector to create a deliberate batch.' : 'Choose another parameter, operation, or value.'}
+                  icon={<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" width="16" height="16"><path d="M3 4.5h10M3 8h10M3 11.5h6" /></svg>}
+                />
               ) : visibleRows.map(row => (
                 <div className="batch-adjust__ledger-row" key={`${row.unitId}-${row.key}`}>
                   <div className="batch-adjust__unit-field">

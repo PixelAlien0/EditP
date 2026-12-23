@@ -184,11 +184,13 @@
 }
 
 .batch-adjust__unit-option:hover {
-  background: var(--color-surface-raised);
+  background: var(--color-surface-hover);
+  box-shadow: inset 2px 0 0 var(--color-border-strong);
 }
 
 .batch-adjust__unit-option.is-selected {
   background: var(--color-accent-soft);
+  box-shadow: inset 3px 0 0 var(--color-accent-strong);
 }
 
 .batch-adjust__unit-option:focus-visible {
@@ -229,11 +231,6 @@
 .batch-adjust__unit-meta,
 .batch-adjust__unit-state,
 .batch-adjust__pagination,
-.batch-adjust__unit-empty span {
-  color: var(--color-text-muted);
-  font: 600 var(--font-size-xs)/1.25 var(--font-mono);
-}
-
 .batch-adjust__unit-meta {
   grid-area: meta;
   text-align: right;
@@ -245,17 +242,7 @@
 }
 
 .batch-adjust__unit-empty {
-  display: grid;
   min-height: 180px;
-  place-content: center;
-  gap: var(--space-1);
-  padding: var(--space-4);
-  text-align: center;
-}
-
-.batch-adjust__unit-empty strong {
-  color: var(--color-text-strong);
-  font: 650 var(--font-size-sm)/var(--line-height-ui) var(--font-ui);
 }
 
 .batch-adjust__pagination {
@@ -457,21 +444,9 @@
 }
 
 .batch-adjust__empty {
-  display: grid;
   min-height: 220px;
-  place-content: center;
-  gap: var(--space-2);
-  padding: var(--space-6);
-  color: var(--color-text-muted);
-  text-align: center;
 }
 
-.batch-adjust__empty strong {
-  color: var(--color-text-strong);
-  font: 600 var(--font-size-md)/var(--line-height-ui) var(--font-ui);
-}
-
-.batch-adjust__empty span,
 .batch-adjust__ledger-more {
   font: 500 var(--font-size-sm)/var(--line-height-body) var(--font-ui);
 }

@@ -12,7 +12,7 @@ import {
   GLOBAL_RULE_TARGETS,
   GLOBAL_RULE_TECH_OPTIONS,
 } from '../utils/globalRules.js';
-import { Button, Dialog, IconButton, SelectField, Switch, TextField } from './ui.jsx';
+import { Button, Dialog, EmptyState, IconButton, SelectField, Switch, TextField } from './ui.jsx';
 
 function filterValueOptions(scope) {
   if (scope === 'faction') return GLOBAL_RULE_FACTION_OPTIONS;
@@ -85,9 +85,13 @@ export default function GlobalRulesDialog({
 
         <div className="global-rules__list">
           {rules.length === 0 ? (
-            <div className="global-rules__empty">
-              No global rules yet. Pick a starter preset above or add a custom rule.
-            </div>
+            <EmptyState
+              compact
+              className="global-rules__empty"
+              title="No global rules yet"
+              description="Pick a starter preset above or add a custom rule."
+              icon={<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" width="16" height="16"><path d="M2.5 4h11M2.5 8h7M2.5 12h5" /><path d="M11.5 9.5v4M9.5 11.5h4" /></svg>}
+            />
           ) : rules.map(rule => {
             const valueOpts = filterValueOptions(rule.filterScope);
             const { count: matchCount, samples } = getGlobalRuleSampleMatches(rule, units, 5);

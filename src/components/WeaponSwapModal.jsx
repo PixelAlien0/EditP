@@ -1,5 +1,6 @@
 import CustomWeaponBorrowPanel from './CustomWeaponBorrowPanel.jsx';
 import UnitArtwork from './UnitArtwork.jsx';
+import { EmptyState } from './ui.jsx';
 import { getFactionOfUnit } from '../utils/categories.js';
 import {
   filterDonorUnits,
@@ -295,25 +296,24 @@ export default function WeaponSwapModal({
                           </article>
                         );
                       }) : (
-                        <div className="weapon-swap-empty">
-                          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 4l16 16M9.5 5.2A7.2 7.2 0 0 1 12 4.75c4.6 0 8 4.25 8 7.25a7.6 7.6 0 0 1-1.55 3.85M14.1 19.05a7.3 7.3 0 0 1-2.1.2c-4.6 0-8-4.25-8-7.25 0-1.3.65-2.8 1.75-4.1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
-                          <span>Filtered library</span>
-                          <h4>No matching weapons</h4>
-                          <p>Choose another weapon type to see this donor unit&rsquo;s available systems.</p>
-                        </div>
+                        <EmptyState
+                          compact
+                          className="weapon-swap-empty"
+                          title="No matching weapons"
+                          description="Choose another weapon type to see this donor unit's available systems."
+                          icon={<svg viewBox="0 0 24 24" fill="none" width="18" height="18" aria-hidden="true"><path d="M4 4l16 16M9.5 5.2A7.2 7.2 0 0 1 12 4.75c4.6 0 8 4.25 8 7.25a7.6 7.6 0 0 1-1.55 3.85M14.1 19.05a7.3 7.3 0 0 1-2.1.2c-4.6 0-8-4.25-8-7.25 0-1.3.65-2.8 1.75-4.1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>}
+                        />
                       )}
                     </div>
                   </div>
                 );
               })() : (
-                <div className="weapon-swap-welcome">
-                  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                    <path d="M8 12a4 4 0 100-8 4 4 0 000 8zM8 1v2M8 13v2M1 8h2M13 8h2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                  </svg>
-                  <span>Donor selection</span>
-                  <h4>Choose a source unit</h4>
-                  <p>Select a unit from the library to compare its weapon systems with the current slot.</p>
-                </div>
+                <EmptyState
+                  className="weapon-swap-welcome"
+                  title="Choose a source unit"
+                  description="Select a unit from the library to compare its weapon systems with the current slot."
+                  icon={<svg viewBox="0 0 16 16" fill="none" width="16" height="16" aria-hidden="true"><path d="M8 12a4 4 0 100-8 4 4 0 000 8zM8 1v2M8 13v2M1 8h2M13 8h2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>}
+                />
               )}
           </div>
           </div>
