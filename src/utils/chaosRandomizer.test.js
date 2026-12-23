@@ -548,10 +548,183 @@ describe('chaosRandomizer', () => {
     expect(r1).toEqual(r2);
     expect(r1.spawned).toBe(4);
     expect(r1.armHp).toBe(1000);
-    expect(r1.boLen).toBe(5);
+    // 1 scav donor (scav_armbanth) + 1 fallback donor (armflash) rotated without replacement -> 2 clones from scav_armbanth added to scav_lab
+    expect(r1.boLen).toBe(3);
 
     const mod = buildChaosTweakModule(comboConfig);
     const knownUnitIds = ['armflash', 'scav_armbanth', 'scav_lab', 'legah', 'armmh', 'legsd', 'corint', 'dice'];
+    const analysis = analyzeTweakPackage([mod], { knownUnitIds });
+    const preflight = buildCompatibilityPreflight({
+      tweakModules: [mod],
+      packageAnalysis: analysis,
+      knownUnitIds,
+      validationIssues: [],
+      compiledModules: { slots: [], units: { required: 0, maximum: 30 }, defs: { required: 1, maximum: 30 } },
+    });
+    expect(analysis.unknownCustomParameters).toEqual([]);
+    expect(preflight.items.filter(i => i.level === 'blocker' || i.level === 'warning')).toEqual([]);
+    expect(preflight.status).toBe('ready');
+  });
+
+  it('shuffles donors and archetypes without replacement and copies weapon mount target categories', () => {
+    const luaCode = generateChaosLuaModule({
+      ...createDefaultChaosConfig('variety-mount-seed'),
+      factionFilter: 'all',
+      intensity: 'balanced',
+      luaSpawnUnits: true,
+      spawnCount: 4,
+      spawnTarget: 'scav',
+      spawnWeaponSwap: true,
+      domains: {
+        durability: false,
+        economy: false,
+        mobility: false,
+        weapons: false,
+        colorRave: false,
+        soundShuffle: false,
+        weaponSwap: false,
+      },
+    });
+    const L = lauxlib.luaL_newstate();
+    lualib.luaL_openlibs(L);
+    const fixture = `
+      UnitDefs = {
+        arm_aa = {
+          name = "AA Bot", health = 800, metalcost = 200, energycost = 1500, buildtime = 2400, speed = 50,
+          weapons = { { def = "AA_GUN", maindir = "0 0 1", onlytargetcategory = "VTOL", badtargetcategory = "SURFACE", fastautoretargeting = true } },
+          weapondefs = { aa_gun = { damage = { default = 120 }, range = 600, reloadtime = 0.6 } },
+        },
+        cor_tank = {
+          name = "Tank", health = 1200, metalcost = 300, energycost = 2000, buildtime = 3000, speed = 40,
+          weapons = { { def = "CANNON", maindir = "1 0 0", onlytargetcategory = "SURFACE", badtargetcategory = "VTOL", fastautoretargeting = false } },
+          weapondefs = { cannon = { damage = { default = 240 }, range = 350, reloadtime = 1.2 } },
+        },
+        leg_bot = {
+          name = "Skirm", health = 600, metalcost = 150, energycost = 1200, buildtime = 1800, speed = 60,
+          weapons = { { def = "LASER", maindir = "0 1 0", onlytargetcategory = "NOTSUB", badtargetcategory = "UNDERWATER", fastautoretargeting = true } },
+          weapondefs = { laser = { damage = { default = 90 }, range = 400, reloadtime = 0.5 } },
+        },
+        arm_art = {
+          name = "Arty", health = 500, metalcost = 250, energycost = 2200, buildtime = 3200, speed = 35,
+          weapons = { { def = "SHELL", maindir = "0 0 -1", onlytargetcategory = "LAND", badtargetcategory = "AIR", fastautoretargeting = false } },
+          weapondefs = { shell = { damage = { default = 300 }, range = 700, reloadtime = 2.0 } },
+        },
+      }
+      UnitDefNames = {}
+      ${luaCode}
+      local hulls, archs = {}, {}
+      local spawnedCount, mountCopiedOk, maindirPreservedOk = 0, true, true
+      local origDir = { arm_aa = "0 0 1", cor_tank = "1 0 0", leg_bot = "0 1 0", arm_art = "0 0 -1" }
+      local catByDmg = { [120] = "VTOL", [240] = "SURFACE", [90] = "NOTSUB", [300] = "LAND" }
+      for id, u in pairs(UnitDefs) do
+        if id:sub(1, 6) == "chaos_" then
+          spawnedCount = spawnedCount + 1
+          local base = id:match("^chaos_(.-)_%d+$")
+          hulls[base] = true
+          local arch = u.customparams.i18n_en_tooltip:match("^(%S+)")
+          archs[arch] = true
+          local w = u.weapons[1]
+          if w.maindir ~= origDir[base] then maindirPreservedOk = false end
+          local wd = u.weapondefs[w.def:lower()]
+          local expectedCat = catByDmg[wd.damage.default]
+          if not expectedCat then
+            -- weapon damage scaled by archetype, match by range*0? Instead assert copied category came from another unit
+            if w.onlytargetcategory == UnitDefs[base].weapons[1].onlytargetcategory then mountCopiedOk = false end
+          elseif w.onlytargetcategory ~= expectedCat then
+            mountCopiedOk = false
+          end
+        end
+      end
+      local hullN, archN = 0, 0
+      for _ in pairs(hulls) do hullN = hullN + 1 end
+      for _ in pairs(archs) do archN = archN + 1 end
+      return spawnedCount, hullN, archN, mountCopiedOk and 1 or 0, maindirPreservedOk and 1 or 0
+    `;
+    expect(lauxlib.luaL_dostring(L, to_luastring(fixture))).toBe(lua.LUA_OK);
+    const maindirOk = lua.lua_tonumber(L, -1);
+    const mountOk = lua.lua_tonumber(L, -2);
+    const archN = lua.lua_tonumber(L, -3);
+    const hullN = lua.lua_tonumber(L, -4);
+    const spawnedCount = lua.lua_tonumber(L, -5);
+    expect(spawnedCount).toBe(4);
+    expect(hullN).toBe(4);
+    expect(archN).toBe(4);
+    expect(mountOk).toBe(1);
+    expect(maindirOk).toBe(1);
+  });
+
+  it('falls back to regular combat hulls in Scavengers Lua mode when native scav pool is smaller than spawnCount', () => {
+    const scavComboConfig = {
+      ...createDefaultChaosConfig('scav-fallback-42'),
+      factionFilter: 'scav',
+      intensity: 'balanced',
+      luaSpawnUnits: true,
+      spawnCount: 4,
+      spawnTarget: 'scav',
+      spawnWeaponSwap: true,
+      domains: {
+        durability: true,
+        economy: false,
+        mobility: false,
+        weapons: true,
+        colorRave: false,
+        soundShuffle: false,
+        weaponSwap: false,
+      },
+    };
+    const luaCode = generateChaosLuaModule(scavComboConfig);
+    expect(Math.ceil(luaCode.length / 3) * 4).toBeLessThan(16384);
+
+    const L = lauxlib.luaL_newstate();
+    lualib.luaL_openlibs(L);
+    const fixture = `
+      UnitDefs = {
+        scavwraith = {
+          name = "Scav Wraith", health = 900, metalcost = 250, energycost = 2000, buildtime = 2500, speed = 45,
+          weapons = { { def = "SGUN", onlytargetcategory = "SURFACE" } },
+          weapondefs = { sgun = { damage = { default = 100 }, range = 300, reloadtime = 0.8 } },
+        },
+        armtank = {
+          name = "Arm Tank", health = 1200, metalcost = 300, energycost = 2500, buildtime = 3000, speed = 40,
+          weapons = { { def = "ATANK", onlytargetcategory = "LAND" } },
+          weapondefs = { atank = { damage = { default = 200 }, range = 350, reloadtime = 1.0 } },
+        },
+        corbot = {
+          name = "Cor Bot", health = 700, metalcost = 180, energycost = 1500, buildtime = 2000, speed = 55,
+          weapons = { { def = "CBOT", onlytargetcategory = "SURFACE" } },
+          weapondefs = { cbot = { damage = { default = 80 }, range = 280, reloadtime = 0.5 } },
+        },
+        legskirm = {
+          name = "Leg Skirm", health = 650, metalcost = 210, energycost = 1700, buildtime = 2200, speed = 52,
+          weapons = { { def = "LSKIRM", onlytargetcategory = "VTOL" } },
+          weapondefs = { lskirm = { damage = { default = 110 }, range = 420, reloadtime = 0.7 } },
+        },
+      }
+      UnitDefNames = {}
+      ${luaCode}
+      local hulls, squadOk, count = {}, true, 0
+      for id, u in pairs(UnitDefs) do
+        if id:sub(1, 6) == "chaos_" then
+          count = count + 1
+          local base = id:match("^chaos_(.-)_%d+$")
+          hulls[base] = true
+          if u.customparams.scavcustomsquad ~= true then squadOk = false end
+        end
+      end
+      local hullN = 0
+      for _ in pairs(hulls) do hullN = hullN + 1 end
+      return count, hullN, squadOk and 1 or 0
+    `;
+    expect(lauxlib.luaL_dostring(L, to_luastring(fixture))).toBe(lua.LUA_OK);
+    const squadOk = lua.lua_tonumber(L, -1);
+    const hullN = lua.lua_tonumber(L, -2);
+    const count = lua.lua_tonumber(L, -3);
+    expect(count).toBe(4);
+    expect(hullN).toBe(4);
+    expect(squadOk).toBe(1);
+
+    const mod = buildChaosTweakModule(scavComboConfig);
+    const knownUnitIds = ['scavwraith', 'armtank', 'corbot', 'legskirm'];
     const analysis = analyzeTweakPackage([mod], { knownUnitIds });
     const preflight = buildCompatibilityPreflight({
       tweakModules: [mod],

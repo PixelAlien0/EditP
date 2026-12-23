@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import {
   buildRandomMutations,
   computeBulkUpdates,
+  useMutatorToolsController,
 } from './useMutatorToolsController.js';
+import { CHAOS_MODULE_ID } from '../utils/chaosRandomizer.js';
 
 const identityResolve = unitId => unitId;
 
@@ -314,5 +317,56 @@ describe('buildRandomMutations', () => {
     expect(typeof run1[0].value).toBe('number');
     expect(run1[0].value).toBeGreaterThanOrEqual(650);
     expect(run1[0].value).toBeLessThanOrEqual(1350);
+  });
+
+  it('installs the Chaos Lua module in lua-loop mode when all stat domains are off but luaSpawnUnits is enabled', () => {
+    const transactProject = vi.fn();
+    const showToast = vi.fn();
+    const { result } = renderHook(() => useMutatorToolsController({
+      allUnitsList: [{ id: 'armflash', name: 'Stout' }],
+      defaultsDb: DEFAULTS_DB,
+      tweaks: {},
+      clones: [],
+      tweakModules: [],
+      activeFactoryRosters: {},
+      activeCollectionUnits: [],
+      bulkTargetUnits: [],
+      filteredUnits: [],
+      selectedUnit: null,
+      resolveCloneRootId: identityResolve,
+      transactProject,
+      setTweaks: vi.fn(),
+      showToast,
+    }));
+
+    act(() => {
+      result.current.updateChaosConfig({
+        outputMode: 'lua-loop',
+        luaSpawnUnits: true,
+        spawnCount: 3,
+        domains: {
+          durability: false,
+          economy: false,
+          mobility: false,
+          weapons: false,
+          colorRave: false,
+          soundShuffle: false,
+          weaponSwap: false,
+        },
+      });
+    });
+
+    act(() => {
+      result.current.handleApplyChaos();
+    });
+
+    expect(transactProject).toHaveBeenCalledTimes(1);
+    const updater = transactProject.mock.calls[0][0];
+    const nextState = updater({ tweakModules: [], includeTweaks: false });
+    expect(nextState.includeTweaks).toBe(true);
+    expect(nextState.tweakModules).toHaveLength(1);
+    expect(nextState.tweakModules[0].id).toBe(CHAOS_MODULE_ID);
+    expect(nextState.tweakModules[0].rawLua).toContain('for i=1,3 do');
+    expect(showToast).toHaveBeenCalledWith(expect.stringContaining('Installed Chaos Lua module'));
   });
 });

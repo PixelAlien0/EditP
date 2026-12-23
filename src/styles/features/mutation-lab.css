@@ -189,6 +189,9 @@
 .mutation-lab__metrics span { color: var(--color-text-muted); font: 700 10px/1.1 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; }
 .mutation-lab__metrics strong { overflow: hidden; color: var(--color-text-strong); font: 700 13px/1.2 var(--font-mono); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
 .mutation-lab__metrics .is-danger strong { color: var(--color-danger); }
+.mutation-lab__lua-spawn-summary { flex: 0 0 auto; display: grid; gap: 2px; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-accent-muted); border-radius: var(--radius-sm); background: var(--color-surface-accent-subtle); }
+.mutation-lab__lua-spawn-summary strong { color: var(--color-text-strong); font-size: 11px; }
+.mutation-lab__lua-spawn-summary small { color: var(--color-text-muted); font-size: 10px; }
 .mutation-lab__preview-bar { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .mutation-lab__preview-actions { display: flex; align-items: center; gap: var(--space-2); }
 .mutation-lab__warnings { flex: 0 0 auto; display: grid; gap: 3px; padding: var(--space-2) var(--space-3); border-left: 2px solid var(--color-warning); border-radius: var(--radius-xs); background: var(--color-warning-surface); color: var(--color-warning); font-size: 10px; }

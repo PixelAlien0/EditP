@@ -484,12 +484,11 @@ export function useMutatorToolsController({
     }
 
     const enabledDomains = Object.entries(chaosConfig.domains || {}).filter(([, enabled]) => enabled);
-    if (enabledDomains.length === 0) {
-      showToast('Choose at least one chaos module.');
-      return;
-    }
-
     if (chaosConfig.outputMode === 'lua-loop') {
+      if (enabledDomains.length === 0 && !chaosConfig.luaSpawnUnits) {
+        showToast('Choose at least one chaos module or enable custom unit spawning.');
+        return;
+      }
       const module = buildChaosTweakModule(chaosConfig, { tweaks, soundOptions });
       transactProject(current => {
         const existing = (current.tweakModules || []).filter(item => item?.id !== CHAOS_MODULE_ID);
@@ -500,6 +499,11 @@ export function useMutatorToolsController({
       });
       setShowRandomPanel(false);
       showToast(`Installed Chaos Lua module (seed: ${chaosConfig.seed}).`);
+      return;
+    }
+
+    if (enabledDomains.length === 0) {
+      showToast('Choose at least one chaos module.');
       return;
     }
 

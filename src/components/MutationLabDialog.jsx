@@ -425,6 +425,17 @@ export default function MutationLabDialog({
                 <div><span>Lua size</span><strong>{luaPreview.length.toLocaleString()} B</strong></div>
                 <div><span>Slots</span><strong>1 field</strong></div>
               </div>
+              {config.luaSpawnUnits && (
+                <div className="mutation-lab__lua-spawn-summary">
+                  <strong>
+                    Spawns {config.spawnCount || 3} unique custom {(config.spawnCount || 3) === 1 ? 'unit' : 'units'} across 8 archetypes
+                  </strong>
+                  <small>
+                    Placement: {activeSpawnTargetLabel} · Shuffled without replacement
+                    {(config.factionFilter || 'all') === 'scav' ? ' · Auto-falls back to regular combat hulls if BAR Scav pool is small' : ''}
+                  </small>
+                </div>
+              )}
               <div className="mutation-lab__preview-bar">
                 <span className="mutation-lab__label">Generated tweakdefs Lua</span>
                 <div className="mutation-lab__preview-actions">
