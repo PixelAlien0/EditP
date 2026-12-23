@@ -737,4 +737,146 @@ describe('chaosRandomizer', () => {
     expect(preflight.items.filter(i => i.level === 'blocker' || i.level === 'warning')).toEqual([]);
     expect(preflight.status).toBe('ready');
   });
+
+  it('excludes scavenger bosses and immobile turrets at BAR tweakdefs time and derives tier anger from metalcost', () => {
+    const baseCfg = {
+      ...createDefaultChaosConfig('seed-a'),
+      factionFilter: 'scav',
+      intensity: 'cursed',
+      luaSpawnUnits: true,
+      spawnCount: 10,
+      spawnTarget: 'scav',
+      spawnWeaponSwap: true,
+      autoBalanceCost: false,
+      domains: {
+        durability: true,
+        economy: false,
+        mobility: false,
+        weapons: true,
+        colorRave: false,
+        soundShuffle: false,
+        weaponSwap: false,
+      },
+    };
+    const luaA = generateChaosLuaModule(baseCfg);
+    const luaB = generateChaosLuaModule({ ...baseCfg, seed: 'seed-b' });
+    expect(Math.ceil(luaA.length / 3) * 4).toBeLessThan(16384);
+
+    const runWithLua = code => {
+      const L = lauxlib.luaL_newstate();
+      lualib.luaL_openlibs(L);
+      const fixture = `
+        UnitDefs = {
+          armscavengerbossv2_veryeasy = { name = "Boss VE", health = 400000, metalcost = 50000, speed = 37.5, weapondefs = { bw = { damage = { default = 5000 }, range = 900, reloadtime = 1 } } },
+          armscavengerbossv2_easy = { name = "Boss E", health = 600000, metalcost = 50000, speed = 37.5, weapondefs = { bw = { damage = { default = 6000 }, range = 900, reloadtime = 1 } } },
+          armscavengerbossv2_normal = { name = "Boss N", health = 800000, metalcost = 50000, speed = 37.5, weapondefs = { bw = { damage = { default = 7000 }, range = 900, reloadtime = 1 } } },
+          armscavengerbossv2_hard = { name = "Boss H", health = 1200000, metalcost = 50000, speed = 37.5, weapondefs = { bw = { damage = { default = 8000 }, range = 900, reloadtime = 1 } } },
+          armscavengerbossv2_veryhard = { name = "Boss VH", health = 1600000, metalcost = 50000, speed = 37.5, weapondefs = { bw = { damage = { default = 9000 }, range = 900, reloadtime = 1 } } },
+          armscavengerbossv2_epic = { name = "Boss Epic", health = 2000000, metalcost = 50000, speed = 37.5, weapondefs = { bw = { damage = { default = 10000 }, range = 900, reloadtime = 1 } } },
+          scavengerbossv4 = { name = "Boss V4", health = 240000, metalcost = 50000, speed = 37.5, weapondefs = { bw = { damage = { default = 4000 }, range = 900, reloadtime = 1 } } },
+          scavengerbossv5 = { name = "Boss V5", health = 1520000, metalcost = 50000, speed = 37.5, weapondefs = { bw = { damage = { default = 9000 }, range = 900, reloadtime = 1 } } },
+          corscavdtf = { name = "Scav DTF", health = 1610, metalcost = 300, speed = 0, weapondefs = { fw = { damage = { default = 50 }, range = 220, reloadtime = 0.2 } } },
+          corscavdtl = { name = "Scav DTL", health = 1330, metalcost = 300, speed = 0, weapondefs = { lw = { damage = { default = 80 }, range = 400, reloadtime = 0.5 } } },
+          corscavdtm = { name = "Scav DTM", health = 1610, metalcost = 300, speed = 0, weapondefs = { mw = { damage = { default = 100 }, range = 550, reloadtime = 1.0 } } },
+          armpw = { name = "Pawn", health = 320, metalcost = 54, speed = 87, weapondefs = { w = { damage = { default = 30 }, range = 180, reloadtime = 0.3 } } },
+          armflash = { name = "Stout", health = 600, metalcost = 110, speed = 101, weapondefs = { w = { damage = { default = 40 }, range = 200, reloadtime = 0.4 } } },
+          corak = { name = "Grunt", health = 310, metalcost = 52, speed = 85, weapondefs = { w = { damage = { default = 28 }, range = 190, reloadtime = 0.3 } } },
+          corraid = { name = "Brute", health = 950, metalcost = 210, speed = 78, weapondefs = { w = { damage = { default = 75 }, range = 260, reloadtime = 0.7 } } },
+          legkark = { name = "Kark", health = 1100, metalcost = 310, speed = 42, weapondefs = { w = { damage = { default = 110 }, range = 320, reloadtime = 0.9 } } },
+          armbull = { name = "Bull", health = 4500, metalcost = 1000, speed = 62, weapondefs = { w = { damage = { default = 260 }, range = 420, reloadtime = 1.3 } } },
+          corpyro = { name = "Fiend", health = 1050, metalcost = 220, speed = 82, weapondefs = { w = { damage = { default = 60 }, range = 140, reloadtime = 0.1 } } },
+          legfort = { name = "Fort", health = 22000, metalcost = 5600, speed = 93, weapondefs = { w = { damage = { default = 650 }, range = 520, reloadtime = 1.1 } } },
+          armfido = { name = "Hound", health = 1250, metalcost = 300, speed = 69, weapondefs = { w = { damage = { default = 160 }, range = 500, reloadtime = 1.5 } } },
+          corgol = { name = "Tzar", health = 7500, metalcost = 1700, speed = 48, weapondefs = { w = { damage = { default = 520 }, range = 480, reloadtime = 2.0 } } },
+        }
+        UnitDefNames = {}
+        ${code}
+        local list, bases, badCount, legfortMinAnger = {}, {}, 0, -1
+        for id, u in pairs(UnitDefs) do
+          if id:sub(1, 6) == "chaos_" then
+            local base = id:match("^chaos_(.-)_%d+$")
+            if base:find("boss") or base:find("corscavdt") or u.customparams.scavcustomsquad ~= true then badCount = badCount + 1 end
+            bases[base] = true
+            list[#list+1] = id .. ":" .. (u.name or "")
+            if base == "legfort" then legfortMinAnger = u.customparams.scavsquadminanger or -1 end
+          end
+        end
+        table.sort(list)
+        local unique = 0
+        for _ in pairs(bases) do unique = unique + 1 end
+        return #list, unique, badCount, legfortMinAnger, table.concat(list, "|")
+      `;
+      expect(lauxlib.luaL_dostring(L, to_luastring(fixture))).toBe(lua.LUA_OK);
+      const sig = lua.lua_tojsstring(L, -1);
+      const legfortMinAnger = lua.lua_tonumber(L, -2);
+      const badCount = lua.lua_tonumber(L, -3);
+      const unique = lua.lua_tonumber(L, -4);
+      const count = lua.lua_tonumber(L, -5);
+      return { count, unique, badCount, legfortMinAnger, sig };
+    };
+
+    const resA = runWithLua(luaA);
+    const resB = runWithLua(luaB);
+    expect(resA.count).toBe(10);
+    expect(resA.unique).toBe(10);
+    expect(resA.badCount).toBe(0);
+    expect(resA.legfortMinAnger).toBeGreaterThanOrEqual(55);
+    expect(resA.sig).not.toBe(resB.sig);
+
+    const mod = buildChaosTweakModule(baseCfg);
+    const knownUnitIds = [
+      'armscavengerbossv2_epic', 'scavengerbossv4', 'scavengerbossv5',
+      'corscavdtf', 'corscavdtl', 'corscavdtm',
+      'armpw', 'armflash', 'corak', 'corraid', 'legkark', 'armbull', 'corpyro', 'legfort', 'armfido', 'corgol',
+    ];
+    const analysis = analyzeTweakPackage([mod], { knownUnitIds });
+    const preflight = buildCompatibilityPreflight({
+      tweakModules: [mod],
+      packageAnalysis: analysis,
+      knownUnitIds,
+      validationIssues: [],
+      compiledModules: { slots: [], units: { required: 0, maximum: 30 }, defs: { required: 1, maximum: 30 } },
+    });
+    expect(analysis.unknownCustomParameters).toEqual([]);
+    expect(preflight.items.filter(i => i.level === 'blocker' || i.level === 'warning')).toEqual([]);
+    expect(preflight.status).toBe('ready');
+  });
+
+  it('excludes bosses and immobile turrets when generating editable Scav wave custom units', () => {
+    const db = {
+      armscavengerbossv2_epic: {
+        health: 2000000, metalcost: 50000, energycost: 900000, buildtime: 500000, maxvelocity: 37.5,
+        weaponSlots: [{ slot: 1, defKey: 'bossgun', damage: 10000, range: 900, reload: 1 }],
+      },
+      raptor_queen_epic: {
+        health: 1800000, metalcost: 50000, energycost: 900000, buildtime: 500000, maxvelocity: 35,
+        weaponSlots: [{ slot: 1, defKey: 'queengun', damage: 9000, range: 800, reload: 1 }],
+      },
+      corscavdtf: {
+        health: 1610, metalcost: 300, energycost: 1500, buildtime: 2400, maxvelocity: 0,
+        weaponSlots: [{ slot: 1, defKey: 'dtfgun', damage: 60, range: 220, reload: 0.2 }],
+      },
+      scav_armflash: {
+        health: 600, metalcost: 110, energycost: 1000, buildtime: 1800, maxvelocity: 101,
+        weaponSlots: [{ slot: 1, defKey: 'emg', damage: 40, range: 200, reload: 0.4 }],
+      },
+    };
+    const res = generateRandomCustomUnits(
+      [
+        { id: 'armscavengerbossv2_epic', name: 'Boss Epic' },
+        { id: 'raptor_queen_epic', name: 'Queen Epic' },
+        { id: 'corscavdtf', name: 'Scav DTF' },
+        { id: 'scav_armflash', name: 'Scav Stout' },
+      ],
+      db,
+      {
+        ...createDefaultChaosConfig('no-boss-spawn'),
+        factionFilter: 'scav',
+        spawnTarget: 'scav',
+        spawnCount: 3,
+      },
+    );
+    expect(res.clones).toHaveLength(3);
+    expect(res.clones.every(c => c.baseId === 'scav_armflash')).toBe(true);
+  });
 });

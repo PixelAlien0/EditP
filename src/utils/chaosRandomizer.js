@@ -362,6 +362,10 @@ function isUtilityMechanicUnit(unitId) {
   return /(?:beacon|spawner|droppod|lootbox|safearea|meteor|meteorite|airdrop)/i.test(String(unitId || ''));
 }
 
+function isBossUnit(unitId) {
+  return /(?:boss|queen)/i.test(String(unitId || ''));
+}
+
 function isCombatWeaponSlot(slot) {
   if (!slot) return false;
   if (slot.isShield) return false;
@@ -888,12 +892,18 @@ export function generateChaosLuaModule(config = {}, options = {}) {
       `local arch={${archLua}}`,
       'local sPool,sAll={},{}',
     );
+    const needMob = spawnTarget === 'scav';
+    lines.push(
+      'local function isBoss(id) local il=tostring(id):lower() return il:find("boss") or il:find("queen") end',
+      ...(needMob ? ['local function isMob(u) return (type(u.speed)=="number" and u.speed>0) or (type(u.maxvelocity)=="number" and u.maxvelocity>0) end'] : []),
+    );
+    const mobCheck = needMob ? ' and isMob(u)' : '';
     if (factionFilter === 'scav') {
       lines.push(
         'local fPool,fAll={},{}',
         'for _,id in ipairs(ids) do',
         'local u=UnitDefs[id]',
-        `if ${nonFactionGuard} and type(u.health)=="number" and u.health>0 then`,
+        `if ${nonFactionGuard} and not isBoss(id)${mobCheck} and type(u.health)=="number" and u.health>0 then`,
         'local cw=cntCombat(u)',
         'if matchFaction(id,u) then',
         'if cw>=1 then sAll[#sAll+1]=id end',
@@ -917,7 +927,7 @@ export function generateChaosLuaModule(config = {}, options = {}) {
       lines.push(
         'for _,id in ipairs(ids) do',
         'local u=UnitDefs[id]',
-        `if ${unitGuard} and type(u.health)=="number" and u.health>0 then`,
+        `if ${unitGuard} and not isBoss(id)${mobCheck} and type(u.health)=="number" and u.health>0 then`,
         'local cw=cntCombat(u)',
         'if cw>=1 then sAll[#sAll+1]=id end',
         `if cw>=${minCw} then sPool[#sPool+1]=id end`,
@@ -931,14 +941,16 @@ export function generateChaosLuaModule(config = {}, options = {}) {
       lines.push(
         'local pool={}',
         'for _,id in ipairs(ids) do local u=UnitDefs[id]',
-        `if ${unitGuard} and type(u.weapondefs)=="table" then for _,wk in ipairs(wkSort(u.weapondefs)) do if isCombat(wk,u.weapondefs[wk]) then pool[#pool+1]={id=id,wd=u.weapondefs[wk],m=fm(u,wk)} end end end end`,
+        `if ${unitGuard} and not isBoss(id) and type(u.weapondefs)=="table" then for _,wk in ipairs(wkSort(u.weapondefs)) do if isCombat(wk,u.weapondefs[wk]) then pool[#pool+1]={id=id,wd=u.weapondefs[wk],m=fm(u,wk)} end end end end`,
       );
+    } else if (spawnWeaponSwap && domains.weaponSwap && factionFilter === 'scav') {
+      lines.push('local fp={} for _,e in ipairs(pool) do if not isBoss(e.id) then fp[#fp+1]=e end end pool=fp');
     }
     if (spawnWeaponSwap && factionFilter === 'scav') {
       lines.push(
-        'if #pool<2 then',
+        'if #pool<6 then',
         'for _,id in ipairs(ids) do local u=UnitDefs[id]',
-        `if ${nonFactionGuard} and type(u.weapondefs)=="table" then for _,wk in ipairs(wkSort(u.weapondefs)) do if isCombat(wk,u.weapondefs[wk]) then pool[#pool+1]={id=id,wd=u.weapondefs[wk],m=fm(u,wk)} end end end end`,
+        `if ${nonFactionGuard} and not isBoss(id) and type(u.weapondefs)=="table" then for _,wk in ipairs(wkSort(u.weapondefs)) do if isCombat(wk,u.weapondefs[wk]) then pool[#pool+1]={id=id,wd=u.weapondefs[wk],m=fm(u,wk)} end end end end`,
         'end',
       );
     }
@@ -989,12 +1001,13 @@ export function generateChaosLuaModule(config = {}, options = {}) {
     );
     if (spawnTarget === 'scav' || spawnTarget === 'both') {
       lines.push(
-        '    local tl=tonumber(u.customparams.techlevel) or 1',
-        '    u.customparams.scavcustomsquad=true u.customparams.scavsquadrarity=a[11]',
-        '    u.customparams.scavsquadminanger=tl>=4 and 75 or (tl==3 and 55 or (tl==2 and 30 or 5))',
-        '    u.customparams.scavsquadmaxanger=tl>=4 and 100 or (tl==3 and 95 or (tl==2 and 75 or 45))',
-        '    u.customparams.scavsquadweight=100 u.customparams.scavsquadunitsamount=tl>=4 and 1 or (tl==3 and 3 or (tl==2 and 5 or 8))',
-        '    u.customparams.scavsquadbehavior=a[10] u.customparams.scavsquadbehaviorchance=1 u.customparams.scavsquadbehaviordistance=1000',
+        'local mc=tonumber(u.metalcost) or 0',
+        'local tl=tonumber(u.customparams.techlevel) or (mc>=25000 and 4 or (mc>=3000 and 3 or (mc>=450 and 2 or 1)))',
+        'u.customparams.scavcustomsquad=true u.customparams.scavsquadrarity=a[11]',
+        'u.customparams.scavsquadminanger=tl>=4 and 75 or (tl==3 and 55 or (tl==2 and 30 or 5))',
+        'u.customparams.scavsquadmaxanger=tl>=4 and 100 or (tl==3 and 95 or (tl==2 and 75 or 45))',
+        'u.customparams.scavsquadweight=100 u.customparams.scavsquadunitsamount=tl>=4 and 1 or (tl==3 and 3 or (tl==2 and 5 or 8))',
+        'u.customparams.scavsquadbehavior=a[10] u.customparams.scavsquadbehaviorchance=1 u.customparams.scavsquadbehaviordistance=1000',
       );
     }
     if (spawnTarget === 'factory' || spawnTarget === 'both') {
@@ -1101,7 +1114,7 @@ export function generateRandomCustomUnits(allUnitsList, defaultsDb, config = {},
   (existingClones || []).forEach(clone => { if (clone?.newId) usedIds.add(String(clone.newId).toLowerCase()); });
 
   const candidates = (allUnitsList || [])
-    .filter(unit => unit?.id && !unit.isClone && !isUtilityMechanicUnit(unit.id))
+    .filter(unit => unit?.id && !unit.isClone && !isUtilityMechanicUnit(unit.id) && !isBossUnit(unit.id))
     .map(unit => ({ unit, defaults: defaultsDb?.[unit.id] }))
     .filter(({ unit, defaults }) => (
       defaults
@@ -1110,9 +1123,13 @@ export function generateRandomCustomUnits(allUnitsList, defaultsDb, config = {},
     ))
     .sort((a, b) => String(a.unit.id).localeCompare(String(b.unit.id)));
 
-  const combatCandidates = candidates.filter(({ defaults }) => (
+  const rawCombatCandidates = candidates.filter(({ defaults }) => (
     Array.isArray(defaults.weaponSlots) && defaults.weaponSlots.some(isCombatWeaponSlot)
   ));
+  const mobileCombatCandidates = rawCombatCandidates.filter(({ defaults }) => isPositiveFinite(defaults.maxvelocity));
+  const combatCandidates = (spawnTarget === 'scav' && mobileCombatCandidates.length > 0)
+    ? mobileCombatCandidates
+    : rawCombatCandidates;
   const multiCandidates = combatCandidates.filter(({ defaults }) => (
     defaults.weaponSlots.filter(isCombatWeaponSlot).length >= 2
   ));
