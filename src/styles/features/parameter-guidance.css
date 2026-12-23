@@ -137,7 +137,7 @@
 .parameter-relationship-panel.is-empty small,
 .parameter-relationship-copy > small {
   color: var(--color-text-muted);
-  font-size: 9px;
+  font-size: 10px;
   line-height: var(--line-height-ui);
   text-wrap: pretty;
 }
@@ -163,7 +163,7 @@
   background: var(--color-surface-raised);
   color: var(--color-text-muted);
   font-family: var(--font-ui);
-  font-size: 8px;
+  font-size: 10px;
   font-style: normal;
   font-weight: 650;
   line-height: 1;
@@ -256,7 +256,7 @@
 
 .before-after-value small {
   color: var(--color-text-muted);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 600;
   letter-spacing: .06em;
   text-transform: uppercase;

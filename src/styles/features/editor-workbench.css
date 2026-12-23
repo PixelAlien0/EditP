@@ -170,13 +170,13 @@
   border-radius: var(--radius-xs);
   background: var(--color-surface-muted);
   color: var(--color-text-strong);
-  font: 700 9px/1 var(--font-mono);
+  font: 700 10px/1 var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
 .workspace-pane-rail-label {
   color: var(--color-text-muted);
-  font: 700 9px/1 var(--font-mono);
+  font: 700 10px/1 var(--font-mono);
   letter-spacing: .12em;
   text-transform: uppercase;
   writing-mode: vertical-rl;
@@ -291,7 +291,7 @@
 .main-layout.editor-shell .editor-section-tabs .workspace-tab-btn > small {
   display: block;
   color: var(--color-text-muted);
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .main-layout.editor-shell .editor-section-tabs .workspace-tab-btn.active > small {
@@ -491,7 +491,7 @@
   border-radius: 0;
   background: transparent;
   color: var(--color-text-muted);
-  font: 700 8px/1 var(--font-mono);
+  font: 700 10px/1 var(--font-mono);
   letter-spacing: .06em;
 }
 
@@ -540,7 +540,7 @@
   border-radius: var(--radius-xs);
   background: transparent;
   color: var(--color-text-muted);
-  font: 650 9px/1 var(--font-mono);
+  font: 650 10px/1 var(--font-mono);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -651,7 +651,7 @@
   border-radius: var(--radius-xs);
   background: var(--color-accent-soft);
   color: var(--color-accent-strong);
-  font: 650 8px/1 var(--font-mono);
+  font: 650 10px/1 var(--font-mono);
   letter-spacing: .03em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -816,7 +816,7 @@
   padding: 3px 5px;
   border-radius: 0;
   background: transparent;
-  font: 700 9px/1 var(--font-mono);
+  font: 700 10px/1 var(--font-mono);
 }
 
 .editor-inspector-content {
@@ -937,7 +937,7 @@
 .inspector-identity-reference dt {
   margin-bottom: var(--space-1);
   color: var(--color-text-muted);
-  font: 700 8px/1.2 var(--font-mono);
+  font: 700 10px/1.2 var(--font-mono);
   text-transform: uppercase;
 }
 
@@ -1013,7 +1013,7 @@
 .inspector-compare-metrics dt {
   margin-bottom: var(--space-1);
   color: var(--color-text-muted);
-  font: 700 8px/1.2 var(--font-mono);
+  font: 700 10px/1.2 var(--font-mono);
   text-transform: uppercase;
 }
 
@@ -1091,7 +1091,7 @@
 .inspector-compare-item__heading > small {
   padding-top: 2px;
   color: var(--color-text-muted);
-  font: 700 9px/1 var(--font-mono);
+  font: 700 10px/1 var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1133,7 +1133,7 @@
 
 .inspector-compare-values small {
   color: var(--color-text-muted);
-  font: 700 8px/1 var(--font-mono);
+  font: 700 10px/1 var(--font-mono);
   text-transform: uppercase;
 }
 
@@ -1438,7 +1438,7 @@
   border-radius: 0;
   background: transparent;
   color: var(--color-accent-strong);
-  font: 700 8px/1 var(--font-mono);
+  font: 700 10px/1 var(--font-mono);
 }
 
 .editor-inspector.is-collapsed > .workspace-pane-rail-label { margin-top: var(--space-3); }
@@ -1537,7 +1537,7 @@
   color: var(--t2);
   gap: var(--sp-lg);
   border: 1px dashed var(--b0);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   margin: var(--sp-lg);
   padding: 48px;
 }

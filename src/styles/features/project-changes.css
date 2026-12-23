@@ -29,7 +29,7 @@
 .lobby-limit-indicator > span,
 .encoding-contract > span {
   color: var(--color-accent-strong);
-  font: 700 9px/var(--line-height-ui) var(--font-mono);
+  font: 700 10px/var(--line-height-ui) var(--font-mono);
   text-transform: uppercase;
 }
 
@@ -68,7 +68,7 @@
 }
 
 .changes-context-summary__status span {
-  font-size: 9px;
+  font-size: 10px;
   text-transform: uppercase;
 }
 
@@ -146,7 +146,7 @@
 
 .change-health-copy .change-health-eyebrow {
   color: var(--color-text-muted);
-  font: 700 9px/var(--line-height-ui) var(--font-mono);
+  font: 700 10px/var(--line-height-ui) var(--font-mono);
   text-transform: uppercase;
 }
 
@@ -179,7 +179,7 @@
 .change-health-budget > span {
   grid-column: 1 / -1;
   color: var(--color-text-muted);
-  font: 700 8px/var(--line-height-ui) var(--font-mono);
+  font: 700 10px/var(--line-height-ui) var(--font-mono);
   text-transform: uppercase;
 }
 
@@ -191,7 +191,7 @@
 
 .change-health-budget small {
   color: var(--color-text-muted);
-  font: 500 8px/1 var(--font-mono);
+  font: 500 10px/1 var(--font-mono);
 }
 
 .changes-summary-grid {
@@ -231,7 +231,7 @@
   overflow: hidden;
   max-width: 100%;
   color: var(--color-text-muted);
-  font: 650 9px/var(--line-height-ui) var(--font-ui);
+  font: 650 10px/var(--line-height-ui) var(--font-ui);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -244,7 +244,7 @@
 
 .changes-summary-card > small {
   color: var(--color-accent-strong);
-  font: 600 8px/var(--line-height-ui) var(--font-mono);
+  font: 600 10px/var(--line-height-ui) var(--font-mono);
   text-transform: uppercase;
 }
 
@@ -296,7 +296,7 @@
 
 .drawer-field label {
   color: var(--color-text-muted);
-  font: 700 9px/var(--line-height-ui) var(--font-ui);
+  font: 700 10px/var(--line-height-ui) var(--font-ui);
 }
 
 .project-metadata-card input,
@@ -347,7 +347,7 @@
 .expert-toggle-row small {
   overflow: hidden;
   color: var(--color-text-muted);
-  font: 500 9px/var(--line-height-ui) var(--font-ui);
+  font: 500 10px/var(--line-height-ui) var(--font-ui);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -388,7 +388,7 @@
 .compiled-package-status span,
 .compiled-package-status small {
   color: var(--color-text-muted);
-  font: 650 8px/var(--line-height-ui) var(--font-mono);
+  font: 650 10px/var(--line-height-ui) var(--font-mono);
   text-transform: uppercase;
 }
 .compiled-package-status strong {
@@ -417,7 +417,7 @@
 
 .compiled-slot-lane > span {
   color: var(--color-text-muted);
-  font: 650 8px/var(--line-height-ui) var(--font-mono);
+  font: 650 10px/var(--line-height-ui) var(--font-mono);
   text-transform: uppercase;
 }
 
@@ -438,7 +438,7 @@
   background: var(--color-surface-raised);
   color: var(--color-text-muted);
   cursor: pointer;
-  font: 650 8px/1 var(--font-mono);
+  font: 650 10px/1 var(--font-mono);
 }
 
 .compiled-slot-lane button:hover { border-color: var(--color-border-strong); color: var(--color-text-strong); }
@@ -463,7 +463,7 @@
   background: transparent;
   color: var(--color-text-muted);
   cursor: pointer;
-  font: 650 9px/var(--line-height-ui) var(--font-ui);
+  font: 650 10px/var(--line-height-ui) var(--font-ui);
 }
 
 .compiled-output-tab:last-child { border-right: 0; }
@@ -491,7 +491,7 @@
 
 .compiled-output-section .code-block-title {
   color: color-mix(in srgb, var(--color-text-on-dark) 72%, transparent);
-  font: 700 8px/var(--line-height-ui) var(--font-mono);
+  font: 700 10px/var(--line-height-ui) var(--font-mono);
   text-transform: uppercase;
 }
 
@@ -559,7 +559,7 @@
 
 .drawer-validation-card header small {
   color: var(--color-warning);
-  font: 700 8px/var(--line-height-ui) var(--font-mono);
+  font: 700 10px/var(--line-height-ui) var(--font-mono);
   text-transform: uppercase;
 }
 
@@ -588,14 +588,14 @@
 .drawer-validation-item code {
   overflow: hidden;
   color: var(--color-text-strong);
-  font: 650 9px/var(--line-height-ui) var(--font-mono);
+  font: 650 10px/var(--line-height-ui) var(--font-mono);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .drawer-validation-item > div > span {
   color: var(--color-text-muted);
-  font: 600 8px/var(--line-height-ui) var(--font-mono);
+  font: 600 10px/var(--line-height-ui) var(--font-mono);
 }
 
 .drawer-validation-message {
@@ -640,13 +640,13 @@
 .lobby-limit-indicator small,
 .encoding-contract small {
   color: var(--color-text-muted);
-  font: 500 9px/var(--line-height-ui) var(--font-ui);
+  font: 500 10px/var(--line-height-ui) var(--font-ui);
 }
 
 .lobby-limit-indicator b {
   margin-top: var(--space-1);
   color: var(--color-success);
-  font: 700 8px/var(--line-height-ui) var(--font-mono);
+  font: 700 10px/var(--line-height-ui) var(--font-mono);
   text-transform: uppercase;
 }
 

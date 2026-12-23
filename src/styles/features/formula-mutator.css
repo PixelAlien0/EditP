@@ -215,7 +215,7 @@
 .formula-mutator__unit-cell img {
   width: 24px;
   height: 24px;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   object-fit: contain;
 }
 

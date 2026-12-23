@@ -20,7 +20,7 @@
 :is(.weapondef-source-picker__results, .weapondef-catalog__list) :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :is(.weapondef-source-picker__results, .weapondef-catalog__list) strong { color: var(--color-text-strong); font-size: var(--font-size-xs); }
 :is(.weapondef-source-picker__results, .weapondef-catalog__list) small { color: var(--color-text-muted); font: var(--font-size-xs)/1.2 var(--font-mono); }
-.weapondef-source-picker__results em { flex: 0 0 auto; color: var(--color-accent-strong); font: 700 8px/1 var(--font-mono); font-style: normal; text-transform: uppercase; }
+.weapondef-source-picker__results em { flex: 0 0 auto; color: var(--color-accent-strong); font: 700 10px/1 var(--font-mono); font-style: normal; text-transform: uppercase; }
 .weapondef-source-picker__results > p { padding: var(--space-3); }
 .weapondef-source-picker__selection { margin: 0; padding: var(--space-2) var(--space-3); background: var(--color-surface-accent-subtle); font-size: var(--font-size-xs); }
 .weapondef-source-picker__selection strong { color: var(--color-text-strong); }
@@ -36,7 +36,7 @@
 :is(.weapondef-source-picker__results > button, .weapondef-catalog__status-group button, .weapondef-catalog__list > button):focus-visible { outline: 2px solid var(--color-accent-strong); outline-offset: -2px; }
 .weapondef-catalog__list > button > span:nth-child(2) { min-width: 0; display: grid; gap: 2px; }
 .weapondef-catalog__entry-status { min-width: max-content; display: flex; align-items: center; gap: var(--space-2); }
-.weapondef-catalog__entry-status > small { color: var(--color-text-muted); font: 700 8px/1 var(--font-mono); text-transform: uppercase; }
+.weapondef-catalog__entry-status > small { color: var(--color-text-muted); font: 700 10px/1 var(--font-mono); text-transform: uppercase; }
 .weapondef-insights dd.is-ready { color: var(--color-success); }
 .weapondef-insights dd.is-review { color: var(--color-warning); }
 .weapondef-insights dd.is-error { color: var(--color-danger); }
@@ -80,7 +80,7 @@
 .weapondef-insights { padding-bottom: var(--space-5); overflow-y: auto; border-left: 1px solid var(--color-border); }
 .weapondef-insights__metrics { margin: 0; display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--color-border); }
 .weapondef-insights__metrics > div { min-width: 0; padding: var(--space-4) var(--space-5); display: grid; gap: var(--space-2); border-right: 1px solid var(--color-border-subtle); border-bottom: 1px solid var(--color-border-subtle); }
-.weapondef-insights__metrics dt, .weapondef-insights__route small { color: var(--color-text-muted); font: 700 8px/1 var(--font-mono); text-transform: uppercase; }
+.weapondef-insights__metrics dt, .weapondef-insights__route small { color: var(--color-text-muted); font: 700 10px/1 var(--font-mono); text-transform: uppercase; }
 .weapondef-insights__metrics dd { margin: 0; color: var(--color-text-strong); font: 600 var(--font-size-lg)/1 var(--font-display); }
 .weapondef-insights > section { padding: var(--space-4) var(--space-5); display: grid; gap: var(--space-3); border-bottom: 1px solid var(--color-border); }
 .weapondef-insights h4 { color: var(--color-text-strong); font-size: var(--font-size-xs); text-transform: uppercase; }

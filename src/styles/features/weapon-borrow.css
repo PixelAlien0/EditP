@@ -70,7 +70,7 @@
 .weapon-swap-welcome > span,
 .weapon-swap-empty > span {
   color: var(--color-accent-strong);
-  font: 700 9px/1.2 var(--font-mono);
+  font: 700 10px/1.2 var(--font-mono);
   letter-spacing: .09em;
   text-transform: uppercase;
 }
@@ -94,7 +94,7 @@
   border-radius: 0;
   background: transparent;
   color: var(--color-accent-strong);
-  font: 700 9px/1 var(--font-mono);
+  font: 700 10px/1 var(--font-mono);
   letter-spacing: .05em;
   text-transform: uppercase;
 }
@@ -179,7 +179,7 @@
   border-radius: var(--radius-xs);
   background: transparent;
   color: var(--color-text-muted);
-  font: 700 9px/1 var(--font-ui);
+  font: 700 10px/1 var(--font-ui);
   cursor: pointer;
 }
 
@@ -204,7 +204,7 @@
 
 .weapon-swap-search-field > span {
   color: var(--color-text-muted);
-  font: 700 9px/1.2 var(--font-ui);
+  font: 700 10px/1.2 var(--font-ui);
   letter-spacing: .06em;
   text-transform: uppercase;
 }
@@ -320,7 +320,7 @@
 .weapon-swap-unit-copy code {
   overflow: hidden;
   color: var(--color-text-muted);
-  font: 500 9px/1.2 var(--font-mono);
+  font: 500 10px/1.2 var(--font-mono);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -389,7 +389,7 @@
 
 .weapon-swap-source-copy > span {
   color: var(--color-text-muted);
-  font: 700 9px/1 var(--font-ui);
+  font: 700 10px/1 var(--font-ui);
   letter-spacing: .07em;
   text-transform: uppercase;
 }
@@ -406,7 +406,7 @@
 .weapon-swap-source-copy code {
   overflow: hidden;
   color: var(--color-accent-strong);
-  font: 600 9px/1.2 var(--font-mono);
+  font: 600 10px/1.2 var(--font-mono);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -488,7 +488,7 @@
   border-radius: 0;
   background: transparent;
   color: var(--color-text-muted);
-  font: 700 8px/1 var(--font-ui);
+  font: 700 10px/1 var(--font-ui);
   letter-spacing: .04em;
   text-transform: uppercase;
 }
@@ -515,7 +515,7 @@
 .weapon-swap-metric-label {
   grid-column: 1 / -1;
   color: var(--color-text-muted);
-  font: 700 8px/1.2 var(--font-ui);
+  font: 700 10px/1.2 var(--font-ui);
   letter-spacing: .06em;
   text-transform: uppercase;
 }
@@ -530,7 +530,7 @@
 
 .weapon-swap-metric-delta {
   color: var(--color-text-muted);
-  font: 700 9px/1.1 var(--font-mono);
+  font: 700 10px/1.1 var(--font-mono);
   white-space: nowrap;
 }
 
@@ -714,7 +714,7 @@
   justify-content: center;
   border: 0;
   border-radius: 0;
-  font: 700 8px/1 var(--font-mono);
+  font: 700 10px/1 var(--font-mono);
   opacity: .8;
 }
 
@@ -791,7 +791,7 @@
 .weapon-swap-custom-item code,
 .weapon-swap-custom-item small {
   color: var(--color-text-muted);
-  font: 600 9px/1.2 var(--font-mono);
+  font: 600 10px/1.2 var(--font-mono);
 }
 
 .weapon-swap-custom-list__empty {
@@ -885,7 +885,7 @@
 .weapon-swap-custom-detail dt,
 .weapon-swap-custom-detail section > div span {
   color: var(--color-text-muted);
-  font: 700 8px/1.2 var(--font-ui);
+  font: 700 10px/1.2 var(--font-ui);
   letter-spacing: .06em;
   text-transform: uppercase;
 }
@@ -898,7 +898,7 @@
 
 .weapon-swap-custom-detail dl small {
   color: var(--color-text-muted);
-  font: 500 9px/1.2 var(--font-ui);
+  font: 500 10px/1.2 var(--font-ui);
 }
 
 .weapon-swap-custom-detail > section {
@@ -1017,7 +1017,7 @@
 .weapon-substitution-copy > span:first-child {
   color: var(--color-text-muted);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: 10px;
   font-weight: 650;
   letter-spacing: .08em;
   line-height: 1.2;
@@ -1050,7 +1050,7 @@
   background: transparent;
   color: var(--color-text-muted);
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 600;
   letter-spacing: .04em;
   line-height: 1.25;
@@ -1084,7 +1084,7 @@
   overflow: hidden;
   color: var(--color-text-muted);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1106,7 +1106,7 @@
   padding: 6px 10px;
   border-radius: var(--radius-sm);
   font-family: var(--font-ui);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 650;
   letter-spacing: 0;
   text-transform: none;

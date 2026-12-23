@@ -68,7 +68,7 @@
 
 .compatibility-preflight__scope span {
   color: var(--color-text-muted);
-  font: 700 9px/1 var(--font-mono);
+  font: 700 10px/1 var(--font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -151,7 +151,7 @@
   border-radius: calc(var(--radius-sm) - 2px);
   background: transparent;
   color: var(--color-text-muted);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 650;
   cursor: pointer;
 }
@@ -165,14 +165,14 @@
 .compatibility-preflight__toolbar button small {
   min-width: 16px;
   color: inherit;
-  font: 700 8px/1 var(--font-mono);
+  font: 700 10px/1 var(--font-mono);
 }
 
 .compatibility-preflight__toolbar p {
   max-width: 360px;
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.45;
   text-align: right;
 }
@@ -226,7 +226,7 @@
 .compatibility-preflight__group > summary small {
   margin-left: auto;
   color: var(--color-text-muted);
-  font: 600 9px/1 var(--font-mono);
+  font: 600 10px/1 var(--font-mono);
 }
 
 .compatibility-preflight__item {
@@ -270,7 +270,7 @@
 
 .compatibility-preflight__item > div > span {
   color: var(--color-text-muted);
-  font: 700 8px/1 var(--font-mono);
+  font: 700 10px/1 var(--font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -296,7 +296,7 @@
 .compatibility-preflight__item p {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.45;
   overflow-wrap: anywhere;
 }

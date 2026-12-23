@@ -58,7 +58,7 @@
 
 .app-header .brand-kicker {
   color: var(--color-accent-strong);
-  font: 700 8px/1.1 var(--font-mono);
+  font: 700 10px/1.1 var(--font-mono);
   text-transform: uppercase;
 }
 
@@ -130,7 +130,7 @@
   display: inline;
   color: var(--color-text-muted);
   opacity: .65;
-  font: 600 9.5px/1 var(--font-mono);
+  font: 600 10px/1 var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -173,7 +173,7 @@
 
 .app-header .workflow-nav__status.is-clear {
   color: var(--color-success);
-  font-size: 9px;
+  font-size: 10px;
 }
 
 /* Utilities are separated by rhythm and dividers, not nested trays. */
@@ -370,7 +370,7 @@
 .app-header .header-tools-menu__eyebrow,
 .app-header .header-tools-menu__group-label {
   color: var(--color-accent-strong);
-  font: 700 8px/1.2 var(--font-mono);
+  font: 700 10px/1.2 var(--font-mono);
   text-transform: uppercase;
 }
 
@@ -382,7 +382,7 @@
 
 .app-header .header-tools-menu__intro > small {
   color: var(--color-text-muted);
-  font: 500 9px/var(--line-height-body) var(--font-ui);
+  font: 500 10px/var(--line-height-body) var(--font-ui);
   text-wrap: pretty;
 }
 
@@ -450,7 +450,7 @@
 .app-header .header-tools-menu button small {
   overflow: hidden;
   color: var(--color-text-muted);
-  font: 500 8px/1.35 var(--font-ui);
+  font: 500 10px/1.35 var(--font-ui);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -472,7 +472,7 @@
   border-radius: var(--radius-xs);
   background: var(--color-surface);
   color: var(--color-text-muted);
-  font: 600 8px/1 var(--font-mono);
+  font: 600 10px/1 var(--font-mono);
 }
 
 .app-header .header-tools-menu :is(button, label):hover,
@@ -499,7 +499,7 @@
   border-color: var(--color-border);
   background: var(--color-surface);
   color: var(--color-text-strong);
-  font: 650 9px/1 var(--font-ui);
+  font: 650 10px/1 var(--font-ui);
 }
 
 @media (max-width: 1700px) {
@@ -632,7 +632,7 @@
 .workflow-eyebrow {
   display: block;
   margin-bottom: var(--space-1);
-  font: 700 9px/1.2 var(--font-mono);
+  font: 700 10px/1.2 var(--font-mono);
   text-transform: uppercase;
 }
 
