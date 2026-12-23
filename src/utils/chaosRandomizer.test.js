@@ -1,0 +1,270 @@
+import { describe, expect, it } from 'vitest';
+import { lua, lauxlib, lualib, to_luastring } from 'fengari';
+import {
+  buildChaosTweakModule,
+  CHAOS_COLOR_PALETTES,
+  CHAOS_MODULE_ID,
+  computeChaosMutations,
+  createDefaultChaosConfig,
+  generateChaosLuaModule,
+} from './chaosRandomizer.js';
+
+const DEFAULTS_DB = {
+  armflash: {
+    health: 1000,
+    metalcost: 200,
+    energycost: 1600,
+    buildtime: 2400,
+    maxvelocity: 3.6,
+    turnrate: 500,
+    sightdistance: 420,
+    weaponSlots: [
+      {
+        slot: 1,
+        def: 'emg',
+        damage: 40,
+        range: 200,
+        reload: 0.4,
+        weaponvelocity: 450,
+        areaofeffect: 16,
+        impulsefactor: 0.2,
+        rgbcolor: '1 1 0',
+        soundstart: 'lasrfir1',
+      },
+    ],
+  },
+  corvoy: {
+    health: 800,
+    metalcost: 0,
+    energycost: 0,
+    buildtime: 0,
+    maxvelocity: 0,
+    turnrate: 0,
+    sightdistance: 320,
+    weaponSlots: [],
+  },
+  corgate: {
+    health: 3200,
+    metalcost: 3500,
+    energycost: 55000,
+    buildtime: 40000,
+    maxvelocity: 0,
+    weaponSlots: [
+      {
+        slot: 1,
+        def: 'repulsor',
+        isShield: true,
+        damage: 0,
+        range: 550,
+        reload: 0,
+      },
+    ],
+  },
+  armpw: {
+    health: 300,
+    metalcost: 46,
+    energycost: 700,
+    buildtime: 1400,
+    maxvelocity: 2.8,
+    turnrate: 990,
+    sightdistance: 400,
+    weaponSlots: [
+      {
+        slot: 1,
+        def: 'emg',
+        damage: 14,
+        range: 180,
+        reload: 0.3,
+        weaponvelocity: 420,
+        areaofeffect: 8,
+        impulsefactor: 0.1,
+      },
+    ],
+  },
+};
+
+function runLuaChaos(luaSource) {
+  const L = lauxlib.luaL_newstate();
+  lualib.luaL_openlibs(L);
+  const fixture = `
+    UnitDefs = {
+      armflash = {
+        health = 1000, metalcost = 200, energycost = 1600, buildtime = 2400,
+        maxvelocity = 3.6, turnrate = 500, sightdistance = 420,
+        weapondefs = {
+          emg = {
+            damage = { default = 40 }, range = 200, reloadtime = 0.4,
+            weaponvelocity = 450, areaofeffect = 16, impulsefactor = 0.2,
+            rgbcolor = "1 1 0", soundstart = "lasrfir1",
+          },
+        },
+        weapons = { { def = "EMG" } },
+      },
+      corgate = {
+        health = 3200, metalcost = 3500, energycost = 55000, buildtime = 40000,
+        maxvelocity = 0,
+        weapondefs = {
+          repulsor = { shield = { power = 3250, radius = 550 }, damage = { default = 0 } },
+        },
+        weapons = { { def = "REPULSOR" } },
+      },
+      free_drone = {
+        health = 50, metalcost = 0, energycost = 0, buildtime = 0,
+        maxvelocity = 4.5,
+        weapondefs = {
+          zap = {
+            damage = { default = 12 }, range = 140, reloadtime = 0.25,
+            weaponvelocity = 600, areaofeffect = 10, impulsefactor = 0.1,
+          },
+        },
+      },
+    }
+    ${luaSource}
+  `;
+  const status = lauxlib.luaL_dostring(L, to_luastring(fixture));
+  if (status !== lua.LUA_OK) {
+    throw new Error(`Lua error: ${lua.lua_tojsstring(L, -1)}`);
+  }
+  const readExpr = expr => {
+    const s = lauxlib.luaL_dostring(L, to_luastring(`return ${expr}`));
+    if (s !== lua.LUA_OK) throw new Error(`Lua read error: ${lua.lua_tojsstring(L, -1)}`);
+    if (lua.lua_isnumber(L, -1)) {
+      const v = lua.lua_tonumber(L, -1);
+      lua.lua_pop(L, 1);
+      return v;
+    }
+    const v = lua.lua_tojsstring(L, -1);
+    lua.lua_pop(L, 1);
+    return v;
+  };
+  return { readExpr };
+}
+
+describe('chaosRandomizer', () => {
+  it('produces identical mutations for the same seed and diverges for different seeds', () => {
+    const targets = [{ id: 'armflash', name: 'Stout' }, { id: 'armpw', name: 'Pawn' }];
+    const configA = createDefaultChaosConfig('seed-alpha-1');
+    configA.protectEdited = false;
+    const configB = createDefaultChaosConfig('seed-beta-2');
+    configB.protectEdited = false;
+
+    const run1 = computeChaosMutations(targets, DEFAULTS_DB, configA);
+    const run2 = computeChaosMutations(targets, DEFAULTS_DB, configA);
+    const run3 = computeChaosMutations(targets, DEFAULTS_DB, configB);
+
+    expect(run1.updates).toEqual(run2.updates);
+    expect(run1.updates).not.toEqual(run3.updates);
+  });
+
+  it('emits real JS numbers, respects clamps, and skips 0-cost/static/shield fields', () => {
+    const targets = [
+      { id: 'armflash', name: 'Stout' },
+      { id: 'corvoy', name: 'Static' },
+      { id: 'corgate', name: 'Shield' },
+    ];
+    const config = {
+      ...createDefaultChaosConfig('clamp-check'),
+      intensity: 'cursed',
+      protectEdited: false,
+    };
+
+    const result = computeChaosMutations(targets, DEFAULTS_DB, config, {
+      rng: () => 0,
+    });
+
+    const byKey = new Map(result.updates.map(u => [`${u.unitId}.${u.key}`, u.value]));
+    expect(typeof byKey.get('armflash.health')).toBe('number');
+    expect(byKey.get('armflash.health')).toBeGreaterThanOrEqual(1);
+    expect(byKey.get('armflash.buildtime')).toBeGreaterThanOrEqual(10);
+    expect(byKey.get('armflash.weapon_slot_1_reload')).toBeGreaterThanOrEqual(0.05);
+    expect(byKey.get('armflash.weapon_slot_1_range')).toBeGreaterThanOrEqual(40);
+    expect(byKey.get('armflash.maxvelocity')).toBeGreaterThanOrEqual(1);
+
+    expect(byKey.has('corvoy.metalcost')).toBe(false);
+    expect(byKey.has('corvoy.energycost')).toBe(false);
+    expect(byKey.has('corvoy.buildtime')).toBe(false);
+    expect(byKey.has('corvoy.maxvelocity')).toBe(false);
+    expect(byKey.has('corgate.weapon_slot_1_damage')).toBe(false);
+  });
+
+  it('protects already-edited units and supports current baseline stacking', () => {
+    const targets = [{ id: 'armflash', name: 'Stout' }, { id: 'armpw', name: 'Pawn' }];
+    const tweaks = { armflash: { health: 5000 } };
+
+    const protectedRes = computeChaosMutations(targets, DEFAULTS_DB, {
+      ...createDefaultChaosConfig('protect-test'),
+      protectEdited: true,
+    }, { tweaks });
+    expect(protectedRes.skippedEditedCount).toBe(1);
+    expect(protectedRes.updates.some(u => u.unitId === 'armflash')).toBe(false);
+    expect(protectedRes.updates.some(u => u.unitId === 'armpw')).toBe(true);
+
+    const stackedRes = computeChaosMutations([{ id: 'armflash', name: 'Stout' }], DEFAULTS_DB, {
+      ...createDefaultChaosConfig('stack-test'),
+      baseline: 'current',
+      protectEdited: false,
+      domains: { durability: true, economy: false, mobility: false, weapons: false },
+    }, { tweaks, rng: () => 1 });
+    expect(stackedRes.updates[0].value).toBe(Math.round(5000 * 1.35));
+  });
+
+  it('supports colorRave, soundShuffle, and autoBalanceCost', () => {
+    const res = computeChaosMutations([{ id: 'armflash', name: 'Stout' }], DEFAULTS_DB, {
+      ...createDefaultChaosConfig('rave-test'),
+      protectEdited: false,
+      autoBalanceCost: true,
+      domains: {
+        durability: true,
+        economy: false,
+        mobility: false,
+        weapons: false,
+        colorRave: true,
+        soundShuffle: true,
+      },
+    }, {
+      soundOptions: ['bertha1', 'lasrfir1', 'xplolrg3'],
+      rng: () => 0.99,
+    });
+
+    const map = new Map(res.updates.map(u => [u.key, u.value]));
+    expect(CHAOS_COLOR_PALETTES.some(p => p.primary === map.get('weapon_slot_1_rgbcolor'))).toBe(true);
+    expect(['bertha1', 'lasrfir1', 'xplolrg3']).toContain(map.get('weapon_slot_1_soundstart'));
+    expect(map.get('metalcost')).toBeGreaterThan(200);
+  });
+
+  it('generates valid deterministic whole-game Lua executed safely by Fengari', () => {
+    const config = {
+      ...createDefaultChaosConfig('scav-777'),
+      intensity: 'cursed',
+      autoBalanceCost: true,
+      domains: {
+        durability: true,
+        economy: true,
+        mobility: true,
+        weapons: true,
+        colorRave: true,
+        soundShuffle: true,
+        weaponSwap: true,
+      },
+    };
+    const luaCode = generateChaosLuaModule(config, { soundOptions: ['bertha1', 'xplomed2'] });
+    expect(luaCode.length).toBeLessThan(6000);
+
+    const runA = runLuaChaos(luaCode);
+    const runB = runLuaChaos(luaCode);
+
+    expect(runA.readExpr('UnitDefs.armflash.health')).toBe(runB.readExpr('UnitDefs.armflash.health'));
+    expect(runA.readExpr('UnitDefs.armflash.health')).toBeGreaterThanOrEqual(1);
+    expect(runA.readExpr('UnitDefs.armflash.weapondefs.emg.reloadtime')).toBeGreaterThanOrEqual(0.05);
+    expect(runA.readExpr('UnitDefs.free_drone.metalcost')).toBe(0);
+    expect(runA.readExpr('UnitDefs.corgate.maxvelocity')).toBe(0);
+    expect(runA.readExpr('UnitDefs.corgate.weapondefs.repulsor.shield.power')).toBe(3250);
+    expect(runA.readExpr('UnitDefs.armflash.weapondefs.emg.rgbcolor')).toMatch(/^\d+\.\d+\s\d+\.\d+\s\d+\.\d+$/);
+
+    const mod = buildChaosTweakModule(config, { soundOptions: ['bertha1', 'xplomed2'] });
+    expect(mod.id).toBe(CHAOS_MODULE_ID);
+    expect(mod.kind).toBe('defs');
+    expect(mod.stage).toBe('after-editor');
+    expect(mod.enabled).toBe(true);
+  });
+});

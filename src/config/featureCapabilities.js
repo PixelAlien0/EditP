@@ -126,10 +126,15 @@ export const FEATURE_FLAGS = Object.freeze({
     lifecycle: 'ga',
     note: 'Uses a preview-first, curated numeric editing path.',
   }),
+  'mutation-lab': Object.freeze({
+    enabled: true,
+    lifecycle: 'beta',
+    note: 'Seeded Chaos Randomizer with preview, clamps, and compact Lua loop export.',
+  }),
   'mutator-tools': Object.freeze({
     enabled: false,
     lifecycle: 'locked',
-    note: 'Formula Mutator and Mutation Lab remain unavailable until their evaluators are repaired.',
+    note: 'Formula Mutator remains unavailable until its evaluator is repaired.',
   }),
 });
 

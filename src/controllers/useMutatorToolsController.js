@@ -1,4 +1,13 @@
 import { useCallback, useMemo, useState } from 'react';
+import {
+  buildChaosTweakModule,
+  CHAOS_MODULE_ID,
+  computeChaosMutations,
+  computeChaosPreview,
+  createDefaultChaosConfig,
+  generateChaosLuaModule,
+  generateRandomSeed,
+} from '../utils/chaosRandomizer.js';
 
 export const BULK_PARAMETER_GROUPS = Object.freeze([
   {
@@ -67,6 +76,40 @@ export const RANDOM_INTENSITY_RANGES = {
   balanced: [0.75, 1.25],
   chaos: [0.50, 1.50],
 };
+
+// Backwards-compatible wrapper around chaosRandomizer emitting typed, clamped numbers.
+export function buildRandomMutations(targets, defaultsDb, {
+  intensity,
+  domains,
+  resolveCloneRootId,
+  tweaks = {},
+  clones = [],
+  seed = 'editp-chaos',
+  protectEdited = false,
+  baseline = 'defaults',
+  autoBalanceCost = false,
+  soundOptions = null,
+}, rng = null) {
+  const mappedIntensity = intensity === 'cautious'
+    ? 'mild'
+    : intensity === 'chaos'
+      ? 'arcade'
+      : intensity || 'balanced';
+  return computeChaosMutations(targets, defaultsDb, {
+    intensity: mappedIntensity,
+    domains,
+    seed,
+    protectEdited,
+    baseline,
+    autoBalanceCost,
+  }, {
+    tweaks,
+    clones,
+    resolveCloneRootId,
+    soundOptions,
+    rng,
+  }).updates;
+}
 
 // Deterministic core of the bulk adjustment handler. Computes the tweak
 // updates that would be applied for the given units without touching state.
@@ -221,57 +264,15 @@ export function computeBulkUpdates(units, defaultsDb, tweaks, {
   };
 }
 
-// Deterministic core of the Mutation Lab handler. Builds the list of random
-// tweaks mutations for the target units. Accepts an injectable RNG so tests
-// can run deterministically.
-export function buildRandomMutations(targets, defaultsDb, {
-  intensity,
-  domains,
-  resolveCloneRootId,
-}, rng = Math.random) {
-  const [minRatio, maxRatio] = RANDOM_INTENSITY_RANGES[intensity];
-  const mutations = [];
-  const applyValue = (unitId, key, value) => {
-    mutations.push({ unitId, key, value });
-  };
-  const mutateValue = (value, decimals = 0) => {
-    const ratio = minRatio + rng() * (maxRatio - minRatio);
-    return (value * ratio).toFixed(decimals);
-  };
-
-  targets.forEach(unit => {
-    const baseId = unit.isClone ? resolveCloneRootId(unit.id) : unit.id;
-    const defaults = defaultsDb[baseId];
-    if (!defaults) return;
-
-    if (domains.durability && Number.isFinite(Number(defaults.health))) {
-      applyValue(unit.id, 'health', mutateValue(Number(defaults.health)));
-    }
-    if (domains.economy) {
-      ['metalcost', 'energycost', 'buildtime'].forEach(key => {
-        if (Number.isFinite(Number(defaults[key]))) applyValue(unit.id, key, mutateValue(Number(defaults[key])));
-      });
-    }
-    if (domains.mobility && Number.isFinite(Number(defaults.maxvelocity)) && Number(defaults.maxvelocity) > 0) {
-      applyValue(unit.id, 'maxvelocity', mutateValue(Number(defaults.maxvelocity), 1));
-    }
-    if (domains.weapons && defaults.weaponSlots) {
-      defaults.weaponSlots.forEach(slot => {
-        ['damage', 'range', 'reload'].forEach(key => {
-          const value = Number(slot[key]);
-          if (Number.isFinite(value) && value > 0) {
-            applyValue(unit.id, `weapon_slot_${slot.slot}_${key}`, mutateValue(value, key === 'reload' ? 2 : 1));
-          }
-        });
-      });
-    }
-  });
-  return mutations;
-}
+// Legacy function block removed — buildRandomMutations now delegates to chaosRandomizer.
 
 export function useMutatorToolsController({
   defaultsDb,
   tweaks,
+  clones = [],
+  tweakModules = [],
+  activeCollectionUnits = [],
+  soundOptions = null,
   bulkTargetUnits,
   filteredUnits,
   selectedUnit,
@@ -284,14 +285,47 @@ export function useMutatorToolsController({
   const [showBulkPanel, setShowBulkPanel] = useState(false);
   const [showFormulaMutator, setShowFormulaMutator] = useState(false);
   const [showRandomPanel, setShowRandomPanel] = useState(false);
-  const [wipRandomPanelAcknowledged, setWipRandomPanelAcknowledged] = useState(false);
-  const [randomScope, setRandomScope] = useState('selected');
-  const [randomIntensity, setRandomIntensity] = useState('balanced');
-  const [randomDomains, setRandomDomains] = useState({ economy: true, durability: true, mobility: true, weapons: true });
+  const [chaosConfig, setChaosConfig] = useState(() => createDefaultChaosConfig());
   const [bulkStatKey, setBulkStatKey] = useState('health');
   const [bulkPercent, setBulkPercent] = useState('10');
   const [bulkMode, setBulkMode] = useState('percent');
   const [bulkSelectedUnitIds, setBulkSelectedUnitIds] = useState([]);
+
+  const hasActiveChaosModule = useMemo(
+    () => (tweakModules || []).some(mod => mod?.id === CHAOS_MODULE_ID),
+    [tweakModules],
+  );
+
+  const chaosTargets = useMemo(() => {
+    if (chaosConfig.scope === 'selected') return selectedUnit ? [selectedUnit] : [];
+    if (chaosConfig.scope === 'collection') return activeCollectionUnits || [];
+    return filteredUnits || [];
+  }, [activeCollectionUnits, chaosConfig.scope, filteredUnits, selectedUnit]);
+
+  const chaosPreview = useMemo(() => computeChaosPreview(chaosTargets, defaultsDb, chaosConfig, {
+    tweaks,
+    clones,
+    resolveCloneRootId,
+    soundOptions,
+  }), [chaosConfig, chaosTargets, clones, defaultsDb, resolveCloneRootId, soundOptions, tweaks]);
+
+  const chaosLuaPreview = useMemo(() => (
+    chaosConfig.outputMode === 'lua-loop'
+      ? generateChaosLuaModule(chaosConfig, { tweaks, soundOptions })
+      : ''
+  ), [chaosConfig, soundOptions, tweaks]);
+
+  const updateChaosConfig = useCallback(patch => {
+    setChaosConfig(current => ({
+      ...current,
+      ...patch,
+      domains: patch.domains ? { ...current.domains, ...patch.domains } : current.domains,
+    }));
+  }, []);
+
+  const rerollChaosSeed = useCallback(() => {
+    setChaosConfig(current => ({ ...current, seed: generateRandomSeed() }));
+  }, []);
 
   const bulkCandidateUnitIds = useMemo(
     () => new Set(bulkTargetUnits.map(unit => unit.id)),
@@ -393,49 +427,71 @@ export function useMutatorToolsController({
     transactProject,
   ]);
 
-  // Mutation Lab — controlled random adjustments with explicit scope and domains.
-  const handleRandomAdjustments = useCallback(() => {
-    const targets = randomScope === 'selected' ? (selectedUnit ? [selectedUnit] : []) : filteredUnits;
-    const enabledDomains = Object.entries(randomDomains).filter(([, enabled]) => enabled).map(([domain]) => domain);
-
-    if (targets.length === 0) {
-      showToast(randomScope === 'selected' ? 'Select a unit before starting a mutation.' : 'No units match the current filters.');
-      return;
-    }
+  // Mutation Lab v2 — Seeded Chaos Randomizer (Editable Tweaks or Whole-Game Lua Loop).
+  const handleApplyChaos = useCallback(() => {
+    const enabledDomains = Object.entries(chaosConfig.domains || {}).filter(([, enabled]) => enabled);
     if (enabledDomains.length === 0) {
-      showToast('Choose at least one mutation domain.');
+      showToast('Choose at least one chaos module.');
       return;
     }
 
-    const mutations = buildRandomMutations(targets, defaultsDb, {
-      intensity: randomIntensity,
-      domains: randomDomains,
-      resolveCloneRootId,
-    });
-
-    setTweaks(prev => {
-      const next = { ...prev };
-      mutations.forEach(({ unitId, key, value }) => {
-        const unitPatch = { ...(next[unitId] || {}) };
-        unitPatch[key] = value;
-        next[unitId] = unitPatch;
+    if (chaosConfig.outputMode === 'lua-loop') {
+      const module = buildChaosTweakModule(chaosConfig, { tweaks, soundOptions });
+      transactProject(current => {
+        const existing = (current.tweakModules || []).filter(item => item?.id !== CHAOS_MODULE_ID);
+        return {
+          tweakModules: [...existing, module],
+          includeTweaks: true,
+        };
       });
-      return next;
+      setShowRandomPanel(false);
+      showToast(`Installed Chaos Lua module (seed: ${chaosConfig.seed}).`);
+      return;
+    }
+
+    if (chaosTargets.length === 0) {
+      showToast(chaosConfig.scope === 'selected' ? 'Select a unit first.' : 'No units match the selected scope.');
+      return;
+    }
+    if (chaosPreview.updates.length === 0) {
+      showToast('No eligible fields would change with these settings.');
+      return;
+    }
+
+    const touchesClone = chaosTargets.some(unit => unit.isClone && chaosPreview.updates.some(u => u.unitId === unit.id));
+    transactProject(current => {
+      const nextTweaks = { ...current.tweaks };
+      chaosPreview.updates.forEach(({ unitId, key, value }) => {
+        nextTweaks[unitId] = {
+          ...(nextTweaks[unitId] || {}),
+          [key]: value,
+        };
+      });
+      return {
+        tweaks: nextTweaks,
+        includeTweaks: true,
+        includeClones: touchesClone ? true : current.includeClones,
+      };
     });
 
     setShowRandomPanel(false);
-    showToast(`Mutation generated across ${targets.length} ${targets.length === 1 ? 'unit' : 'units'} in ${randomIntensity} mode.`);
+    showToast(`Applied ${chaosPreview.affectedFieldCount.toLocaleString()} chaos mutations across ${chaosPreview.affectedUnitCount.toLocaleString()} ${chaosPreview.affectedUnitCount === 1 ? 'unit' : 'units'} (seed: ${chaosConfig.seed}).`);
   }, [
-    defaultsDb,
-    filteredUnits,
-    randomDomains,
-    randomIntensity,
-    randomScope,
-    resolveCloneRootId,
-    selectedUnit,
-    setTweaks,
+    chaosConfig,
+    chaosPreview,
+    chaosTargets,
+    soundOptions,
     showToast,
+    transactProject,
+    tweaks,
   ]);
+
+  const handleRemoveChaosModule = useCallback(() => {
+    transactProject(current => ({
+      tweakModules: (current.tweakModules || []).filter(item => item?.id !== CHAOS_MODULE_ID),
+    }));
+    showToast('Removed Chaos Randomizer Lua module.');
+  }, [showToast, transactProject]);
 
   const handleApplyFormula = useCallback((updates) => {
     if (!updates || updates.length === 0) return;
@@ -459,14 +515,14 @@ export function useMutatorToolsController({
     setShowFormulaMutator,
     showRandomPanel,
     setShowRandomPanel,
-    wipRandomPanelAcknowledged,
-    setWipRandomPanelAcknowledged,
-    randomScope,
-    setRandomScope,
-    randomIntensity,
-    setRandomIntensity,
-    randomDomains,
-    setRandomDomains,
+    chaosConfig,
+    updateChaosConfig,
+    rerollChaosSeed,
+    chaosPreview,
+    chaosLuaPreview,
+    hasActiveChaosModule,
+    handleApplyChaos,
+    handleRemoveChaosModule,
     bulkStatKey,
     setBulkStatKey,
     bulkPercent,
@@ -480,7 +536,6 @@ export function useMutatorToolsController({
     clearBulkSelection,
     bulkPreview,
     handleApplyBulk,
-    handleRandomAdjustments,
     handleApplyFormula,
   };
 }

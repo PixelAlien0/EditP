@@ -20,6 +20,7 @@ export default function AppHeader({
   validationIssueCount = 0,
   weaponLabEnabled = false,
   batchAdjustEnabled = false,
+  mutationLabEnabled = false,
   mutatorToolsEnabled = false,
   onWorkspaceChange,
   onMainMenu,
@@ -33,6 +34,7 @@ export default function AppHeader({
   onCheckpoints,
   onBatchAdjust,
   onGlobalRules,
+  onMutationLab,
   onCollections,
   onCarrierWorkbench,
   onPresetGallery,
@@ -293,8 +295,8 @@ export default function AppHeader({
                     <span><span className="header-tool-title"><strong>Weapon Lab</strong><CapabilityLabels capabilityIds={['development']} compact /></span><small>Develop custom weapon blueprints</small></span>
                   </button>
                 )}
-                <button type="button" role="menuitem" disabled={!mutatorToolsEnabled}>
-                  <span><span className="header-tool-title"><strong>Mutation Lab</strong><CapabilityLabels capabilityIds={mutatorToolsEnabled ? ['experimental'] : ['locked']} compact /></span><small>Temporarily unavailable while mutation rules are repaired</small></span>
+                <button type="button" role="menuitem" disabled={!mutationLabEnabled} onClick={() => runToolAction(onMutationLab)}>
+                  <span><span className="header-tool-title"><strong>Mutation Lab</strong><CapabilityLabels capabilityIds={mutationLabEnabled ? ['experimental'] : ['locked']} compact /></span><small>{mutationLabEnabled ? 'Seeded stat, color, audio & whole-game chaos randomizer' : 'Temporarily unavailable while mutation rules are repaired'}</small></span>
                 </button>
               </div>
               <div className="header-tools-menu__group header-tools-menu__group--wide" aria-label="Package and reference tools">

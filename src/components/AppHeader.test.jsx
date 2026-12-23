@@ -122,12 +122,13 @@ describe('AppHeader', () => {
 
   it('states tool readiness and runtime provenance in the menu', async () => {
     const user = userEvent.setup();
-    renderHeader({ batchAdjustEnabled: true });
+    renderHeader({ batchAdjustEnabled: true, mutationLabEnabled: true });
 
     await user.click(screen.getByRole('button', { name: 'Tools' }));
 
     expect(screen.getByRole('menuitem', { name: /batch adjust/i })).toHaveTextContent('Dev');
     expect(screen.getByRole('menuitem', { name: /batch adjust/i })).toBeEnabled();
+    expect(screen.getByRole('menuitem', { name: /mutation lab/i })).toBeEnabled();
     expect(screen.getByRole('menuitem', { name: /formula mutator/i })).toHaveTextContent('Locked');
     expect(screen.getByRole('menuitem', { name: /carrier & drone studio/i })).toHaveTextContent('Gadget');
     expect(screen.getByRole('menuitem', { name: /carrier & drone studio/i })).toHaveTextContent('Experimental');

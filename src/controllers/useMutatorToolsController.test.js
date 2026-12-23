@@ -225,7 +225,7 @@ describe('buildRandomMutations', () => {
     return () => values[index++ % values.length];
   };
 
-  it('uses the minimum ratio when the RNG returns zero', () => {
+  it('emits typed clamped numbers using the minimum ratio when RNG returns zero', () => {
     const mutations = buildRandomMutations([{ id: 'armflash' }], DEFAULTS_DB, {
       intensity: 'balanced',
       domains: ALL_DOMAINS,
@@ -233,14 +233,14 @@ describe('buildRandomMutations', () => {
     }, buildRng([0]));
 
     expect(mutations).toEqual([
-      { unitId: 'armflash', key: 'health', value: '750' },
-      { unitId: 'armflash', key: 'metalcost', value: '150' },
-      { unitId: 'armflash', key: 'energycost', value: '1200' },
-      { unitId: 'armflash', key: 'buildtime', value: '1875' },
-      { unitId: 'armflash', key: 'maxvelocity', value: '1.9' },
-      { unitId: 'armflash', key: 'weapon_slot_1_damage', value: '165.0' },
-      { unitId: 'armflash', key: 'weapon_slot_1_range', value: '247.5' },
-      { unitId: 'armflash', key: 'weapon_slot_1_reload', value: '1.88' },
+      { unitId: 'armflash', key: 'health', value: 650 },
+      { unitId: 'armflash', key: 'metalcost', value: 130 },
+      { unitId: 'armflash', key: 'energycost', value: 1040 },
+      { unitId: 'armflash', key: 'buildtime', value: 1625 },
+      { unitId: 'armflash', key: 'maxvelocity', value: 1.6 },
+      { unitId: 'armflash', key: 'weapon_slot_1_damage', value: 143 },
+      { unitId: 'armflash', key: 'weapon_slot_1_range', value: 215 },
+      { unitId: 'armflash', key: 'weapon_slot_1_reload', value: 1.63 },
     ]);
   });
 
@@ -252,22 +252,20 @@ describe('buildRandomMutations', () => {
     }, buildRng([1]));
 
     expect(mutations).toEqual([
-      { unitId: 'armflash', key: 'health', value: '1100' },
+      { unitId: 'armflash', key: 'health', value: 1150 },
     ]);
   });
 
-  it('respects intensity ranges for chaos mode', () => {
+  it('skips zero-velocity and weaponless units and returns typed numbers for arcade mode', () => {
     const mutations = buildRandomMutations([{ id: 'corvoy' }], DEFAULTS_DB, {
       intensity: 'chaos',
       domains: { economy: false, durability: true, mobility: true, weapons: true },
       resolveCloneRootId: identityResolve,
     }, buildRng([0.5]));
 
-    // ratio = 0.50 + 0.5 * (1.50 - 0.50) = 1.00 — chaos midpoint is neutral.
     expect(mutations).toEqual([
-      { unitId: 'corvoy', key: 'health', value: '800' },
+      { unitId: 'corvoy', key: 'health', value: 840 },
     ]);
-    // mobility skipped: corvoy maxvelocity is 0, weapons skipped: no slots.
   });
 
   it('only emits mutations for enabled domains', () => {
@@ -293,20 +291,28 @@ describe('buildRandomMutations', () => {
     }, buildRng([0]));
 
     expect(mutations).toEqual([
-      { unitId: 'armflash_mk2', key: 'health', value: '750' },
+      { unitId: 'armflash_mk2', key: 'health', value: 650 },
     ]);
   });
 
-  it('defaults to Math.random when no RNG is injected', () => {
-    const mutations = buildRandomMutations([{ id: 'armflash' }], DEFAULTS_DB, {
+  it('is deterministic by seed when no RNG is injected', () => {
+    const run1 = buildRandomMutations([{ id: 'armflash' }], DEFAULTS_DB, {
       intensity: 'balanced',
+      seed: 'deterministic-seed-42',
+      domains: { economy: false, durability: true, mobility: false, weapons: false },
+      resolveCloneRootId: identityResolve,
+    });
+    const run2 = buildRandomMutations([{ id: 'armflash' }], DEFAULTS_DB, {
+      intensity: 'balanced',
+      seed: 'deterministic-seed-42',
       domains: { economy: false, durability: true, mobility: false, weapons: false },
       resolveCloneRootId: identityResolve,
     });
 
-    expect(mutations).toHaveLength(1);
-    const health = Number(mutations[0].value);
-    expect(health).toBeGreaterThanOrEqual(750);
-    expect(health).toBeLessThanOrEqual(1250);
+    expect(run1).toHaveLength(1);
+    expect(run1).toEqual(run2);
+    expect(typeof run1[0].value).toBe('number');
+    expect(run1[0].value).toBeGreaterThanOrEqual(650);
+    expect(run1[0].value).toBeLessThanOrEqual(1350);
   });
 });

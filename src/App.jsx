@@ -55,6 +55,7 @@ import { normalizeProjectDocumentWithReport } from './project/projectDocument.js
 
 const WEAPON_LAB_ENABLED = isFeatureFlagEnabled('weapon-lab');
 const BATCH_ADJUST_ENABLED = isFeatureFlagEnabled('batch-adjust');
+const MUTATION_LAB_ENABLED = isFeatureFlagEnabled('mutation-lab');
 const MUTATOR_TOOLS_ENABLED = isFeatureFlagEnabled('mutator-tools');
 
 const ROUTE_LOADERS = Object.freeze({
@@ -95,7 +96,7 @@ const LazyFormulaMutatorDialog = MUTATOR_TOOLS_ENABLED
   ? lazy(() => import('./components/FormulaMutatorDialog.jsx'))
   : null;
 const LazyCarrierDroneWorkbenchDialog = lazy(() => import('./components/CarrierDroneWorkbenchDialog.jsx'));
-const LazyMutationLabDialog = MUTATOR_TOOLS_ENABLED
+const LazyMutationLabDialog = MUTATION_LAB_ENABLED
   ? lazy(() => import('./components/MutationLabDialog.jsx'))
   : null;
 const LazyWeaponLaboratoryPage = lazy(ROUTE_LOADERS['weapon-lab']);
@@ -629,14 +630,14 @@ export default function App() {
     setShowFormulaMutator,
     showRandomPanel,
     setShowRandomPanel,
-    wipRandomPanelAcknowledged,
-    setWipRandomPanelAcknowledged,
-    randomScope,
-    setRandomScope,
-    randomIntensity,
-    setRandomIntensity,
-    randomDomains,
-    setRandomDomains,
+    chaosConfig,
+    updateChaosConfig,
+    rerollChaosSeed,
+    chaosPreview,
+    chaosLuaPreview,
+    hasActiveChaosModule,
+    handleApplyChaos,
+    handleRemoveChaosModule,
     bulkStatKey,
     setBulkStatKey,
     bulkPercent,
@@ -650,11 +651,13 @@ export default function App() {
     clearBulkSelection,
     bulkPreview,
     handleApplyBulk,
-    handleRandomAdjustments,
     handleApplyFormula,
   } = useMutatorToolsController({
     defaultsDb,
     tweaks,
+    clones,
+    tweakModules,
+    activeCollectionUnits,
     bulkTargetUnits,
     filteredUnits,
     selectedUnit,
@@ -858,9 +861,9 @@ export default function App() {
       );
     }
 
-    if (MUTATOR_TOOLS_ENABLED) {
+    if (MUTATION_LAB_ENABLED) {
       commands.push(
-        { id: 'tool-mutation', kind: 'Tool', label: 'Mutation lab', description: 'Generate controlled random adjustments.', onSelect: () => { openEditor(); setShowRandomPanel(true); } },
+        { id: 'tool-mutation', kind: 'Tool', label: 'Mutation lab', description: 'Seeded chaos randomizer for tweaks or whole-game Lua.', onSelect: () => { openEditor(); setShowRandomPanel(true); } },
       );
     }
 
@@ -1375,6 +1378,7 @@ export default function App() {
         validationIssueCount={validationIssues.length}
         weaponLabEnabled={WEAPON_LAB_ENABLED}
         batchAdjustEnabled={BATCH_ADJUST_ENABLED}
+        mutationLabEnabled={MUTATION_LAB_ENABLED}
         mutatorToolsEnabled={MUTATOR_TOOLS_ENABLED}
         onWorkspaceChange={workspaceId => {
           prefetchRoute(workspaceId);
@@ -1414,6 +1418,13 @@ export default function App() {
           openBulkPanel();
         }}
         onGlobalRules={() => setShowGlobalRules(true)}
+        onMutationLab={() => {
+          setShowMainMenu(false);
+          setShowDesignerPanel(false);
+          setShowPresetGallery(false);
+          setActiveWorkspace('edit');
+          setShowRandomPanel(true);
+        }}
         onCollections={() => {
           setShowDesignerPanel(false);
           setActiveWorkspace('collections');
@@ -1752,20 +1763,29 @@ export default function App() {
         </Suspense>
       )}
 
-      {MUTATOR_TOOLS_ENABLED && showRandomPanel && (
+      {MUTATION_LAB_ENABLED && showRandomPanel && (
         <Suspense fallback={null}>
           <LazyMutationLabDialog
-            acknowledged={wipRandomPanelAcknowledged}
-            scope={randomScope}
-            intensity={randomIntensity}
-            domains={randomDomains}
+            open={showRandomPanel}
+            config={chaosConfig}
+            preview={chaosPreview}
+            luaPreview={chaosLuaPreview}
+            hasActiveChaosModule={hasActiveChaosModule}
             selectedUnitName={selectedUnit?.name}
+            collectionUnitCount={activeCollectionUnits?.length || 0}
             filteredUnitCount={filteredUnits.length}
-            onAcknowledge={() => setWipRandomPanelAcknowledged(true)}
-            onScopeChange={setRandomScope}
-            onIntensityChange={setRandomIntensity}
-            onDomainsChange={setRandomDomains}
-            onApply={handleRandomAdjustments}
+            onUpdateConfig={updateChaosConfig}
+            onRerollSeed={rerollChaosSeed}
+            onApply={handleApplyChaos}
+            onRemoveChaosModule={handleRemoveChaosModule}
+            onCopySeed={async seed => {
+              try {
+                await navigator.clipboard.writeText(seed);
+                showToast(`Copied chaos seed: ${seed}`);
+              } catch {
+                showToast('Could not copy seed.');
+              }
+            }}
             onClose={() => setShowRandomPanel(false)}
           />
         </Suspense>
