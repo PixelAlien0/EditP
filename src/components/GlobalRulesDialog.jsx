@@ -2,8 +2,8 @@ import { useId, useMemo } from 'react';
 import '../styles/features/global-rules.css';
 import {
   createGlobalRule,
-  evaluateGlobalRuleMatches,
   generateGlobalRulesBlockLua,
+  getGlobalRuleSampleMatches,
   GLOBAL_RULE_FACTION_OPTIONS,
   GLOBAL_RULE_FILTERS,
   GLOBAL_RULE_OPERATIONS,
@@ -90,71 +90,87 @@ export default function GlobalRulesDialog({
             </div>
           ) : rules.map(rule => {
             const valueOpts = filterValueOptions(rule.filterScope);
-            const matchCount = evaluateGlobalRuleMatches(rule, units);
+            const { count: matchCount, samples } = getGlobalRuleSampleMatches(rule, units, 5);
             return (
-              <div key={rule.id} className={`global-rules__row ${rule.enabled ? '' : 'is-disabled'}`}>
-                <Switch
-                  label={`Enable rule ${rule.label || rule.target}`}
-                  checked={rule.enabled}
-                  onChange={checked => updateRule(rule.id, { enabled: checked })}
-                />
-                <SelectField
-                  aria-label="Filter scope"
-                  value={rule.filterScope}
-                  onChange={e => updateRule(rule.id, { filterScope: e.target.value })}
-                >
-                  {GLOBAL_RULE_FILTERS.map(item => (
-                    <option key={item.id} value={item.id}>{item.label}</option>
-                  ))}
-                </SelectField>
-                {valueOpts ? (
+              <div key={rule.id} className={`global-rules__item ${rule.enabled ? '' : 'is-disabled'}`}>
+                <div className="global-rules__row">
+                  <Switch
+                    label={`Enable rule ${rule.label || rule.target}`}
+                    checked={rule.enabled}
+                    onChange={checked => updateRule(rule.id, { enabled: checked })}
+                  />
                   <SelectField
-                    aria-label="Filter value"
-                    value={rule.filterValue}
-                    onChange={e => updateRule(rule.id, { filterValue: e.target.value })}
+                    aria-label="Filter scope"
+                    value={rule.filterScope}
+                    onChange={e => updateRule(rule.id, { filterScope: e.target.value })}
                   >
-                    {valueOpts.map(opt => (
-                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    {GLOBAL_RULE_FILTERS.map(item => (
+                      <option key={item.id} value={item.id}>{item.label}</option>
                     ))}
                   </SelectField>
-                ) : (
+                  {valueOpts ? (
+                    <SelectField
+                      aria-label="Filter value"
+                      value={rule.filterValue}
+                      onChange={e => updateRule(rule.id, { filterValue: e.target.value })}
+                    >
+                      {valueOpts.map(opt => (
+                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                      ))}
+                    </SelectField>
+                  ) : (
+                    <TextField
+                      aria-label="Filter value"
+                      disabled={rule.filterScope === 'all'}
+                      placeholder={rule.filterScope === 'all' ? 'Every unit' : 'e.g. arm_'}
+                      value={rule.filterValue}
+                      onChange={e => updateRule(rule.id, { filterValue: e.target.value })}
+                    />
+                  )}
+                  <SelectField
+                    aria-label="Target field"
+                    value={rule.target}
+                    onChange={e => updateRule(rule.id, { target: e.target.value })}
+                  >
+                    {GLOBAL_RULE_TARGETS.map(item => (
+                      <option key={item.id} value={item.id}>{item.label}</option>
+                    ))}
+                  </SelectField>
+                  <SelectField
+                    aria-label="Operation"
+                    value={rule.operation}
+                    onChange={e => updateRule(rule.id, { operation: e.target.value })}
+                  >
+                    {GLOBAL_RULE_OPERATIONS.map(item => (
+                      <option key={item.id} value={item.id}>{item.label}</option>
+                    ))}
+                  </SelectField>
                   <TextField
-                    aria-label="Filter value"
-                    disabled={rule.filterScope === 'all'}
-                    placeholder={rule.filterScope === 'all' ? 'Every unit' : 'e.g. arm_'}
-                    value={rule.filterValue}
-                    onChange={e => updateRule(rule.id, { filterValue: e.target.value })}
+                    aria-label="Rule value"
+                    type="number"
+                    step="any"
+                    value={rule.value}
+                    onChange={e => updateRule(rule.id, { value: Number(e.target.value) })}
                   />
-                )}
-                <SelectField
-                  aria-label="Target field"
-                  value={rule.target}
-                  onChange={e => updateRule(rule.id, { target: e.target.value })}
-                >
-                  {GLOBAL_RULE_TARGETS.map(item => (
-                    <option key={item.id} value={item.id}>{item.label}</option>
-                  ))}
-                </SelectField>
-                <SelectField
-                  aria-label="Operation"
-                  value={rule.operation}
-                  onChange={e => updateRule(rule.id, { operation: e.target.value })}
-                >
-                  {GLOBAL_RULE_OPERATIONS.map(item => (
-                    <option key={item.id} value={item.id}>{item.label}</option>
-                  ))}
-                </SelectField>
-                <TextField
-                  aria-label="Rule value"
-                  type="number"
-                  step="any"
-                  value={rule.value}
-                  onChange={e => updateRule(rule.id, { value: Number(e.target.value) })}
-                />
-                <span className="global-rules__count">{matchCount.toLocaleString()} units</span>
-                <IconButton variant="quiet" size="sm" label="Delete rule" onClick={() => removeRule(rule.id)}>
-                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M5 4.5l.5 8h5l.5-8" /></svg>
-                </IconButton>
+                  <span className="global-rules__count">{matchCount.toLocaleString()} units</span>
+                  <IconButton variant="quiet" size="sm" label="Delete rule" onClick={() => removeRule(rule.id)}>
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M5 4.5l.5 8h5l.5-8" /></svg>
+                  </IconButton>
+                </div>
+                <div className="global-rules__meta">
+                  <TextField
+                    aria-label="Rule label"
+                    className="global-rules__label-input"
+                    placeholder="Optional rule name…"
+                    value={rule.label}
+                    onChange={e => updateRule(rule.id, { label: e.target.value })}
+                  />
+                  <span className="global-rules__samples">
+                    {matchCount === 0
+                      ? 'No matching units'
+                      : `Matches: ${samples.join(', ')}${matchCount > samples.length ? ` (+${(matchCount - samples.length).toLocaleString()} more)` : ''}`}
+                  </span>
+                </div>
               </div>
             );
           })}

@@ -277,7 +277,7 @@ export default function AppHeader({
                   <span><span className="header-tool-title"><strong>Batch Adjust</strong><CapabilityLabels capabilityIds={batchAdjustEnabled ? ['development'] : ['locked']} compact /></span><small>{batchAdjustEnabled ? 'Preview and apply safe numeric edits across the active scope' : 'Temporarily unavailable while bulk editing is repaired'}</small></span>
                 </button>
                 <button type="button" role="menuitem" onClick={() => runToolAction(onGlobalRules)}>
-                  <span><span className="header-tool-title"><strong>Global Rules</strong></span><small>Emit compact unitdefs_post loops across factions, tiers, or classes</small></span>
+                  <span><span className="header-tool-title"><strong>Global Rules</strong><CapabilityLabels capabilityIds={['editor-generated']} compact /></span><small>Emit unitdefs_post loops across factions, tiers, or classes</small></span>
                 </button>
                 <button type="button" role="menuitem" disabled={!mutatorToolsEnabled}>
                   <span><span className="header-tool-title"><strong>Formula Mutator</strong><CapabilityLabels capabilityIds={mutatorToolsEnabled ? ['experimental'] : ['locked']} compact /></span><small>Temporarily unavailable while formula evaluation is repaired</small></span>

@@ -43,6 +43,14 @@ import {
   getRelationshipLabel,
 } from '../../config/parameterGuidance.js';
 import AssetPicker from './AssetPicker.jsx';
+import {
+  isRgbColorParam,
+  isVector3Param,
+} from './parameterValueHelpers.js';
+import {
+  RgbColorInput,
+  Vector3Input,
+} from './ParameterValueControls.jsx';
 import UnitDescriptionEditor from './UnitDescriptionEditor.jsx';
 import GadgetContractSummary from './GadgetContractSummary.jsx';
 import ArmorDamageEditor from './ArmorDamageEditor.jsx';
@@ -860,6 +868,22 @@ export default function EditUnitsWorkspace({ context }) {
                                             placeholder={defaultVal !== undefined ? String(defaultVal) : defaultResolution.label}
                                             onChange={value => handleStatChange(selectedUnit.id, stat.key, value)}
                                           />
+                                        ) : isRgbColorParam(stat.key) ? (
+                                          <RgbColorInput
+                                            label={stat.label}
+                                            value={displayValue}
+                                            placeholder={defaultVal !== undefined ? String(defaultVal) : defaultResolution.label}
+                                            className={`stat-card-input ${warning ? `is-${warning.level}` : ''}`}
+                                            onChange={value => handleStatChange(selectedUnit.id, stat.key, value)}
+                                          />
+                                        ) : isVector3Param(stat.key) ? (
+                                          <Vector3Input
+                                            label={stat.label}
+                                            value={displayValue}
+                                            placeholder={defaultVal !== undefined ? String(defaultVal) : ''}
+                                            className={`stat-card-input ${warning ? `is-${warning.level}` : ''}`}
+                                            onChange={value => handleStatChange(selectedUnit.id, stat.key, value)}
+                                          />
                                         ) : (
                                           <input
                                             type={stat.type === 'string' ? 'text' : 'number'}
@@ -1001,13 +1025,31 @@ export default function EditUnitsWorkspace({ context }) {
                                     const warning = getValidationWarning(stat.key, displayValue);
                                     return (
                                       <div className="stat-card-field">
-                                        <input
-                                          type={stat.type === 'string' ? 'text' : 'number'}
-                                          className={`stat-card-input ${warning ? `is-${warning.level}` : ''}`}
-                                          value={displayValue}
-                                          placeholder={defaultVal !== undefined ? String(defaultVal) : defaultResolution.label}
-                                          onChange={e => handleStatChange(selectedUnit.id, stat.key, e.target.value)}
-                                        />
+                                        {stat.assetType ? (
+                                          <AssetPicker
+                                            assetType={stat.assetType}
+                                            label={stat.label}
+                                            value={displayValue}
+                                            placeholder={defaultVal !== undefined ? String(defaultVal) : defaultResolution.label}
+                                            onChange={value => handleStatChange(selectedUnit.id, stat.key, value)}
+                                          />
+                                        ) : isVector3Param(stat.key) ? (
+                                          <Vector3Input
+                                            label={stat.label}
+                                            value={displayValue}
+                                            placeholder={defaultVal !== undefined ? String(defaultVal) : ''}
+                                            className={`stat-card-input ${warning ? `is-${warning.level}` : ''}`}
+                                            onChange={value => handleStatChange(selectedUnit.id, stat.key, value)}
+                                          />
+                                        ) : (
+                                          <input
+                                            type={stat.type === 'string' ? 'text' : 'number'}
+                                            className={`stat-card-input ${warning ? `is-${warning.level}` : ''}`}
+                                            value={displayValue}
+                                            placeholder={defaultVal !== undefined ? String(defaultVal) : defaultResolution.label}
+                                            onChange={e => handleStatChange(selectedUnit.id, stat.key, e.target.value)}
+                                          />
+                                        )}
                                         {warning && (
                                           <div className={`stat-card-warning is-${warning.level}`}>
                                             {warning.message}
@@ -1042,17 +1084,19 @@ export default function EditUnitsWorkspace({ context }) {
                       {slot ? (
                         <div className="workspace-parameter-panel__content">
 
-                          <SectionHeader
-                            className="section-heading"
-                            eyebrow={`Weapon slot ${slot.slot}`}
-                            title="Active Weapon Slot Parameters"
-                            description="Tune the selected slot without changing the rest of the unit loadout."
-                            actions={(
-                              <span className={`section-heading__status ${swap ? 'is-substituted' : ''}`}>
-                                {swap ? `Substituted from ${swap.sourceUnitId}` : 'Default chassis weapon'}
-                              </span>
-                            )}
-                          />
+                          <div className="sticky-weapon-slot-header">
+                            <SectionHeader
+                              className="section-heading"
+                              eyebrow={`Weapon slot ${slot.slot} · ${String(slot.defKey || '').toUpperCase()}`}
+                              title="Active Weapon Slot Parameters"
+                              description="Tune the selected slot without changing the rest of the unit loadout."
+                              actions={(
+                                <span className={`section-heading__status ${swap ? 'is-substituted' : ''}`}>
+                                  {swap ? `Substituted from ${swap.sourceUnitId}` : 'Default chassis weapon'}
+                                </span>
+                              )}
+                            />
+                          </div>
 
                           {/* Swap and Restore Actions */}
                           {selectedUnit.isClone && (
@@ -1241,6 +1285,20 @@ export default function EditUnitsWorkspace({ context }) {
                                         value={displayValue}
                                         placeholder={defaultVal !== undefined ? String(defaultVal) : 'Inherited'}
                                         onChange={value => handleStatChange(selectedUnit.id, tweakKey, value)}
+                                      />
+                                    ) : isRgbColorParam(param.key) ? (
+                                      <RgbColorInput
+                                        label={param.label}
+                                        value={displayValue}
+                                        placeholder={defaultVal !== undefined ? String(defaultVal) : '0.00 0.00 0.00'}
+                                        onChange={value => handleStatChange(selectedUnit.id, tweakKey, value || undefined)}
+                                      />
+                                    ) : isVector3Param(param.key) ? (
+                                      <Vector3Input
+                                        label={param.label}
+                                        value={displayValue}
+                                        placeholder={defaultVal !== undefined ? String(defaultVal) : ''}
+                                        onChange={value => handleStatChange(selectedUnit.id, tweakKey, value || undefined)}
                                       />
                                     ) : param.type === 'text' ? (
                                       <select
@@ -1531,6 +1589,20 @@ export default function EditUnitsWorkspace({ context }) {
                                                 label={param.label}
                                                 value={displayValue}
                                                 placeholder="Inherited"
+                                                onChange={value => handleStatChange(selectedUnit.id, tweakKey, value || undefined)}
+                                              />
+                                            ) : isRgbColorParam(param.key) ? (
+                                              <RgbColorInput
+                                                label={param.label}
+                                                value={displayValue}
+                                                placeholder="0.00 0.00 0.00"
+                                                onChange={value => handleStatChange(selectedUnit.id, tweakKey, value || undefined)}
+                                              />
+                                            ) : isVector3Param(param.key) ? (
+                                              <Vector3Input
+                                                label={param.label}
+                                                value={displayValue}
+                                                placeholder=""
                                                 onChange={value => handleStatChange(selectedUnit.id, tweakKey, value || undefined)}
                                               />
                                             ) : (

@@ -126,36 +126,55 @@ export function normalizeGlobalRules(value) {
   return result;
 }
 
-export function evaluateGlobalRuleMatches(rule, units = []) {
-  if (!rule || !Array.isArray(units)) return 0;
+function unitMatchesGlobalRule(rule, unit) {
   const scope = rule.filterScope;
   const raw = String(rule.filterValue || '').trim().toLowerCase();
+  const id = String(unit?.id || '').toLowerCase();
+  const tags = Array.isArray(unit?.tags) ? unit.tags.map(tag => String(tag).toLowerCase()) : [];
+  if (scope === 'all') return true;
+  if (scope === 'faction') {
+    if (raw === 'scav') return id.startsWith('scav_') || id.includes('scavenger');
+    if (raw === 'raptor') return id.startsWith('raptor');
+    return Boolean(raw) && id.startsWith(raw) && !id.startsWith('scav_');
+  }
+  if (scope === 'techlevel') {
+    const targetTier = Number.parseInt(raw, 10);
+    const unitTierTag = tags.find(tag => /^t[1-4]$/.test(tag));
+    const unitTier = unitTierTag ? Number.parseInt(unitTierTag.slice(1), 10) : 1;
+    return Number.isFinite(targetTier) && unitTier === targetTier;
+  }
+  if (scope === 'prefix') {
+    return Boolean(raw) && id.startsWith(raw);
+  }
+  if (scope === 'tag') {
+    if (raw === 'hover') return tags.includes('hovercraft') || tags.includes('hover');
+    if (raw === 'armed') return (unit?.weaponCount ?? 0) > 0 || !tags.includes('buildings');
+    return tags.includes(raw);
+  }
+  return false;
+}
+
+export function evaluateGlobalRuleMatches(rule, units = []) {
+  if (!rule || !Array.isArray(units)) return 0;
   let count = 0;
   for (const unit of units) {
-    const id = String(unit?.id || '').toLowerCase();
-    const tags = Array.isArray(unit?.tags) ? unit.tags.map(tag => String(tag).toLowerCase()) : [];
-    let matches = false;
-    if (scope === 'all') {
-      matches = true;
-    } else if (scope === 'faction') {
-      if (raw === 'scav') matches = id.startsWith('scav_') || id.includes('scavenger');
-      else if (raw === 'raptor') matches = id.startsWith('raptor');
-      else matches = id.startsWith(raw) && !id.startsWith('scav_');
-    } else if (scope === 'techlevel') {
-      const targetTier = Number.parseInt(raw, 10);
-      const unitTierTag = tags.find(tag => /^t[1-4]$/.test(tag));
-      const unitTier = unitTierTag ? Number.parseInt(unitTierTag.slice(1), 10) : 1;
-      matches = Number.isFinite(targetTier) && unitTier === targetTier;
-    } else if (scope === 'prefix') {
-      matches = Boolean(raw) && id.startsWith(raw);
-    } else if (scope === 'tag') {
-      if (raw === 'hover') matches = tags.includes('hovercraft') || tags.includes('hover');
-      else if (raw === 'armed') matches = (unit?.weaponCount ?? 0) > 0 || !tags.includes('buildings');
-      else matches = tags.includes(raw);
-    }
-    if (matches) count += 1;
+    if (unitMatchesGlobalRule(rule, unit)) count += 1;
   }
   return count;
+}
+
+export function getGlobalRuleSampleMatches(rule, units = [], limit = 5) {
+  if (!rule || !Array.isArray(units)) return { count: 0, samples: [] };
+  let count = 0;
+  const samples = [];
+  for (const unit of units) {
+    if (!unitMatchesGlobalRule(rule, unit)) continue;
+    count += 1;
+    if (samples.length < limit) {
+      samples.push(unit.name || unit.id);
+    }
+  }
+  return { count, samples };
 }
 
 function formatLuaCondition(rule) {

@@ -98,12 +98,17 @@ export function useWorkspaceLayout() {
   const setDensity = useCallback(density => updateLayout({ density }), [updateLayout]);
   const setInspectorTab = useCallback(inspectorTab => updateLayout({ inspectorTab }), [updateLayout]);
   const closeOverlayPanes = useCallback(() => setOverlayPane(null), []);
-  const toggleGroup = useCallback(groupId => updateLayout(current => ({
-    collapsedGroups: {
-      ...current.collapsedGroups,
-      [groupId]: !current.collapsedGroups[groupId],
-    },
-  })), [updateLayout]);
+  const toggleGroup = useCallback((groupId, defaultCollapsed = false) => updateLayout(current => {
+    const isCollapsed = Object.prototype.hasOwnProperty.call(current.collapsedGroups, groupId)
+      ? Boolean(current.collapsedGroups[groupId])
+      : Boolean(defaultCollapsed);
+    return {
+      collapsedGroups: {
+        ...current.collapsedGroups,
+        [groupId]: !isCollapsed,
+      },
+    };
+  }), [updateLayout]);
 
   const layout = {
     ...preferences,
