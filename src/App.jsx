@@ -83,6 +83,7 @@ const LazyCollectionsPage = lazy(ROUTE_LOADERS.collections);
 const LazyPresetGalleryPage = lazy(ROUTE_LOADERS['preset-gallery']);
 const LazyReviewPage = lazy(ROUTE_LOADERS.review);
 const LazyBatchAdjustDialog = lazy(() => import('./components/BatchAdjustDialog.jsx'));
+const LazyGlobalRulesDialog = lazy(() => import('./components/GlobalRulesDialog.jsx'));
 const LazySummaryExplorerDialog = lazy(() => import('./components/SummaryExplorerDialog.jsx'));
 const LazyTweakPackageLabPage = lazy(ROUTE_LOADERS['tweak-lab']);
 const LazyBarbarianAiAuditPage = lazy(ROUTE_LOADERS['ai-audit']);
@@ -159,7 +160,7 @@ export default function App() {
   const {
     state: projectStore,
     setTweaks, setClones, setDisabledUnitIds,
-    setBuildMenuSteps, setBuildMenuPacks, setPresets, setWeaponLibrary, setSupportingWeaponDefs, setUnitCollections, setTweakModules, setLobbySetup,
+    setBuildMenuSteps, setBuildMenuPacks, setPresets, setWeaponLibrary, setSupportingWeaponDefs, setUnitCollections, setTweakModules, setGlobalRules, setLobbySetup,
     setProjectName, setProjectAuthor, setProjectDesc,
     setIncludeTweaks, setIncludeClones, setIncludeRosters, setIncludeHeader, setExportOptimizationProfile,
     transactProject, applyProjectSnapshot, hydrateProjectStore,
@@ -167,7 +168,7 @@ export default function App() {
   } = useProjectStore();
   const {
     tweaks, clones, disabledUnitIds, unitDescriptions, buildMenuSteps, buildMenuPacks,
-    presets, weaponLibrary, supportingWeaponDefs, unitCollections, tweakModules, lobbySetup, projectName, projectAuthor, projectDesc,
+    presets, weaponLibrary, supportingWeaponDefs, unitCollections, tweakModules, globalRules, lobbySetup, projectName, projectAuthor, projectDesc,
     includeTweaks, includeClones, includeRosters, includeHeader, exportOptimizationProfile,
   } = projectStore;
 
@@ -208,6 +209,7 @@ export default function App() {
   }, [selectedUnitId, activeParamTab, activeWeaponSlotTab]);
 
   const [showCreditsModal, setShowCreditsModal] = useState(false);
+  const [showGlobalRules, setShowGlobalRules] = useState(false);
   const [showChatModal, setShowChatModal] = useState(false);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [showProjectCheckpoints, setShowProjectCheckpoints] = useState(false);
@@ -811,6 +813,7 @@ export default function App() {
     weaponLibrary,
     supportingWeaponDefs,
     tweakModules,
+    globalRules,
     exportOptimizationProfile,
   });
   const limitRisk = compiledLobbyModules.overflow
@@ -1000,7 +1003,7 @@ export default function App() {
     validationCount: scopedValidationIssues.length,
   } : null;
   const activeBuildMenuPackCount = Object.values(buildMenuPacks).filter(Boolean).length;
-  const projectChangeCount = modifiedUnitIds.length + clones.length + disabledUnitIds.length + buildMenuSteps.length + activeBuildMenuPackCount + tweakModules.length + supportingWeaponDefs.length + (lobbySetup.commands?.length || 0);
+  const projectChangeCount = modifiedUnitIds.length + clones.length + disabledUnitIds.length + buildMenuSteps.length + activeBuildMenuPackCount + tweakModules.length + globalRules.filter(rule => rule.enabled).length + supportingWeaponDefs.length + (lobbySetup.commands?.length || 0);
   const workflowProgress = useMemo(() => {
     const editedUnitCount = new Set([
       ...modifiedUnitIds,
@@ -1410,6 +1413,7 @@ export default function App() {
           setActiveWorkspace('edit');
           openBulkPanel();
         }}
+        onGlobalRules={() => setShowGlobalRules(true)}
         onCollections={() => {
           setShowDesignerPanel(false);
           setActiveWorkspace('collections');
@@ -1829,6 +1833,13 @@ export default function App() {
         scopeLabel={activeCollection ? `Collection · ${activeCollection.name}` : 'Current filters'}
         preview={bulkPreview}
         onApply={handleApplyBulk}
+      /></Suspense>}
+      {showGlobalRules && <Suspense fallback={null}><LazyGlobalRulesDialog
+        open={showGlobalRules}
+        onClose={() => setShowGlobalRules(false)}
+        rules={globalRules}
+        units={allUnitsList}
+        onChangeRules={setGlobalRules}
       /></Suspense>}
       {MUTATOR_TOOLS_ENABLED && showFormulaMutator && <Suspense fallback={null}><LazyFormulaMutatorDialog
         open={showFormulaMutator}

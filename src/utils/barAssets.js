@@ -12,6 +12,7 @@ export const ASSET_TYPE_LABELS = Object.freeze({
   buildPicture: 'Build pictures',
   iconType: 'Tactical icons',
   collisionVolumeType: 'Collision volume types',
+  movementClass: 'Movement classes',
   projectileModel: 'Projectile models',
   sound: 'Sounds',
   ceg: 'CEGs',
@@ -20,6 +21,10 @@ export const ASSET_TYPE_LABELS = Object.freeze({
 
 export function getAssetOptions(assetType) {
   const bundled = assetManifest.categories?.[assetType] || [];
+  if (assetType === 'sound' && soundManifest) {
+    return [...new Map([...bundled, ...Object.keys(soundManifest)].map(value => [value.toLowerCase(), value])).values()]
+      .sort((left, right) => left.localeCompare(right, 'en', { sensitivity: 'base' }));
+  }
   if (assetType !== 'buildPicture') return bundled;
   return [...new Map([...bundled, ...getBuildPictureOptions()].map(value => [value.toLowerCase(), value])).values()]
     .sort((left, right) => left.localeCompare(right, 'en', { sensitivity: 'base' }));

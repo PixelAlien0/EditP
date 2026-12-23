@@ -55,5 +55,8 @@ describe('BAR asset manifest', () => {
       'https://raw.githubusercontent.com/Beyond-All-Reason/Beyond-All-Reason/master/sounds/weapons-mult/alien_electric_xl.wav'
     ]);
     expect(getSoundAudioUrls('')).toEqual([]);
+    expect(getAssetOptions('sound').length).toBeGreaterThan(1000);
+    expect(getAssetOptions('movementClass')).toContain('COMMANDERBOT');
+    expect(getAssetOptions('movementClass')).toHaveLength(44);
   });
 });

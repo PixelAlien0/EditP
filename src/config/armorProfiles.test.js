@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BAR_ARMOR_CLASSES,
+  BUILTIN_ARMOR_PROFILES,
   createArmorDamageParameter,
   getArmorDamageParameterKey,
   getArmorProfileFromDamageKey,
@@ -22,5 +24,14 @@ describe('custom armor profiles', () => {
       valueType: 'number',
     });
     expect(getWeaponParameterDefinition('damage_profile__space')).toMatchObject({ path: 'damage.space' });
+  });
+
+  it('includes all 14 pinned BAR ArmorDefs classes', () => {
+    expect(BAR_ARMOR_CLASSES).toHaveLength(14);
+    expect(BUILTIN_ARMOR_PROFILES).toContain('indestructable');
+    expect(BUILTIN_ARMOR_PROFILES).toContain('crawlingbombs');
+    expect(BUILTIN_ARMOR_PROFILES).toContain('lboats');
+    expect(BUILTIN_ARMOR_PROFILES).toContain('hvyboats');
+    expect(BUILTIN_ARMOR_PROFILES).toContain('nanos');
   });
 });

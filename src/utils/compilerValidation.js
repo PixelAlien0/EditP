@@ -7,6 +7,7 @@ const textEncoder = new TextEncoder();
 const CATEGORY_MARKERS = Object.freeze({
   'clone-definitions': ['-- EDITP_CLONES_BEGIN', '-- EDITP_CLONES_END'],
   'unit-def-patches': ['-- EDITP_UNIT_TWEAKS_BEGIN', '-- EDITP_UNIT_TWEAKS_END'],
+  'global-rules': ['-- EDITP_GLOBAL_RULES_BEGIN', '-- EDITP_GLOBAL_RULES_END'],
   'carrier-linkages': ['-- EDITP_CARRIER_LINKAGE_BEGIN', '-- EDITP_CARRIER_LINKAGE_END'],
   'supporting-weapondefs': ['-- EDITP_SUPPORTING_WEAPONDEFS_BEGIN', '-- EDITP_SUPPORTING_WEAPONDEFS_END'],
   'build-menu': ['-- EDITP_BUILDMENU_BEGIN', '-- EDITP_BUILDMENU_END'],

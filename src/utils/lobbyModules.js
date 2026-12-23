@@ -17,6 +17,8 @@ import {
   CLONES_END,
   DEATH_PROFILE_BEGIN,
   DEATH_PROFILE_END,
+  GLOBAL_RULES_BEGIN,
+  GLOBAL_RULES_END,
   SUPPORTING_WEAPONDEFS_BEGIN,
   SUPPORTING_WEAPONDEFS_END,
   UNIT_TWEAKS_BEGIN,
@@ -35,6 +37,7 @@ export const COMPILER_BLOCK_SCHEMA_VERSION = 1;
 const FEATURE_MARKERS = [
   { begin: CLONES_BEGIN, end: CLONES_END, category: 'clone-definitions', feature: 'cloned-units' },
   { begin: UNIT_TWEAKS_BEGIN, end: UNIT_TWEAKS_END, category: 'unit-def-patches', feature: 'unit-parameters' },
+  { begin: GLOBAL_RULES_BEGIN, end: GLOBAL_RULES_END, category: 'global-rules', feature: 'global-rules' },
   { begin: CARRIER_LINKAGE_BEGIN, end: CARRIER_LINKAGE_END, category: 'carrier-linkages', feature: 'carrier-workbench' },
   { begin: SUPPORTING_WEAPONDEFS_BEGIN, end: SUPPORTING_WEAPONDEFS_END, category: 'supporting-weapondefs', feature: 'weapon-dependencies' },
   { begin: BUILDMENU_BEGIN, end: BUILDMENU_END, category: 'build-menu', feature: 'build-menus' },

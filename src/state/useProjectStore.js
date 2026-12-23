@@ -13,6 +13,7 @@ export const PROJECT_STORE_DEFAULTS = Object.freeze({
   supportingWeaponDefs: [],
   unitCollections: [],
   tweakModules: [],
+  globalRules: [],
   lobbySetup: {
     version: 1,
     sourceName: '',
@@ -55,6 +56,7 @@ export const PROJECT_HISTORY_FIELDS = Object.freeze([
   'supportingWeaponDefs',
   'unitCollections',
   'tweakModules',
+  'globalRules',
   'lobbySetup',
 ]);
 const PROJECT_HISTORY_FIELD_SET = new Set(PROJECT_HISTORY_FIELDS);

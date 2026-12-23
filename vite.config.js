@@ -34,9 +34,14 @@ export default defineConfig({
             return 'react-vendor'
           }
           if (
-            /\/src\/utils\/(?:tweakSerializer|tweakdefsHelper|lobbyModules)\.js$/.test(id)
+            /\/src\/utils\/(?:tweakSerializer|tweakdefsHelper|lobbyModules|globalRules)\.js$/.test(id)
           ) {
             return 'editor-compiler'
+          }
+          if (
+            /\/src\/config\/(?:editorParameters|weaponParameters|parameterGuidance)\.js$/.test(id)
+          ) {
+            return 'editor-catalogs'
           }
           if (/\/src\/controllers\/use[A-Z][^/]+Controller\.js$/.test(id)
             || id.endsWith('/src/controllers/useProjectValidation.js')) {

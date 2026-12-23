@@ -5,6 +5,13 @@ import {
 } from '../config/weaponParameters.js';
 import { getWeaponBlueprintDefinitionKey } from './weaponBlueprint.js';
 import { resolveSupportingWeaponDefReachability } from './supportingWeaponDefReachability.js';
+import {
+  generateGlobalRulesBlockLua,
+  GLOBAL_RULES_BEGIN,
+  GLOBAL_RULES_END,
+} from './globalRules.js';
+
+export { GLOBAL_RULES_BEGIN, GLOBAL_RULES_END };
 
 export const BUILDMENU_BEGIN = '-- EDITP_BUILDMENU_BEGIN';
 export const BUILDMENU_END = '-- EDITP_BUILDMENU_END';
@@ -1091,6 +1098,7 @@ export function compileTweakDefsLua({
   supportingWeaponDefs = [],
   tweaks = {},
   sharedTraitGroups = [],
+  globalRules = [],
 }) {
   const normalizedCurrentLua = String(currentTweakDefsLua || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   // Remove both legacy and current generated headers before rebuilding them.
@@ -1104,7 +1112,7 @@ export function compileTweakDefsLua({
     .replace(/^-- ----------------------------------------------------[\r\n]*/gm, '')
     .trim();
 
-  const cleanBody = stripBlock(stripBlock(stripBlock(stripBlock(
+  const cleanBody = stripBlock(stripBlock(stripBlock(stripBlock(stripBlock(
     stripBlock(stripBlock(
       stripBlock(
         strippedText,
@@ -1115,7 +1123,7 @@ export function compileTweakDefsLua({
       DEATH_PROFILE_END,
     ), SUPPORTING_WEAPONDEFS_BEGIN, SUPPORTING_WEAPONDEFS_END),
     CARRIER_LINKAGE_BEGIN, CARRIER_LINKAGE_END
-  ), UNIT_TWEAKS_BEGIN, UNIT_TWEAKS_END), CLONES_BEGIN, CLONES_END).trim();
+  ), UNIT_TWEAKS_BEGIN, UNIT_TWEAKS_END), CLONES_BEGIN, CLONES_END), GLOBAL_RULES_BEGIN, GLOBAL_RULES_END).trim();
   
   const includeCloneDefinitions = compileFlags?.includeClones ?? true;
   const orderedClones = sortClonesDependency(customUnitClones || []);
@@ -1151,6 +1159,9 @@ export function compileTweakDefsLua({
     compactLuaFormatting: compileFlags?.compactLuaFormatting,
   });
   const carrierLinkagesBlock = generateCarrierLinkagesBlockLua(tweaks);
+  const globalRulesBlock = generateGlobalRulesBlockLua(globalRules, {
+    compactLuaFormatting: compileFlags?.compactLuaFormatting,
+  });
   
   const parts = [];
   if (cleanBody.length > 0) parts.push(cleanBody);
@@ -1158,6 +1169,7 @@ export function compileTweakDefsLua({
     parts.push(`${CLONES_BEGIN}\ndo\n${clonesBlock}\nend\n${CLONES_END}`);
   }
   if (sharedTraitsBlock.length > 0) parts.push(sharedTraitsBlock);
+  if (globalRulesBlock.length > 0) parts.push(globalRulesBlock);
   if (carrierLinkagesBlock.length > 0) parts.push(carrierLinkagesBlock);
   if (supportingWeaponDefsBlock.length > 0) parts.push(supportingWeaponDefsBlock);
   if (buildMenuBlock.length > 0) {

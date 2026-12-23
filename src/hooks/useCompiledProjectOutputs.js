@@ -78,6 +78,7 @@ export function useCompiledProjectOutputs({
   weaponLibrary,
   supportingWeaponDefs,
   tweakModules,
+  globalRules = [],
   exportEnglishOnly = false,
   compactLuaFormatting = false,
   exportOptimizationProfile,
@@ -256,21 +257,21 @@ export function useCompiledProjectOutputs({
           setNestedValue(unitPatch, `customparams.${customKey}`, typedValue);
 
           const lowerKey = customKey.toLowerCase();
-          if (lowerKey === 'canfly') unitPatch.canfly = Boolean(typedValue);
-          else if (lowerKey === 'canmove') unitPatch.canmove = Boolean(typedValue);
+          if (lowerKey === 'canfly' && !Object.hasOwn(statPatch, 'canfly')) unitPatch.canfly = Boolean(typedValue);
+          else if (lowerKey === 'canmove' && !Object.hasOwn(statPatch, 'canmove')) unitPatch.canmove = Boolean(typedValue);
           else if (lowerKey === 'movetype') unitPatch.movetype = String(typedValue);
           else if (lowerKey === 'cruisealtitude' || lowerKey === 'cruisealt') {
             const numAlt = Number(typedValue);
             if (!Object.hasOwn(statPatch, 'cruisealt') && Number.isFinite(numAlt)) {
               unitPatch.cruisealtitude = numAlt;
             }
-          } else if (lowerKey === 'verticalspeed') unitPatch.verticalspeed = Number(typedValue);
-          else if (lowerKey === 'dontland') unitPatch.dontland = Boolean(typedValue);
-          else if (lowerKey === 'activatewhenbuilt') unitPatch.activatewhenbuilt = Boolean(typedValue);
-          else if (lowerKey === 'builder') unitPatch.builder = Boolean(typedValue);
-          else if (lowerKey === 'upright') unitPatch.upright = Boolean(typedValue);
-          else if (lowerKey === 'airhoverfactor') unitPatch.airhoverfactor = Number(typedValue);
-          else if (lowerKey === 'hoverattack') unitPatch.hoverAttack = Boolean(typedValue);
+          } else if (lowerKey === 'verticalspeed' && !Object.hasOwn(statPatch, 'verticalspeed')) unitPatch.verticalspeed = Number(typedValue);
+          else if (lowerKey === 'dontland' && !Object.hasOwn(statPatch, 'dontland')) unitPatch.dontland = Boolean(typedValue);
+          else if (lowerKey === 'activatewhenbuilt' && !Object.hasOwn(statPatch, 'activatewhenbuilt')) unitPatch.activatewhenbuilt = Boolean(typedValue);
+          else if (lowerKey === 'builder' && !Object.hasOwn(statPatch, 'builder')) unitPatch.builder = Boolean(typedValue);
+          else if (lowerKey === 'upright' && !Object.hasOwn(statPatch, 'upright')) unitPatch.upright = Boolean(typedValue);
+          else if (lowerKey === 'airhoverfactor' && !Object.hasOwn(statPatch, 'airhoverfactor')) unitPatch.airhoverfactor = Number(typedValue);
+          else if (lowerKey === 'hoverattack' && !Object.hasOwn(statPatch, 'hoverattack')) unitPatch.hoverAttack = Boolean(typedValue);
           else if (lowerKey === 'nochasecategory') {
             unitPatch.nochasecategory = String(typedValue);
           } else if (lowerKey === 'badtargetcategory') {
@@ -415,6 +416,7 @@ export function useCompiledProjectOutputs({
     supportingWeaponDefs,
     tweaks,
     sharedTraitGroups,
+    globalRules,
   }), [
     activeFactoryRosters,
     buildMenuSteps,
@@ -423,6 +425,7 @@ export function useCompiledProjectOutputs({
     deathExplosionTweaks,
     disabledUnitIds,
     effectiveExportEnglishOnly,
+    globalRules,
     includeClones,
     includeHeader,
     includeRosters,

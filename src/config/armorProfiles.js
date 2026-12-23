@@ -1,16 +1,26 @@
 export const ARMOR_DAMAGE_KEY_PREFIX = 'damage_profile__';
 export const ARMOR_PROFILE_PATTERN = /^[a-z_][a-z0-9_]*$/;
 
+export const BAR_ARMOR_CLASSES = Object.freeze([
+  'commanders',
+  'scavboss',
+  'indestructable',
+  'crawlingbombs',
+  'standard',
+  'mines',
+  'nanos',
+  'vtol',
+  'shields',
+  'lboats',
+  'hvyboats',
+  'subs',
+  'raptor',
+  'raptorqueen',
+]);
+
 export const BUILTIN_ARMOR_PROFILES = Object.freeze([
   'default',
-  'commanders',
-  'vtol',
-  'subs',
-  'shields',
-  'scavboss',
-  'raptorqueen',
-  'raptor',
-  'mines',
+  ...BAR_ARMOR_CLASSES,
 ]);
 
 export function normalizeArmorProfile(value) {

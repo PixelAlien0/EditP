@@ -1,5 +1,6 @@
 import { normalizeUnitCollections } from './unitCollections.js';
 import { normalizeExportOptimizationProfile } from '../config/exportOptimizationProfiles.js';
+import { normalizeGlobalRules } from '../utils/globalRules.js';
 
 export const PROJECT_DOCUMENT_VERSION = '1.9';
 export const MAX_PROJECT_BYTES = 5 * 1024 * 1024;
@@ -8,7 +9,7 @@ const UNIT_ID_PATTERN = /^[a-z0-9_]+$/i;
 const PROJECT_FIELD_NAMES = new Set([
   'tweaks', 'clones', 'disabledUnitIds', 'buildMenuSteps', 'buildMenuPacks',
   'unitDescriptions', 'weaponLibrary', 'supportingWeaponDefs', 'unitCollections',
-  'tweakModules', 'lobbySetup', 'projectName', 'projectAuthor', 'projectDesc',
+  'tweakModules', 'globalRules', 'lobbySetup', 'projectName', 'projectAuthor', 'projectDesc',
   'includeTweaks', 'includeClones', 'includeRosters', 'includeHeader',
   'exportOptimizationProfile',
   // Historical aliases accepted only by the migration layer.
@@ -17,7 +18,7 @@ const PROJECT_FIELD_NAMES = new Set([
 ]);
 const ARRAY_FIELDS = [
   'clones', 'disabledUnitIds', 'buildMenuSteps', 'weaponLibrary',
-  'supportingWeaponDefs', 'unitCollections', 'tweakModules',
+  'supportingWeaponDefs', 'unitCollections', 'tweakModules', 'globalRules',
 ];
 const RECORD_FIELDS = ['tweaks', 'buildMenuPacks', 'unitDescriptions', 'lobbySetup'];
 const TEXT_FIELDS = ['projectName', 'projectAuthor', 'projectDesc'];
@@ -27,6 +28,7 @@ const MIGRATION_DEFAULTS = Object.freeze({
   weaponLibrary: [],
   unitCollections: [],
   tweakModules: [],
+  globalRules: [],
   supportingWeaponDefs: [],
   lobbySetup: {},
   exportOptimizationProfile: 'balanced',
@@ -425,6 +427,7 @@ function normalizeMigratedProjectDocument(migrated) {
     supportingWeaponDefs: normalizeSupportingWeaponDefs(migrated.supportingWeaponDefs),
     unitCollections: normalizeUnitCollections(migrated.unitCollections),
     tweakModules: normalizeTweakModules(migrated.tweakModules),
+    globalRules: normalizeGlobalRules(migrated.globalRules),
     lobbySetup: normalizeLobbySetup(migrated.lobbySetup),
     projectName: text(migrated.projectName, 'BAR Editor Mod', 120).trim() || 'BAR Editor Mod',
     projectAuthor: text(migrated.projectAuthor, 'Developer', 120).trim() || 'Developer',
