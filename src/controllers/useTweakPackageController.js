@@ -248,6 +248,8 @@ export function useTweakPackageController({
         newId: item.newId,
         displayName: item.displayName || item.newId,
         customTooltip: item.description || item.displayName || item.newId,
+        ...(item.iconType ? { iconType: item.iconType } : {}),
+        ...(item.weaponSwaps ? { weaponSwaps: item.weaponSwaps } : {}),
         builderIds: [],
         addToOriginalBuilders: false,
       });

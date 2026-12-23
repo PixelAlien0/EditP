@@ -315,6 +315,21 @@ function validateSlots(compiledModules, canonicalIds, deduplicationGroups, add) 
       if (slot.kind === 'units' && !tableUnitIds(ast)) {
         add({ ...context, code: 'slot-units-table-shape', level: 'blocker', message: `${slot.fieldName} is not one literal tweakunits table.` });
       }
+      if (slot.kind === 'defs' && slot.source === 'generated') {
+        const requiredHelpers = ['editp_ap', 'editp_bo', 'clone_unit', 'clone_patch'];
+        for (const helperName of requiredHelpers) {
+          const callPattern = new RegExp(`(?<!function\\s)\\b${helperName}\\s*\\(`);
+          const defPattern = new RegExp(`\\blocal\\s+function\\s+${helperName}\\s*\\(`);
+          if (callPattern.test(normalizedLua) && !defPattern.test(normalizedLua)) {
+            add({
+              ...context,
+              code: 'missing-helper-preamble',
+              level: 'blocker',
+              message: `${slot.fieldName} calls ${helperName}() without defining local function ${helperName} in the same slot.`,
+            });
+          }
+        }
+      }
     } catch (error) {
       add({
         ...context,

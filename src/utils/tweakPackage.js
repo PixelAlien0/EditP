@@ -347,6 +347,226 @@ function extractLiteralUnitConversions(source) {
   return extractUnitTableDetails(table, 'literal-table');
 }
 
+const EDITP_GENERATED_HELPER_NAMES = new Set([
+  'clone_unit',
+  'clone_swap_weapon',
+  'clone_preserve_visuals',
+  'clone_sync_shield_visuals',
+  'clone_patch',
+  'clone_merge',
+  'editp_ap',
+  'editp_bo',
+  'editp_m',
+  'editp_merge',
+  'editp_death_profile',
+]);
+
+function isEditpPatchesLoop(node) {
+  if (node?.type !== 'ForGenericStatement') return false;
+  return (node.iterators || []).some(iter => (
+    iter?.type === 'CallExpression'
+    && iter.base?.type === 'Identifier'
+    && iter.base.name === 'pairs'
+    && iter.arguments?.length === 1
+    && iter.arguments[0]?.type === 'Identifier'
+    && iter.arguments[0].name === 'editp_patches'
+  ));
+}
+
+function hasNonHelperDynamicUnitId(ast) {
+  if (!ast) return false;
+  let found = false;
+  walkAst(ast, (node, ancestors) => {
+    if (found) return;
+    if (node.type !== 'IndexExpression') return;
+    if (node.base?.type !== 'Identifier' || node.base.name !== 'UnitDefs') return;
+    if (node.index?.type === 'StringLiteral') return;
+    const insideEditpHelper = ancestors.some(ancestor => (
+      (ancestor.type === 'FunctionDeclaration'
+        && ancestor.identifier?.type === 'Identifier'
+        && EDITP_GENERATED_HELPER_NAMES.has(ancestor.identifier.name))
+      || isEditpPatchesLoop(ancestor)
+    ));
+    if (!insideEditpHelper) found = true;
+  });
+  return found;
+}
+
+function argString(node) {
+  const value = literalFromAst(node);
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
+function argLiteralObject(node, literals) {
+  const value = resolveLiteralNode(node, literals);
+  return value && value !== UNSUPPORTED_LITERAL && typeof value === 'object' ? value : null;
+}
+
+function extractEditpCompactHelperConversions(ast) {
+  const empty = {
+    createdUnits: [],
+    cloneConversions: [],
+    buildMenuConversions: [],
+    conversions: [],
+    supportingWeaponDefs: [],
+    referencedUnits: [],
+    customParameters: [],
+    literalUnitTables: 0,
+    literalWeaponDefinitions: 0,
+  };
+  if (!ast) return empty;
+  const context = createStaticContext(ast);
+  const result = {
+    ...empty,
+    createdUnits: [],
+    cloneConversions: [],
+    buildMenuConversions: [],
+    conversions: [],
+    supportingWeaponDefs: [],
+    referencedUnits: [],
+    customParameters: [],
+  };
+
+  walkAst(ast.body, node => {
+    if (node.type === 'LocalStatement') {
+      node.variables?.forEach((variable, index) => {
+        if (variable?.type !== 'Identifier' || variable.name !== 'editp_patches') return;
+        const payload = argLiteralObject(node.init?.[index], context.literals);
+        if (!payload || !looksLikeUnitTable(payload)) return;
+        const details = extractUnitTableDetails(payload, 'editp-defs-patch');
+        result.conversions.push(...details.conversions);
+        result.supportingWeaponDefs.push(...details.supportingWeaponDefs);
+        result.referencedUnits.push(...details.unitIds.map(id => id.toLowerCase()));
+        result.customParameters.push(...customParameterKeysFromObject(payload));
+        result.literalUnitTables += details.unitCount;
+        result.literalWeaponDefinitions += details.weaponDefCount;
+      });
+      return;
+    }
+
+    if (node.type !== 'CallExpression' || node.base?.type !== 'Identifier') return;
+    const fnName = node.base.name;
+    const args = node.arguments || [];
+
+    if (fnName === 'clone_unit') {
+      const baseId = argString(args[0])?.toLowerCase();
+      const newId = argString(args[1])?.toLowerCase();
+      if (!baseId || !newId) return;
+      const displayName = argString(args[2]);
+      const tooltip = argString(args[3]);
+      const iconType = argString(args[4]);
+      const swapsObj = argLiteralObject(args[5], context.literals);
+      const weaponSwaps = {};
+      if (swapsObj) {
+        Object.values(swapsObj).forEach(entry => {
+          if (!entry || typeof entry !== 'object') return;
+          const slot = Number(entry['1']);
+          const sourceUnitId = typeof entry['2'] === 'string' ? entry['2'].trim().toLowerCase() : '';
+          const sourceWeaponDefKey = typeof entry['3'] === 'string' ? entry['3'].trim().toLowerCase() : '';
+          const targetWeaponDefKey = typeof entry['4'] === 'string' ? entry['4'].trim().toLowerCase() : '';
+          if (!Number.isInteger(slot) || slot <= 0 || !sourceUnitId || !sourceWeaponDefKey) return;
+          weaponSwaps[String(slot)] = {
+            sourceUnitId,
+            sourceWeaponDefKey,
+            ...(targetWeaponDefKey && targetWeaponDefKey !== sourceWeaponDefKey
+              ? { targetWeaponDefKey }
+              : {}),
+          };
+          result.referencedUnits.push(sourceUnitId);
+        });
+      }
+      result.createdUnits.push(newId);
+      result.referencedUnits.push(baseId);
+      result.cloneConversions.push({
+        type: 'clone',
+        baseId,
+        newId,
+        ...(displayName ? { displayName } : {}),
+        ...(tooltip ? { description: tooltip } : {}),
+        ...(iconType ? { iconType } : {}),
+        ...(Object.keys(weaponSwaps).length > 0 ? { weaponSwaps } : {}),
+        origin: 'editp-clone-helper',
+      });
+
+      const overridesObj = argLiteralObject(args[6], context.literals);
+      if (overridesObj) {
+        Object.values(overridesObj).forEach(entry => {
+          if (!entry || typeof entry !== 'object') return;
+          const weaponDefKey = typeof entry['1'] === 'string' ? entry['1'].trim().toLowerCase() : '';
+          const weaponPatch = entry['2'] && typeof entry['2'] === 'object' ? entry['2'] : null;
+          const mountSlot = Number(entry['3']);
+          const mountPatch = entry['4'] && typeof entry['4'] === 'object' ? entry['4'] : null;
+          const unitPatch = entry['5'] && typeof entry['5'] === 'object' ? entry['5'] : null;
+          const syntheticPatch = {};
+          if (weaponDefKey && weaponPatch) syntheticPatch.weapondefs = { [weaponDefKey]: weaponPatch };
+          if (Number.isInteger(mountSlot) && mountSlot > 0 && mountPatch) syntheticPatch.weapons = { [mountSlot]: mountPatch };
+          if (unitPatch) Object.assign(syntheticPatch, unitPatch);
+          if (Object.keys(syntheticPatch).length > 0) {
+            const details = extractUnitPatchDetails(newId, syntheticPatch, 'editp-clone-patch');
+            result.conversions.push(...details.conversions);
+            result.supportingWeaponDefs.push(...details.supportingWeaponDefs);
+            result.customParameters.push(...customParameterKeysFromObject(syntheticPatch));
+            result.literalWeaponDefinitions += details.weaponDefCount;
+          }
+        });
+      }
+      return;
+    }
+
+    if (fnName === 'editp_bo') {
+      const builderId = argString(args[0])?.toLowerCase();
+      if (!builderId) return;
+      const addStr = argString(args[1]);
+      const removeStr = argString(args[2]);
+      const orderStr = argString(args[3]);
+      if (orderStr) {
+        const unitIds = orderStr.split(/\s+/).map(id => id.trim().toLowerCase()).filter(Boolean);
+        if (unitIds.length > 0) {
+          result.buildMenuConversions.push({
+            type: 'build-roster',
+            builderId,
+            unitIds,
+            origin: 'editp-buildmenu-helper',
+          });
+          result.referencedUnits.push(builderId, ...unitIds);
+        }
+        return;
+      }
+      if (addStr) {
+        addStr.split(/\s+/).map(id => id.trim().toLowerCase()).filter(Boolean).forEach(unitId => {
+          result.buildMenuConversions.push({ type: 'build-add', builderId, unitId, origin: 'editp-buildmenu-helper' });
+        });
+      }
+      if (removeStr) {
+        removeStr.split(/\s+/).map(id => id.trim().toLowerCase()).filter(Boolean).forEach(unitId => {
+          result.buildMenuConversions.push({ type: 'build-remove', builderId, unitId, origin: 'editp-buildmenu-helper' });
+        });
+      }
+      result.referencedUnits.push(builderId);
+      return;
+    }
+
+    if (fnName === 'editp_ap') {
+      const unitIdsStr = argString(args[0]);
+      const patch = argLiteralObject(args[1], context.literals);
+      if (!unitIdsStr || !patch) return;
+      const ids = unitIdsStr.split(/\s+/).map(id => id.trim().toLowerCase()).filter(Boolean);
+      const patchCustomParams = customParameterKeysFromObject(patch);
+      ids.forEach(unitId => {
+        const details = extractUnitPatchDetails(unitId, patch, 'editp-shared-traits');
+        result.conversions.push(...details.conversions);
+        result.supportingWeaponDefs.push(...details.supportingWeaponDefs);
+        result.referencedUnits.push(unitId);
+        result.literalWeaponDefinitions += details.weaponDefCount;
+      });
+      result.customParameters.push(...patchCustomParams);
+      result.literalUnitTables += ids.length;
+    }
+  });
+
+  return result;
+}
+
 function extractHelperCloneConversions(source) {
   const conversions = [];
   const pattern = /\bSET\s*\(\s*["']([a-z0-9_]+)["']\s*\)([\s\S]*?)\bADD\s*\(\s*["']([a-z0-9_]+)["']\s*\)/gi;
@@ -1172,10 +1392,23 @@ export function analyzeTweakModule(module) {
   }
   const helperCloneConversions = module?.kind === 'defs' ? extractHelperCloneConversions(source) : [];
   helperCloneConversions.forEach(conversion => created.push(conversion.newId));
+  const editpCompactAnalysis = module?.kind === 'defs' ? extractEditpCompactHelperConversions(ast) : {
+    createdUnits: [],
+    cloneConversions: [],
+    buildMenuConversions: [],
+    conversions: [],
+    supportingWeaponDefs: [],
+    referencedUnits: [],
+    customParameters: [],
+    literalUnitTables: 0,
+    literalWeaponDefinitions: 0,
+  };
+  editpCompactAnalysis.createdUnits.forEach(id => created.push(id));
+  editpCompactAnalysis.cloneConversions.forEach(conversion => cloneConversions.push(conversion));
   const helperAnalysis = module?.kind === 'defs' ? analyzeHelperRecipes(ast) : { helpers: [], recipes: [] };
   helperAnalysis.recipes.forEach(recipe => created.push(recipe.newId));
 
-  const buildMenuConversions = [];
+  const buildMenuConversions = [...editpCompactAnalysis.buildMenuConversions];
   for (const match of source.matchAll(/table\.insert\s*\(\s*UnitDefs\s*\[\s*["']([a-z0-9_]+)["']\s*\]\.buildoptions\s*,\s*["']([a-z0-9_]+)["']\s*\)/gi)) {
     buildMenuConversions.push({ type: 'build-add', builderId: match[1].toLowerCase(), unitId: match[2].toLowerCase() });
   }
@@ -1228,7 +1461,9 @@ export function analyzeTweakModule(module) {
   if (/UnitDefs(?:\s*\[[^\]]+\]|\.[a-z0-9_]+)\s*=\s*nil/i.test(source)) warnings.push({ level: 'warning', code: 'deletion', message: 'Deletes one or more unit definitions.' });
   if (/\b(loadstring|loadfile|dofile|require)\s*\(/i.test(source)) warnings.push({ level: 'warning', code: 'runtime-code', message: 'Loads code dynamically at runtime.' });
   if (/\.(objectname|script|buildpic|collisionvolumetype|collisionvolumescales)\s*=/i.test(source)) warnings.push({ level: 'info', code: 'asset-swap', message: 'Changes model, script, artwork, or collision assets.' });
-  if (/UnitDefs\s*\[[^"'\]]+\]/i.test(source)) warnings.push({ level: 'info', code: 'dynamic-id', message: 'Uses computed unit IDs that cannot be converted safely.' });
+  if (/UnitDefs\s*\[[^"'\]]+\]/i.test(source) && (!ast || hasNonHelperDynamicUnitId(ast))) {
+    warnings.push({ level: 'info', code: 'dynamic-id', message: 'Uses computed unit IDs that cannot be converted safely.' });
+  }
   const typeIssues = collectTypeIssues(source);
   const runtimeRisks = collectRuntimeRisks(source);
   const assetReferences = collectAssetReferences(source);
@@ -1242,6 +1477,7 @@ export function analyzeTweakModule(module) {
   const supportingWeaponDefs = [...new Map([
     ...literalTable.supportingWeaponDefs,
     ...mergeAnalysis.supportingWeaponDefs,
+    ...editpCompactAnalysis.supportingWeaponDefs,
     ...directSupportingWeaponDefs,
   ].map(definition => {
     const id = `support_${String(module?.contentHash || module?.id || 'module').replace(/[^a-z0-9_]/gi, '_').toLowerCase()}_${definition.ownerUnitId}_${definition.key}`;
@@ -1262,6 +1498,7 @@ export function analyzeTweakModule(module) {
     ...parameterConversions,
     ...literalTable.conversions,
     ...mergeAnalysis.conversions,
+    ...editpCompactAnalysis.conversions,
     ...supportingWeaponDefConversions,
   ];
   const dedupedConversions = [...new Map(conversions.map(conversion => [JSON.stringify(conversion), conversion])).values()];
@@ -1281,7 +1518,7 @@ export function analyzeTweakModule(module) {
     helperAnalysis,
     cloneConversions: [...cloneConversions, ...helperCloneConversions],
     buildMenuConversions,
-    customParameters,
+    customParameters: [...customParameters, ...editpCompactAnalysis.customParameters],
   });
   const confidenceCounts = Object.values(ANALYZER_CONFIDENCE).reduce((counts, confidence) => ({
     ...counts,
@@ -1295,6 +1532,7 @@ export function analyzeTweakModule(module) {
     referencedUnits: unique([
       ...unitReferences, ...dotReferences, ...literalTable.unitIds,
       ...mergeAnalysis.referencedUnits,
+      ...editpCompactAnalysis.referencedUnits,
       ...helperAnalysis.recipes.map(recipe => recipe.sourceId),
       ...conversionUnitReferences,
     ]).filter(unitId => ![...created, ...mergeAnalysis.definedUnits].includes(unitId)),
@@ -1302,12 +1540,12 @@ export function analyzeTweakModule(module) {
     customParameters: v2.customParameters,
     unknownCustomParameters: v2.unknownCustomParameters,
     weaponCustomParameters: supportedWeaponParams,
-    weaponChanges: (source.match(/\.weapondefs|\[\s*["'][a-z0-9_]+["']\s*\]\.weapons/gi) || []).length + literalTable.weaponDefCount + mergeAnalysis.literalWeaponDefinitions,
+    weaponChanges: (source.match(/\.weapondefs|\[\s*["'][a-z0-9_]+["']\s*\]\.weapons/gi) || []).length + literalTable.weaponDefCount + mergeAnalysis.literalWeaponDefinitions + editpCompactAnalysis.literalWeaponDefinitions,
     buildMenuOperations: dedupedConversions.filter(conversion => (
       conversion.type === 'build-add' || conversion.type === 'build-remove' || conversion.type === 'build-roster'
     )).length,
-    literalUnitTables: literalTable.unitCount + mergeAnalysis.literalUnitTables,
-    literalWeaponDefinitions: literalTable.weaponDefCount + mergeAnalysis.literalWeaponDefinitions,
+    literalUnitTables: literalTable.unitCount + mergeAnalysis.literalUnitTables + editpCompactAnalysis.literalUnitTables,
+    literalWeaponDefinitions: literalTable.weaponDefCount + mergeAnalysis.literalWeaponDefinitions + editpCompactAnalysis.literalWeaponDefinitions,
     supportingWeaponDefs,
     helpers: helperAnalysis.helpers,
     recipes: helperAnalysis.recipes,

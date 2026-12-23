@@ -6,9 +6,10 @@ import {
   generateCarrierLinkagesBlockLua,
   generateBuildMenuBlockLua,
   generateClonesBlockLua,
-  generateUnitTweaksBlockLua,
+  generateSharedTraitsBlockLua,
   sortClonesDependency,
   traceAncestor,
+  updateBuildMenuSteps,
   UNIT_TWEAKS_BEGIN,
 } from './tweakdefsHelper.js';
 
@@ -43,20 +44,17 @@ describe('nested clone generation', () => {
     expect(compactLua).not.toContain('"de"');
   });
 
-  it('keeps the legacy weapon tweak inspector deterministic and compacts roster helpers', () => {
-    const tweaks = {
-      armflash: {
-        weapon_slot_1_damage: '70',
-        weapon_slot_1_reload: '8',
-      }
-    };
-    const verboseLua = generateUnitTweaksBlockLua(tweaks);
-    expect(verboseLua).toContain('u.weapondefs[wKey].damage = "70"');
-    expect(verboseLua).toContain('u.weapondefs[wKey].reloadtime = "8"');
+  it('emits shared trait helpers deterministically in verbose and compact modes', () => {
+    const traitGroups = [
+      { unitIds: ['armflash', 'corak', 'leglob'], patch: { stealth: true, customparams: { scavcustomsquad: true } } },
+    ];
+    const verboseLua = generateSharedTraitsBlockLua(traitGroups);
+    expect(verboseLua).toContain('local function editp_ap(ids, p)');
+    expect(verboseLua).toContain('editp_ap("armflash corak leglob", {customparams={scavcustomsquad=true},stealth=true})');
 
-    const compactLua = generateUnitTweaksBlockLua(tweaks, { compactLuaFormatting: true });
-    expect(compactLua).toContain('w.damage = 70');
-    expect(compactLua).toContain('w.reloadtime = 8');
+    const compactLua = generateSharedTraitsBlockLua(traitGroups, { compactLuaFormatting: true });
+    expect(compactLua).toContain('local function editp_ap(i,p)');
+    expect(compactLua).toContain('editp_ap("armflash corak leglob",{customparams={scavcustomsquad=true},stealth=true})');
 
     const rosterLua = generateBuildMenuBlockLua(
       [{ builderId: 'armlab', add: ['armflash_clone'], remove: ['armflash'] }],
@@ -64,6 +62,43 @@ describe('nested clone generation', () => {
     );
     expect(rosterLua).toContain('local function editp_bo');
     expect(rosterLua).toContain('editp_bo("armlab","armflash_clone","armflash",nil)');
+  });
+
+  it('preserves custom build menu order case-insensitively when adding clones or disabling units', () => {
+    const steps = [{
+      builderId: 'ArmLab',
+      add: ['armrock'],
+      remove: [],
+      order: ['armck', 'armpw', 'armrock'],
+    }];
+    const clones = [{
+      baseId: 'armflash',
+      newId: 'armflash_v2',
+      displayName: 'Flash V2',
+      builderIds: ['armlab'],
+      addToOriginalBuilders: true,
+    }];
+    const updated = updateBuildMenuSteps(steps, clones, {
+      disabledUnitIds: ['armpw'],
+      unitBuildOptions: { ArmLab: ['armck', 'armpw'] },
+    });
+    expect(updated).toHaveLength(1);
+    expect(updated[0].builderId).toBe('ArmLab');
+    expect(updated[0].order).toEqual(['armck', 'armrock', 'armflash_v2']);
+    expect(updated[0].add).toEqual(['armrock', 'armflash_v2']);
+    expect(updated[0].remove).toEqual(['armpw']);
+  });
+
+  it('uses a self-contained copy helper in supporting weapondefs instead of table.copy', () => {
+    const lua = generateSupportingWeaponDefsBlockLua([{
+      ownerUnitId: 'armflash',
+      key: 'aux_beam',
+      mode: 'replace',
+      definition: { damage: { default: 100 } },
+    }]);
+    expect(lua).toContain('local function editp_copy_wd(v)');
+    expect(lua).toContain('editp_copy_wd(entry.definition)');
+    expect(lua).not.toContain('table.copy(');
   });
 
   it('preserves exact Scavenger visual sources and clone visual dependencies', () => {
@@ -264,7 +299,7 @@ describe('nested clone generation', () => {
     expect(block).toContain('owner = "armflash_clone"');
     expect(block).toContain('key = "cluster_child"');
     expect(block).toContain('damage = {');
-    expect(block).toContain('unit.weapondefs[entry.key] = table.copy(entry.definition)');
+    expect(block).toContain('unit.weapondefs[entry.key] = editp_copy_wd(entry.definition)');
 
     const lua = compileTweakDefsLua({
       currentTweakDefsLua: '',

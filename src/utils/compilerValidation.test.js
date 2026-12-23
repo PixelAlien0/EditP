@@ -177,4 +177,17 @@ describe('canonical compiler semantic validation', () => {
       expect.objectContaining({ code: 'compaction-byte-count', level: 'blocker' }),
     ]));
   });
+
+  it('blocks generated defs slots that call EditP helpers without defining them', () => {
+    const compiled = compileLobbyModules({
+      tweakModules: [],
+      generatedTweakDefsLua: '-- EDITP_BUILDMENU_BEGIN\neditp_bo("armlab","armflash",nil,nil)\n-- EDITP_BUILDMENU_END',
+      generatedTweakUnitsLua: '',
+    });
+    const validation = validateCompiledLobbyModules(compiled);
+    expect(validation.isValid).toBe(false);
+    expect(validation.issues).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'missing-helper-preamble', level: 'blocker' }),
+    ]));
+  });
 });

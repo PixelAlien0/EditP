@@ -18,6 +18,7 @@ export const EXPORT_OPTIMIZATION_PROFILES = Object.freeze([
       compactLuaFormatting: false,
       compactGenerated: false,
       deduplicate: false,
+      factorSharedTraits: false,
     }),
   }),
   Object.freeze({
@@ -31,6 +32,7 @@ export const EXPORT_OPTIMIZATION_PROFILES = Object.freeze([
       compactLuaFormatting: true,
       compactGenerated: true,
       deduplicate: true,
+      factorSharedTraits: true,
     }),
   }),
   Object.freeze({
@@ -44,6 +46,7 @@ export const EXPORT_OPTIMIZATION_PROFILES = Object.freeze([
       compactLuaFormatting: true,
       compactGenerated: true,
       deduplicate: true,
+      factorSharedTraits: true,
     }),
   }),
 ]);

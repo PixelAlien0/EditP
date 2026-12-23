@@ -44,91 +44,6 @@ function compareCanonicalText(left, right) {
   return leftText < rightText ? -1 : leftText > rightText ? 1 : 0;
 }
 
-// Legacy inspection helper. Project weapon/unit patches are canonically emitted
-// by useCompiledProjectOutputs as tweakunits and must never be added to
-// Definitions Lua as well.
-export function generateUnitTweaksBlockLua(tweaks = {}, options = {}) {
-  if (!tweaks || typeof tweaks !== 'object') return '';
-  const compact = Boolean(options?.compactLuaFormatting);
-
-  const entries = Object.entries(tweaks)
-    .filter(([unitId, unitTweaks]) => {
-      return unitId && unitTweaks && typeof unitTweaks === 'object' && Object.keys(unitTweaks).length > 0;
-    })
-    .sort(([leftId], [rightId]) => compareCanonicalText(
-      String(leftId).trim().toLowerCase(),
-      String(rightId).trim().toLowerCase(),
-    ));
-  if (entries.length === 0) return '';
-
-  const luaLines = [];
-  entries.forEach(([unitId, unitTweaks]) => {
-    const cleanUnitId = unitId.trim().toLowerCase();
-    const weaponTweaksBySlot = new Map();
-    const sets = [];
-
-    Object.entries(unitTweaks)
-      .sort(([leftKey], [rightKey]) => compareCanonicalText(leftKey, rightKey))
-      .forEach(([key, val]) => {
-        if (val === undefined || val === null) return;
-        if (key.startsWith('weapon_slot_')) {
-          const match = key.match(/^weapon_slot_(\d+)_(.+)$/);
-          if (match) {
-            const slotNum = match[1];
-            const rawParam = match[2];
-            let param = rawParam;
-            if (rawParam === 'velocity') param = 'weaponvelocity';
-            else if (rawParam === 'reload') param = 'reloadtime';
-            else if (rawParam === 'aoe') param = 'areaofeffect';
-            
-            const valExpr = typeof val === 'boolean'
-              ? (val ? 'true' : 'false')
-              : (typeof val === 'number' ? val : (compact && !isNaN(val) && String(val).trim() !== '' ? val : JSON.stringify(val)));
-
-            if (compact) {
-              if (!weaponTweaksBySlot.has(slotNum)) weaponTweaksBySlot.set(slotNum, []);
-              weaponTweaksBySlot.get(slotNum).push({ param, valExpr });
-            } else {
-              sets.push(`    if u.weapons and u.weapons[${slotNum}] and u.weapons[${slotNum}].def then
-      local wKey = string.lower(u.weapons[${slotNum}].def)
-      if u.weapondefs and u.weapondefs[wKey] then
-        u.weapondefs[wKey].${param} = ${valExpr}
-      end
-    end`);
-            }
-          }
-        }
-      });
-
-    if (compact) {
-      weaponTweaksBySlot.forEach((params, slotNum) => {
-        const paramAssignments = params.map(p => `        w.${p.param} = ${p.valExpr}`).join('\n');
-        sets.push(`    if u.weapons and u.weapons[${slotNum}] and u.weapons[${slotNum}].def then
-      local w = u.weapondefs and u.weapondefs[string.lower(u.weapons[${slotNum}].def)]
-      if w then
-${paramAssignments}
-      end
-    end`);
-      });
-    }
-
-    if (sets.length > 0) {
-      luaLines.push(`  local u = UnitDefs and UnitDefs[${JSON.stringify(cleanUnitId)}]
-  if u then
-${sets.join('\n')}
-  end`);
-    }
-  });
-
-  if (luaLines.length === 0) return '';
-
-  return `${UNIT_TWEAKS_BEGIN}
-do
-${luaLines.join('\n')}
-end
-${UNIT_TWEAKS_END}`;
-}
-
 export function generateSharedTraitsBlockLua(traitGroups = [], options = {}) {
   if (!Array.isArray(traitGroups) || traitGroups.length === 0) return '';
   const compact = Boolean(options?.compactLuaFormatting);
@@ -255,12 +170,19 @@ export function generateSupportingWeaponDefsBlockLua(definitions = [], options =
   return `${SUPPORTING_WEAPONDEFS_BEGIN}
 local editp_supporting_weapondefs = ${payload}
 
+local function editp_copy_wd(v)
+  if type(v) ~= "table" then return v end
+  local copy = {}
+  for k, child in pairs(v) do copy[editp_copy_wd(k)] = editp_copy_wd(child) end
+  return copy
+end
+
 for _, entry in ipairs(editp_supporting_weapondefs.entries) do
   local unit = UnitDefs and UnitDefs[entry.owner]
   if unit then
     unit.weapondefs = unit.weapondefs or {}
     if entry.mode == "replace" or unit.weapondefs[entry.key] == nil then
-      unit.weapondefs[entry.key] = table.copy(entry.definition)
+      unit.weapondefs[entry.key] = editp_copy_wd(entry.definition)
     end
     if type(entry.mountedSlots) == "table" and #entry.mountedSlots > 0 then
       unit.weapons = unit.weapons or {}
@@ -516,9 +438,9 @@ function uniqueArray(arr) {
 }
 
 export function findStepIndex(steps, builderId) {
-  const trimmed = builderId.trim();
+  const trimmed = String(builderId || '').trim().toLowerCase();
   if (!trimmed) return -1;
-  return steps.findIndex(s => s.builderId === trimmed);
+  return steps.findIndex(s => String(s.builderId || '').trim().toLowerCase() === trimmed);
 }
 
 export function updateBuildMenuSteps(steps, clones, config) {
@@ -538,15 +460,22 @@ export function updateBuildMenuSteps(steps, clones, config) {
       const step = stepIdx !== -1 ? result[stepIdx] : null;
       const add = step ? [...step.add] : [];
       const remove = step ? [...step.remove] : [];
+      const existingOrder = Array.isArray(step?.order) && step.order.length > 0 ? [...step.order] : null;
       
       const isRemoved = new Set(remove.map(r => r.trim().toLowerCase())).has(newId);
       const isAlreadyAdded = new Set(add.map(a => a.toLowerCase())).has(newId);
       
       if (!isRemoved && !isAlreadyAdded) {
+        const nextOrder = existingOrder
+          ? (existingOrder.some(item => String(item).trim().toLowerCase() === newId)
+            ? existingOrder
+            : [...existingOrder, newId])
+          : null;
         result = upsertStep(result, {
-          builderId: trimmedBuilder,
+          builderId: step ? step.builderId : trimmedBuilder,
           add: [...add, newId],
-          remove
+          remove,
+          ...(nextOrder ? { order: nextOrder } : {}),
         });
       }
     }
@@ -563,7 +492,8 @@ export function updateBuildMenuSteps(steps, clones, config) {
 }
 
 function upsertStep(steps, newStep) {
-  const idx = steps.findIndex(s => s.builderId === newStep.builderId);
+  const targetId = String(newStep.builderId || '').trim().toLowerCase();
+  const idx = steps.findIndex(s => String(s.builderId || '').trim().toLowerCase() === targetId);
   if (idx === -1) {
     return [...steps, newStep];
   }
@@ -581,7 +511,8 @@ function applyDisabledUnitsToSteps(steps, disabledIds, buildOptions, clones) {
     const builders = getBuildersOfUnit(id, buildOptions, clones);
     
     for (const builderId of builders) {
-      const step = result.find(s => s.builderId === builderId);
+      const stepIdx = findStepIndex(result, builderId);
+      const step = stepIdx !== -1 ? result[stepIdx] : null;
       const add = step ? [...step.add] : [];
       const remove = step ? [...step.remove] : [];
       const removeSet = new Set(remove.map(r => r.trim().toLowerCase()));
@@ -596,10 +527,14 @@ function applyDisabledUnitsToSteps(steps, disabledIds, buildOptions, clones) {
       }
       
       const nextAdd = add.filter(a => !lowerSet.has(a.trim().toLowerCase()));
+      const nextOrder = Array.isArray(step?.order) && step.order.length > 0
+        ? step.order.filter(item => !lowerSet.has(String(item).trim().toLowerCase()))
+        : null;
       result = upsertStep(result, {
-        builderId,
+        builderId: step ? step.builderId : builderId,
         add: nextAdd,
-        remove: nextRemove
+        remove: nextRemove,
+        ...(nextOrder ? { order: nextOrder } : {}),
       });
     }
   }

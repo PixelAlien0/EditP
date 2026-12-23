@@ -293,4 +293,65 @@ describe('useCompiledProjectOutputs', () => {
     expect(result.current.generatedTweakUnitsLua).toContain('turretspeedx = 180');
     expect(result.current.generatedTweakUnitsLua).toContain('customparams = {');
   });
+
+  it('skips shared-trait factoring in safe mode while keeping legacy tweakUnitsB64 self-contained in balanced mode', () => {
+    const sharedTweaks = {
+      armflash: { health: '900', stealth: true, 'customparams.scavcustomsquad': true, 'customparams.scavsquadbehavior': 'berserk', 'customparams.scavsquadweight': 100 },
+      corak: { health: '950', stealth: true, 'customparams.scavcustomsquad': true, 'customparams.scavsquadbehavior': 'berserk', 'customparams.scavsquadweight': 100 },
+      leglob: { health: '1000', stealth: true, 'customparams.scavcustomsquad': true, 'customparams.scavsquadbehavior': 'berserk', 'customparams.scavsquadweight': 100 },
+      armrock: { health: '1100', stealth: true, 'customparams.scavcustomsquad': true, 'customparams.scavsquadbehavior': 'berserk', 'customparams.scavsquadweight': 100 },
+      corstorm: { health: '1150', stealth: true, 'customparams.scavcustomsquad': true, 'customparams.scavsquadbehavior': 'berserk', 'customparams.scavsquadweight': 100 },
+    };
+    const sharedUnits = Object.keys(sharedTweaks).map(id => ({ id, name: id, isClone: false }));
+    const sharedDefaults = Object.fromEntries(sharedUnits.map(({ id }) => [id, { health: 500, weaponSlots: [] }]));
+
+    const safe = renderHook(() => useCompiledProjectOutputs(createInput({
+      exportOptimizationProfile: 'safe',
+      tweaks: sharedTweaks,
+      allUnitsList: sharedUnits,
+      defaultsDb: sharedDefaults,
+    })));
+    expect(safe.result.current.generatedTweakDefsLua).not.toContain('editp_ap(');
+    expect(safe.result.current.generatedTweakUnitsLua).toContain('scavcustomsquad = true');
+
+    const balanced = renderHook(() => useCompiledProjectOutputs(createInput({
+      exportOptimizationProfile: 'balanced',
+      tweaks: sharedTweaks,
+      allUnitsList: sharedUnits,
+      defaultsDb: sharedDefaults,
+    })));
+    expect(balanced.result.current.generatedTweakDefsLua).toContain('editp_ap(');
+    expect(balanced.result.current.generatedTweakUnitsLua).not.toContain('scavcustomsquad = true');
+    const decodedLegacyUnits = atob(balanced.result.current.tweakUnitsB64.replace(/-/g, '+').replace(/_/g, '/'));
+    expect(decodedLegacyUnits).toContain('scavcustomsquad = true');
+  });
+
+  it('omits empty onlytargetcategory when legacy anti-air toggle is false', () => {
+    const { result } = renderHook(() => useCompiledProjectOutputs(createInput({
+      tweaks: { armflash: { weapon_slot_1_aaonly: false } },
+      defaultsDb: { armflash: { health: 620, weaponSlots: [{ slot: 1, defKey: 'armflash_laser' }] } },
+    })));
+
+    expect(result.current.generatedTweakUnitsLua).not.toContain('onlytargetcategory');
+  });
+
+  it('preserves string values on unregistered weapon_slot_* keys and avoids duplicate cruiseAltitude', () => {
+    const { result } = renderHook(() => useCompiledProjectOutputs(createInput({
+      tweaks: {
+        thetyrannus: {
+          cruisealt: '700',
+          'customparams.cruisealtitude': 500,
+          weapon_slot_1_custom_tag: 'plasma_burst',
+        },
+      },
+      allUnitsList: [{ id: 'thetyrannus', name: 'Tyrannus', isClone: false }],
+      defaultsDb: {
+        thetyrannus: { health: 10000, weaponSlots: [{ slot: 1, defKey: 'main_gun' }] },
+      },
+    })));
+
+    expect(result.current.generatedTweakUnitsLua).toContain('custom_tag = "plasma_burst"');
+    expect(result.current.generatedTweakUnitsLua).toContain('cruiseAltitude = 700');
+    expect(result.current.generatedTweakUnitsLua).not.toMatch(/^ {4}cruisealtitude = 500/m);
+  });
 });

@@ -14,11 +14,11 @@
     "discoveryConcurrency": 12
   },
   "coverage": {
-    "totalUnits": 1801,
-    "unitsWithModels": 1771,
-    "uniqueModelPaths": 880,
+    "totalUnits": 1803,
+    "unitsWithModels": 1773,
+    "uniqueModelPaths": 882,
     "supported": 865,
-    "unsupported": 15,
+    "unsupported": 17,
     "nativeMaterialModels": 28,
     "discoveredMaterialModels": 117,
     "discoveredTextureFamilies": 49,
@@ -10124,6 +10124,20 @@
         "armscavengerbossv2_normal",
         "armscavengerbossv2_hard",
         "armscavengerbossv2_veryhard"
+      ],
+      "reason": "official_web_model_unavailable"
+    },
+    "units/scavboss/scavengerbossv4.s3o": {
+      "modelPath": "units/scavboss/scavengerbossv4.s3o",
+      "unitIds": [
+        "scavengerbossv4"
+      ],
+      "reason": "official_web_model_unavailable"
+    },
+    "units/scavboss/scavengerbossv5.s3o": {
+      "modelPath": "units/scavboss/scavengerbossv5.s3o",
+      "unitIds": [
+        "scavengerbossv5"
       ],
       "reason": "official_web_model_unavailable"
     }

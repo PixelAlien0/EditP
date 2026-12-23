@@ -95,23 +95,43 @@ export function useCompiledProjectOutputs({
     [tweakModules],
   );
 
-  const { generatedTweakUnitsLua, sharedTraitGroups } = useMemo(() => {
-    if (!includeTweaks) return { generatedTweakUnitsLua: '{\n}', sharedTraitGroups: [] };
+  const { generatedTweakUnitsLua, unfactoredTweakUnitsLua, sharedTraitGroups } = useMemo(() => {
+    if (!includeTweaks) {
+      return {
+        generatedTweakUnitsLua: '{\n}',
+        unfactoredTweakUnitsLua: '{\n}',
+        sharedTraitGroups: [],
+      };
+    }
     const patches = {};
     const unitsById = new Map(allUnitsList.map(unit => [unit.id, unit]));
+    const activeWeaponSlotsCache = new Map();
 
     const getActiveWeaponSlots = unitId => {
+      if (activeWeaponSlotsCache.has(unitId)) return activeWeaponSlotsCache.get(unitId);
       const unit = unitsById.get(unitId);
-      if (!unit) return [];
+      if (!unit) {
+        activeWeaponSlotsCache.set(unitId, []);
+        return [];
+      }
       const baseId = unit.isClone ? resolveCloneRootId(unitId) : unitId;
       const defaults = defaultsDb[baseId];
-      if (!defaults) return [];
-      let slots = structuredClone(defaults.weaponSlots || []);
-      if (!unit.isClone || slots.length === 0) return slots;
+      if (!defaults) {
+        activeWeaponSlotsCache.set(unitId, []);
+        return [];
+      }
+      const baseSlots = structuredClone(defaults.weaponSlots || []);
+      if (!unit.isClone || baseSlots.length === 0) {
+        activeWeaponSlotsCache.set(unitId, baseSlots);
+        return baseSlots;
+      }
 
       const swaps = getInheritedCloneWeaponSwaps(unitId);
-      if (!swaps) return slots;
-      return slots.map(slot => {
+      if (!swaps) {
+        activeWeaponSlotsCache.set(unitId, baseSlots);
+        return baseSlots;
+      }
+      const resolvedSlots = baseSlots.map(slot => {
         const swap = swaps[String(slot.slot)];
         if (!swap) return slot;
         const donorDefaults = defaultsDb[resolveCloneRootId(swap.sourceUnitId)];
@@ -130,6 +150,8 @@ export function useCompiledProjectOutputs({
           slot: slot.slot,
         };
       });
+      activeWeaponSlotsCache.set(unitId, resolvedSlots);
+      return resolvedSlots;
     };
 
     const editedUnitIds = new Set([
@@ -160,9 +182,13 @@ export function useCompiledProjectOutputs({
 
           if (parameterDefinition?.compileTarget === 'mount') {
             const mountPath = parameterDefinition.path || parameter;
-            const mountValue = parameterDefinition.valueTransform === 'anti-air-category'
-              ? (value === 'true' || value === true ? 'VTOL' : '')
-              : coerceWeaponMountValue(mountPath, value);
+            if (parameterDefinition.valueTransform === 'anti-air-category') {
+              if (value === 'true' || value === true) {
+                setNestedValue(unitPatch, `weapons.${slotNumber}.${mountPath}`, 'VTOL');
+              }
+              return;
+            }
+            const mountValue = coerceWeaponMountValue(mountPath, value);
             setNestedValue(unitPatch, `weapons.${slotNumber}.${mountPath}`, mountValue);
             return;
           }
@@ -174,9 +200,23 @@ export function useCompiledProjectOutputs({
           } else if (parameterDefinition) {
             typedValue = normalizeWeaponParameterValue(parameterDefinition, value);
             if (typedValue === undefined) return;
+          } else if (typeof value === 'boolean') {
+            typedValue = value ? 1 : 0;
+          } else if (typeof value === 'string') {
+            const stripped = value.replace(/^"|"$/g, '').replace(/^'|'$/g, '').trim();
+            if (!stripped) return;
+            if (/^-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(stripped)) {
+              typedValue = Number(stripped);
+            } else if (stripped === 'true' || stripped === 'false') {
+              typedValue = stripped === 'true';
+            } else {
+              typedValue = stripped;
+            }
+          } else if (typeof value === 'number') {
+            if (!Number.isFinite(value)) return;
+            typedValue = value;
           } else {
-            typedValue = typeof value === 'boolean' ? (value ? 1 : 0) : Number.parseFloat(value);
-            if (Number.isNaN(typedValue)) return;
+            return;
           }
           setNestedValue(unitPatch, `weapondefs.${slot.defKey.toLowerCase()}.${path}`, typedValue);
           // BAR's shield gadgets do not derive their rendered/coverage sphere
@@ -220,8 +260,10 @@ export function useCompiledProjectOutputs({
           else if (lowerKey === 'canmove') unitPatch.canmove = Boolean(typedValue);
           else if (lowerKey === 'movetype') unitPatch.movetype = String(typedValue);
           else if (lowerKey === 'cruisealtitude' || lowerKey === 'cruisealt') {
-            unitPatch.cruisealtitude = Number(typedValue);
-            unitPatch.cruiseAltitude = Number(typedValue);
+            const numAlt = Number(typedValue);
+            if (!Object.hasOwn(statPatch, 'cruisealt') && Number.isFinite(numAlt)) {
+              unitPatch.cruisealtitude = numAlt;
+            }
           } else if (lowerKey === 'verticalspeed') unitPatch.verticalspeed = Number(typedValue);
           else if (lowerKey === 'dontland') unitPatch.dontland = Boolean(typedValue);
           else if (lowerKey === 'activatewhenbuilt') unitPatch.activatewhenbuilt = Boolean(typedValue);
@@ -288,16 +330,26 @@ export function useCompiledProjectOutputs({
     });
 
     if (Object.keys(patches).length === 0) {
-      return { generatedTweakUnitsLua: '{\n}', sharedTraitGroups: [] };
+      return {
+        generatedTweakUnitsLua: '{\n}',
+        unfactoredTweakUnitsLua: '{\n}',
+        sharedTraitGroups: [],
+      };
     }
-    if (hasBeforeEditorDefsModules) {
-      return { generatedTweakUnitsLua: serializeLuaTable(patches), sharedTraitGroups: [] };
+    const unfactoredTweakUnitsLua = serializeLuaTable(patches);
+    if (hasBeforeEditorDefsModules || optimizationPolicy.factorSharedTraits === false) {
+      return {
+        generatedTweakUnitsLua: unfactoredTweakUnitsLua,
+        unfactoredTweakUnitsLua,
+        sharedTraitGroups: [],
+      };
     }
     const { residualPatches, traitGroups } = factorSharedUnitTraits(patches);
     return {
       generatedTweakUnitsLua: Object.keys(residualPatches).length > 0
         ? serializeLuaTable(residualPatches)
         : '{\n}',
+      unfactoredTweakUnitsLua,
       sharedTraitGroups: traitGroups,
     };
   }, [
@@ -307,6 +359,7 @@ export function useCompiledProjectOutputs({
     getInheritedCloneWeaponSwaps,
     hasBeforeEditorDefsModules,
     includeTweaks,
+    optimizationPolicy.factorSharedTraits,
     resolveCloneRootId,
     tweaks,
     unitDescriptions,
@@ -384,8 +437,8 @@ export function useCompiledProjectOutputs({
   ]);
 
   const tweakUnitsB64 = useMemo(
-    () => generatedTweakUnitsLua === '{\n}' ? '' : encodeLobbyBase64(`${generatedTweakUnitsLua} `),
-    [generatedTweakUnitsLua],
+    () => unfactoredTweakUnitsLua === '{\n}' ? '' : encodeLobbyBase64(`${unfactoredTweakUnitsLua} `),
+    [unfactoredTweakUnitsLua],
   );
   const tweakDefsB64 = useMemo(
     () => generatedTweakDefsLua.trim() ? encodeLobbyBase64(`${generatedTweakDefsLua} `) : '',

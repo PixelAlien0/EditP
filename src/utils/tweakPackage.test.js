@@ -385,4 +385,52 @@ describe('tweak package import', () => {
     const analysis = analyzeTweakPackage(modules, { knownUnitIds: ['armflea', 'corak'] });
     expect(analysis.blockingIssues).toContainEqual(expect.objectContaining({ code: 'duplicate-unit-id', unitId: 'editp_same' }));
   });
+
+  it('parses EditP compact helper output without spurious dynamic-id warnings', () => {
+    const compactLua = `
+local function clone_unit(s,n,nm,tt,ic,sw,ov)
+  local src=UnitDefs[s]
+  if not src or UnitDefs[n] then return end
+end
+clone_unit("armflash","armflash_v2","Flash V2","Fast clone","armflash",{{1,"corak","gator_laser","gator_laser"}})
+local function editp_ap(i,p)
+  for id in string.gmatch(i,"%S+") do local u=UnitDefs and UnitDefs[id] end
+end
+editp_ap("armflash corak",{stealth=true,customparams={techlevel=3}})
+local function editp_bo(i,a,r,o)
+  local u=UnitDefs and UnitDefs[i]
+end
+editp_bo("armlab","armflash_v2","armpw",nil)
+editp_bo("corlab",nil,nil,"corak corstorm")
+do
+  local editp_patches = {armcom={health=4500}}
+  local function editp_merge(t,p) end
+  for name, patch in pairs(editp_patches) do
+    if UnitDefs[name] then editp_merge(UnitDefs[name], patch) end
+  end
+end
+`;
+    const module = parseTweakPackageInput(compactLua, { kind: 'defs' }).modules[0];
+    const analysis = analyzeTweakModule(module);
+
+    expect(analysis.parseError).toBeNull();
+    expect(analysis.warnings.some(w => w.code === 'dynamic-id')).toBe(false);
+    expect(analysis.createdUnits).toContain('armflash_v2');
+    expect(analysis.conversions).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        type: 'clone',
+        baseId: 'armflash',
+        newId: 'armflash_v2',
+        displayName: 'Flash V2',
+        iconType: 'armflash',
+        weaponSwaps: { 1: { sourceUnitId: 'corak', sourceWeaponDefKey: 'gator_laser' } },
+      }),
+      expect.objectContaining({ type: 'unit-parameter', unitId: 'armflash', key: 'stealth', value: true }),
+      expect.objectContaining({ type: 'unit-parameter', unitId: 'corak', key: 'customparams.techlevel', value: 3 }),
+      expect.objectContaining({ type: 'build-add', builderId: 'armlab', unitId: 'armflash_v2' }),
+      expect.objectContaining({ type: 'build-remove', builderId: 'armlab', unitId: 'armpw' }),
+      expect.objectContaining({ type: 'build-roster', builderId: 'corlab', unitIds: ['corak', 'corstorm'] }),
+      expect.objectContaining({ type: 'unit-parameter', unitId: 'armcom', key: 'health', value: 4500 }),
+    ]));
+  });
 });
