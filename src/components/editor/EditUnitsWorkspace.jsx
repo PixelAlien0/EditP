@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { getFactionOfUnit } from '../../utils/categories.js';
 import {
   getApplicableUnitParameters,
@@ -247,6 +247,30 @@ export default function EditUnitsWorkspace({ context }) {
       target?.querySelector('input, select, button')?.focus({ preventScroll: true });
     }));
   };
+  useEffect(() => {
+    const TAB_KEYS = { 1: 'structure', 2: 'mobility', 3: 'weapons' };
+    const handleKeyDown = event => {
+      if (document.querySelector('[role="dialog"]')) return;
+      if ((event.ctrlKey || event.metaKey) && event.key === '/') {
+        const searchInput = document.querySelector('[data-param-search="true"]');
+        if (searchInput) {
+          event.preventDefault();
+          searchInput.focus();
+          searchInput.select?.();
+        }
+        return;
+      }
+      if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+        const targetTab = TAB_KEYS[event.key];
+        if (targetTab) {
+          event.preventDefault();
+          setActiveParamTab(targetTab);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [setActiveParamTab]);
   return (
       <EditorShell
         layout={workspaceLayout.layout}

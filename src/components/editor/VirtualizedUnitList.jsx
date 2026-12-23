@@ -111,9 +111,41 @@ export default memo(function VirtualizedUnitList({
     });
   };
 
+  const handleKeyDown = event => {
+    if (!units.length || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const currentIndex = units.findIndex(unit => unit.id === selectedUnitId);
+    const delta = event.key === 'ArrowDown' ? 1 : -1;
+    const nextIndex = currentIndex === -1
+      ? (delta > 0 ? 0 : units.length - 1)
+      : Math.max(0, Math.min(units.length - 1, currentIndex + delta));
+    const nextUnit = units[nextIndex];
+    if (!nextUnit || nextIndex === currentIndex) return;
+    event.preventDefault();
+    onSelectUnit(nextUnit.id);
+    const container = containerRef.current;
+    if (container) {
+      const rowTop = nextIndex * ROW_HEIGHT;
+      const rowBottom = rowTop + ROW_HEIGHT;
+      if (rowTop < container.scrollTop) container.scrollTop = rowTop;
+      else if (rowBottom > container.scrollTop + container.clientHeight) {
+        container.scrollTop = Math.max(0, rowBottom - container.clientHeight);
+      }
+      requestAnimationFrame(() => {
+        const buttons = container.querySelectorAll('.unit-item');
+        for (const button of buttons) {
+          if (button.getAttribute('aria-pressed') === 'true') {
+            button.focus({ preventScroll: true });
+            break;
+          }
+        }
+      });
+    }
+  };
+
   return (
     <div className="unit-list-region">
-      <div ref={containerRef} className="unit-list-container" onScroll={handleScroll}>
+      <div ref={containerRef} className="unit-list-container" onScroll={handleScroll} onKeyDown={handleKeyDown}>
         {units.length === 0 ? (
           <div className="unit-list-empty">
             <strong>No matching units</strong>

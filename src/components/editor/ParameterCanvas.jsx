@@ -97,6 +97,7 @@ export function ParameterMatrix({
             </svg>
             <input
               type="search"
+              data-param-search="true"
               value={query}
               placeholder="Filter parameters (e.g. flanking, spark, shield, sound)…"
               aria-label="Filter parameters"

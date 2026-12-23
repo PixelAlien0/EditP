@@ -1489,7 +1489,7 @@
   .parameter-compact-groups { column-count: 1; }
 }
 
-@media (max-width: 1179px) {
+@media (max-width: 1199px) {
   .main-layout.editor-shell,
 .main-layout.editor-shell.is-library-collapsed,
 .main-layout.editor-shell.is-inspector-collapsed,
