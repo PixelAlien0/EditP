@@ -336,7 +336,9 @@
 }
 
 .main-layout.editor-shell .parameter-canvas {
-  padding: var(--space-4) clamp(var(--space-4), 1.35vw, var(--space-6)) var(--space-8);
+  --canvas-pad-top: var(--space-4);
+  --canvas-pad-inline: clamp(var(--space-4), 1.35vw, var(--space-6));
+  padding: var(--canvas-pad-top) var(--canvas-pad-inline) var(--space-8);
   background: var(--color-canvas);
 }
 
@@ -1451,9 +1453,9 @@
 }
 
 .main-layout.editor-shell.density-compact .parameter-card--compact { min-height: 48px; padding-block: var(--space-1); }
-.main-layout.editor-shell.density-compact .parameter-canvas { padding-block: var(--space-3); }
+.main-layout.editor-shell.density-compact .parameter-canvas { --canvas-pad-top: var(--space-3); padding-block: var(--space-3); }
 .main-layout.editor-shell.density-comfortable .parameter-card--compact { min-height: 68px; padding-block: var(--space-3); }
-.main-layout.editor-shell.density-comfortable .parameter-canvas { padding-block: var(--space-5); }
+.main-layout.editor-shell.density-comfortable .parameter-canvas { --canvas-pad-top: var(--space-5); padding-block: var(--space-5); }
 
 @media (max-width: 1439px) {
   .main-layout.editor-shell,

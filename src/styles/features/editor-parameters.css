@@ -1986,11 +1986,11 @@
 
 .sticky-weapon-slot-header {
   position: sticky;
-  top: 0;
-  z-index: 4;
-  background: var(--color-surface);
-  padding-top: var(--space-2);
-  margin-top: calc(var(--space-2) * -1);
+  top: calc(var(--canvas-pad-top, var(--space-4)) * -1);
+  z-index: 6;
+  margin: calc(var(--space-2) * -1) calc(var(--canvas-pad-inline, var(--space-4)) * -1) 0;
+  padding: var(--space-3) var(--canvas-pad-inline, var(--space-4)) 0;
+  background: var(--color-canvas);
 }
 
 .sticky-weapon-slot-header .section-heading {
