@@ -103,6 +103,7 @@ export default function MainMenu({
   onCommunity,
   onLoadProject,
   onSaveProject,
+  onNewProject,
   onPrefetchWorkspace,
 }) {
   const hasWork = projectChangeCount > 0;
@@ -233,6 +234,12 @@ export default function MainMenu({
               <button type="button" className="main-menu__file-action" onClick={onSaveProject}>
                 Save project
               </button>
+
+              {onNewProject && (
+                <button type="button" className="main-menu__file-action" onClick={onNewProject}>
+                  New project
+                </button>
+              )}
             </div>
           </section>
 

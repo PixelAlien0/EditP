@@ -11,6 +11,7 @@ import { useCoreGameData } from './hooks/useCoreGameData.js';
 import { useCompiledProjectOutputs } from './hooks/useCompiledProjectOutputs.js';
 import { useProjectDerivedData } from './hooks/useProjectDerivedData.js';
 import { useProjectStore } from './state/useProjectStore.js';
+import { projectStorage } from './storage/projectStorage.js';
 import { PRESENCE_ACTIVITY } from './config/presenceActivities.js';
 import {
   MOBILITY_STAT_KEYS,
@@ -164,7 +165,7 @@ export default function App() {
     setBuildMenuSteps, setBuildMenuPacks, setPresets, setWeaponLibrary, setSupportingWeaponDefs, setUnitCollections, setTweakModules, setGlobalRules, setLobbySetup,
     setProjectName, setProjectAuthor, setProjectDesc,
     setIncludeTweaks, setIncludeClones, setIncludeRosters, setIncludeHeader, setExportOptimizationProfile,
-    transactProject, applyProjectSnapshot, hydrateProjectStore,
+    transactProject, applyProjectSnapshot, hydrateProjectStore, resetProjectStore,
     undoProject, redoProject, historyPastCount, historyFutureCount,
   } = useProjectStore();
   const {
@@ -214,6 +215,7 @@ export default function App() {
   const [showChatModal, setShowChatModal] = useState(false);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [showProjectCheckpoints, setShowProjectCheckpoints] = useState(false);
+  const [showNewProjectDialog, setShowNewProjectDialog] = useState(false);
   const temporaryChat = useTemporaryChat(true);
   const [chatReadAt, setChatReadAt] = useState(() => {
     const stored = Number(window.localStorage.getItem('editp_chat_read_at_v1'));
@@ -867,6 +869,10 @@ export default function App() {
       );
     }
 
+    commands.push(
+      { id: 'project-new', kind: 'Project', label: 'New project', description: 'Reset workspace to a blank project (optional checkpoint).', priority: 24, onSelect: () => setShowNewProjectDialog(true) },
+    );
+
     STAT_KEYS.forEach(parameter => commands.push({
       id: `parameter-${parameter.key}`,
       kind: 'Parameter',
@@ -1291,6 +1297,36 @@ export default function App() {
     workspaceLayout,
   ]);
 
+  const handleConfirmNewProject = useCallback(async ({ saveCheckpoint = false } = {}) => {
+    let checkpointSaved = false;
+    if (saveCheckpoint && projectChangeCount > 0) {
+      try {
+        await projectStorage.saveCheckpoint(
+          normalizedProjectDocument,
+          `Before new project (${projectName?.trim() || 'Untitled'})`,
+        );
+        checkpointSaved = true;
+      } catch {
+        showToast('Could not save checkpoint; cancelled reset to protect your draft.');
+        return;
+      }
+    }
+    resetProjectStore();
+    setSelectedFaction('all');
+    setSelectedCats([]);
+    setSearchQuery('');
+    setActiveParamTab('structure');
+    setShowNewProjectDialog(false);
+    showToast(checkpointSaved ? 'Started a new project (checkpoint saved).' : 'Started a new project.');
+  }, [
+    normalizedProjectDocument,
+    projectChangeCount,
+    projectName,
+    resetProjectStore,
+    setSearchQuery,
+    showToast,
+  ]);
+
   if (!showMainMenu && coreDataStatus !== 'ready') {
     return (
       <main className="core-data-gate" role={coreDataStatus === 'error' ? 'alert' : 'status'}>
@@ -1337,12 +1373,16 @@ export default function App() {
           onPrefetchWorkspace={prefetchRoute}
           onLoadProject={handleImportConfig}
           onSaveProject={handleExportConfig}
+          onNewProject={() => setShowNewProjectDialog(true)}
         />
         <AppDialogs
           creditsOpen={showCreditsModal}
           chatOpen={false}
           commandPaletteOpen={showCommandPalette}
           checkpointsOpen={showProjectCheckpoints}
+          newProjectOpen={showNewProjectDialog}
+          hasProjectWork={projectChangeCount > 0}
+          projectName={projectName}
           chat={temporaryChat}
           commands={commandPaletteCommands}
           projectDocument={normalizedProjectDocument}
@@ -1350,6 +1390,8 @@ export default function App() {
           onCloseChat={closeTemporaryChat}
           onCloseCommandPalette={() => setShowCommandPalette(false)}
           onCloseCheckpoints={() => setShowProjectCheckpoints(false)}
+          onCloseNewProject={() => setShowNewProjectDialog(false)}
+          onConfirmNewProject={handleConfirmNewProject}
           onRestoreCheckpoint={hydrateProjectStore}
           onNotice={showToast}
         />
@@ -1480,6 +1522,9 @@ export default function App() {
         chatOpen={showChatModal}
         commandPaletteOpen={showCommandPalette}
         checkpointsOpen={showProjectCheckpoints}
+        newProjectOpen={showNewProjectDialog}
+        hasProjectWork={projectChangeCount > 0}
+        projectName={projectName}
         chat={temporaryChat}
         commands={commandPaletteCommands}
         projectDocument={normalizedProjectDocument}
@@ -1487,6 +1532,8 @@ export default function App() {
         onCloseChat={closeTemporaryChat}
         onCloseCommandPalette={() => setShowCommandPalette(false)}
         onCloseCheckpoints={() => setShowProjectCheckpoints(false)}
+        onCloseNewProject={() => setShowNewProjectDialog(false)}
+        onConfirmNewProject={handleConfirmNewProject}
         onRestoreCheckpoint={hydrateProjectStore}
         onNotice={showToast}
       />
