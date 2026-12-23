@@ -3,7 +3,6 @@
   inset: 0;
   z-index: 100;
   background: var(--color-overlay);
-  backdrop-filter: blur(8px);
 }
 
 .weapon-swap-overlay .weapon-borrow-dialog {
@@ -576,7 +575,7 @@
 .weapon-swap-overlay .weapon-swap-empty {
   min-height: 220px;
   flex: 1;
-  border: 1px dashed var(--color-border);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-md);
   background: var(--color-surface-subtle);
 }

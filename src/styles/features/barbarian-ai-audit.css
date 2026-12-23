@@ -1035,10 +1035,10 @@
   gap: var(--space-2);
   width: min(320px, 70vw);
   padding: var(--space-4);
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface-raised);
-  box-shadow: var(--shadow-float);
+  box-shadow: var(--shadow-soft);
   color: var(--color-text);
 }
 

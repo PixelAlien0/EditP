@@ -353,18 +353,44 @@ export default function ReviewPage({
                     {['units', 'defs'].map(kind => (
                       <div className="lobby-slot-index__group" key={kind}>
                         <span>{kind === 'units' ? 'Units · Load 1st' : 'Definitions · Load 2nd'}</span>
-                        {lobbySlots.filter(slot => slot.kind === kind).map(slot => (
-                          <button
-                            type="button"
-                            key={slot.fieldName}
-                            className={selectedLobbySlot?.fieldName === slot.fieldName ? 'is-active' : ''}
-                            aria-pressed={selectedLobbySlot?.fieldName === slot.fieldName}
-                            onClick={() => setSelectedSlotField(slot.fieldName)}
-                          >
-                            <strong>{slot.fieldName}</strong>
-                            <small>{slot.encodedBytes.toLocaleString()} B</small>
-                          </button>
-                        ))}
+                        {lobbySlots.filter(slot => slot.kind === kind).map(slot => {
+                          const usagePct = Math.min(100, Math.round((slot.encodedBytes / LOBBY_SLOT_LIMIT_CHARACTERS) * 100));
+                          const isSelected = selectedLobbySlot?.fieldName === slot.fieldName;
+                          return (
+                            <div
+                              key={slot.fieldName}
+                              className={`lobby-slot-row${isSelected ? ' is-active' : ''} is-${slot.compatibility}`}
+                            >
+                              <button
+                                type="button"
+                                className={`lobby-slot-row__select${isSelected ? ' is-active' : ''}`}
+                                aria-pressed={isSelected}
+                                onClick={() => setSelectedSlotField(slot.fieldName)}
+                              >
+                                <span className="lobby-slot-row__top">
+                                  <strong>{slot.fieldName}</strong>
+                                  <small>{slot.encodedBytes.toLocaleString()} B</small>
+                                </span>
+                                <span className="lobby-slot-row__meter" aria-hidden="true">
+                                  <i style={{ width: `${usagePct}%` }} />
+                                </span>
+                              </button>
+                              <button
+                                type="button"
+                                className="lobby-slot-row__copy"
+                                aria-label={`Copy !bset for ${slot.fieldName}`}
+                                title={`Copy !bset (${usagePct}% of limit)`}
+                                disabled={!compatibilityReport.canCopyLobbyCommands}
+                                onClick={() => copyLobbyValue(slot.fieldName, slot.command)}
+                              >
+                                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" width="13" height="13" aria-hidden="true">
+                                  <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
+                                  <path d="M10.5 5.5V4a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5" />
+                                </svg>
+                              </button>
+                            </div>
+                          );
+                        })}
                         {!lobbySlots.some(slot => slot.kind === kind) && <em>Empty</em>}
                       </div>
                     ))}

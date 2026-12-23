@@ -3,7 +3,6 @@
   padding: var(--space-5);
   overflow: auto;
   overscroll-behavior: contain;
-  backdrop-filter: blur(4px);
 }
 
 .clone-creator-modal {
@@ -176,7 +175,7 @@
 
 .clone-source-card__id:focus-visible {
   border-radius: var(--radius-xs);
-  box-shadow: 0 0 0 2px var(--color-focus-ring);
+  box-shadow: var(--shadow-focus);
 }
 
 .clone-source-card__meta {
