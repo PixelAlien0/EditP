@@ -375,6 +375,14 @@ function isBossUnit(unitId) {
   return /(?:boss|queen)/i.test(String(unitId || ''));
 }
 
+function isExcludedSpawnDonor(unitId, factionFilter = 'all') {
+  if (isBossUnit(unitId)) return true;
+  const id = String(unitId || '').toLowerCase();
+  if (/(?:comlvl|decom)/.test(id)) return true;
+  if (factionFilter === 'scav' && id.includes('raptor')) return true;
+  return false;
+}
+
 function classifyUnitDomain(defaults) {
   if (!defaults) return 'ground';
   if (defaults.canfly || isPositiveFinite(defaults.cruisealt) || isPositiveFinite(defaults.cruisealtitude)) return 'air';
@@ -452,7 +460,7 @@ function buildLuaNameHints(allUnitsList, defaultsDb, {
   const rng = createSeededRng(`${seedStr}:luanames`);
   const eligible = allUnitsList
     .filter(unit => (
-      unit?.id && !unit.isClone && !isUtilityMechanicUnit(unit.id) && !isBossUnit(unit.id)
+      unit?.id && !unit.isClone && !isUtilityMechanicUnit(unit.id) && !isExcludedSpawnDonor(unit.id, factionFilter)
       && (!protectEdited || !hasExistingOverrides(tweaks, unit.id))
     ))
     .map(unit => {
@@ -481,10 +489,14 @@ function buildLuaNameHints(allUnitsList, defaultsDb, {
   const seen = new Set();
   const ordered = [];
   for (const item of [...toDomains(primary), ...toDomains(fallback)]) {
-    if (seen.has(item.unit.id)) continue;
-    seen.add(item.unit.id);
+    const rawId = String(item.unit.id);
+    const key = factionFilter === 'scav'
+      ? rawId.replace(/^scav_/i, '').replace(/_scav$/i, '').toLowerCase()
+      : rawId.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
     ordered.push(item);
-    if (ordered.length >= Math.min(Math.max(luaSpawnCount + 6, 16), 36)) break;
+    if (ordered.length >= Math.min(luaSpawnCount, 18)) break;
   }
 
   const entries = [];
@@ -493,17 +505,15 @@ function buildLuaNameHints(allUnitsList, defaultsDb, {
   ordered.forEach(({ unit }) => {
     const rawId = String(unit.id);
     const stripped = rawId.replace(/^scav_/i, '').replace(/_scav$/i, '');
-    const nm = String(unit.name || '').trim();
+    const prefId = (factionFilter === 'scav' && defaultsDb[stripped]) ? stripped : rawId;
+    let nm = String(unit.name || '').trim();
+    if (factionFilter === 'scav') nm = nm.replace(/^scavenger\s+/i, '').trim();
     if (!nm || nm.toLowerCase() === rawId.toLowerCase() || nm.toLowerCase() === stripped.toLowerCase()) return;
-    if (!nameKeys.has(rawId)) {
-      nameKeys.add(rawId);
-      entries.push([rawId, nm]);
+    if (!nameKeys.has(prefId)) {
+      nameKeys.add(prefId);
+      entries.push([prefId, nm]);
     }
-    if (stripped !== rawId && !nameKeys.has(stripped)) {
-      nameKeys.add(stripped);
-      entries.push([stripped, nm]);
-    }
-    if (!prefIds.includes(rawId)) prefIds.push(rawId);
+    if (!prefIds.includes(prefId)) prefIds.push(prefId);
   });
   return { entries, prefIds };
 }
@@ -845,22 +855,23 @@ export function generateChaosLuaModule(config = {}, options = {}) {
 
   if (domains.weaponSwap || config.luaSpawnUnits) {
     lines.push(
+      'local O,K,F="onlytargetcategory","badtargetcategory","fastautoretargeting"',
       'local function dcopy(v) if not T(v) then return v end local c={} for k,x in pairs(v) do c[dcopy(k)]=dcopy(x) end return c end',
       'local function isAir(u) return u.canfly==true or P(u.cruisealt) or P(u.cruisealtitude) end',
       'local function uwO(o) o=tostring(o or ""):upper() return o=="NOTHOVER" or (o:find("UNDERWATER") and not o:find("SURFACE") and not o:find("NOTSUB")) end',
-      'local function isSwap(wk,wd,m) if not isCombat(wk,wd) then return false end local ot=tostring(m and m.onlytargetcategory or ""):upper() if ot=="VTOL" or uwO(ot) then return false end local wt=tostring(wd.weapontype or ""):lower() if type(wd.weaponvelocity)=="number" and wd.weaponvelocity<=0 and not wt:find("beam") and not wt:find("lightning") then return false end return true end',
+      'local function isSwap(wk,wd,m) if not isCombat(wk,wd) then return false end local ot=tostring(m and m[O] or ""):upper() if ot=="VTOL" or uwO(ot) then return false end local wt=tostring(wd.weapontype or ""):lower() if type(wd.weaponvelocity)=="number" and wd.weaponvelocity<=0 and not wt:find("beam") and not wt:find("lightning") then return false end return true end',
       'local function mw(u,wk,fn) if not T(u.weapons) then return end local wl=wk:lower() for _,w in ipairs(u.weapons) do if T(w) and type(w.def)=="string" and w.def:lower()==wl then local r=fn(w) if r then return r end end end end',
-      'local function fm(u,wk) return mw(u,wk,function(w) return {onlytargetcategory=w.onlytargetcategory,badtargetcategory=w.badtargetcategory,fastautoretargeting=w.fastautoretargeting} end) end',
-      'local function cm(u,wk,m) mw(u,wk,function(w) w.onlytargetcategory=(m and m.onlytargetcategory) or "SURFACE" w.badtargetcategory=m and m.badtargetcategory or nil if m and m.fastautoretargeting~=nil then w.fastautoretargeting=m.fastautoretargeting end end) end',
+      'local function fm(u,wk) return mw(u,wk,function(w) return {[O]=w[O],[K]=w[K],[F]=w[F]} end) end',
+      'local function cm(u,wk,m) mw(u,wk,function(w) w[O]=(m and m[O]) or "SURFACE" w[K]=m and m[K] or nil if m and m[F]~=nil then w[F]=m[F] end end) end',
       'local function prepW(u,wd) if not isAir(u) then wd.turret=true end wd.commandfire=nil wd.stockpile=nil wd.waterweapon=nil wd.submissile=nil wd.energypershot=nil wd.metalpershot=nil end',
-      'local function pa(p,sid) if #p<2 then return p[1] end for _=1,4 do local e=p[math.floor(rnd()*#p)+1] if e.id~=sid then return e end end for _,e in ipairs(p) do if e.id~=sid then return e end end return p[1] end',
       'local function wkSort(wd) local t={} for k in pairs(wd) do t[#t+1]=k end table.sort(t) return t end',
-      'local function fillP(p,u,id) if T(u.weapondefs) then for _,wk in ipairs(wkSort(u.weapondefs)) do local m=fm(u,wk) if isSwap(wk,u.weapondefs[wk],m) then p[#p+1]={id=id,wd=u.weapondefs[wk],m=m} end end end end',
+      'local function fillP(p,u,id,sw) if T(u.weapondefs) then for _,wk in ipairs(wkSort(u.weapondefs)) do local kl=wk:lower() if not (sw and sw[kl]) then local m=fm(u,wk) if isSwap(wk,u.weapondefs[wk],m) then if sw then sw[kl]=true end p[#p+1]={id=id,wd=u.weapondefs[wk],m=m} end end end end end',
     );
   }
 
   if (domains.weaponSwap) {
     lines.push(
+      'local function pa(p,sid) if #p<2 then return p[1] end for _=1,4 do local e=p[math.floor(rnd()*#p)+1] if e.id~=sid then return e end end for _,e in ipairs(p) do if e.id~=sid then return e end end return p[1] end',
       'local pool={}',
       `for _,id in ipairs(ids) do local u=UnitDefs[id] if ${unitGuard} then fillP(pool,u,id) end end`,
       `for _,id in ipairs(ids) do local u=UnitDefs[id] if #pool>1 and ${unitGuard} and T(u.weapondefs) then for _,wk in ipairs(wkSort(u.weapondefs)) do if isCombat(wk,u.weapondefs[wk]) then local pk=pa(pool,id) if pk then local nw=dcopy(pk.wd) prepW(u,nw) u.weapondefs[wk]=nw cm(u,wk,pk.m) end end end end end`,
@@ -944,13 +955,15 @@ export function generateChaosLuaModule(config = {}, options = {}) {
       tweaks,
     });
     if (nameHints.entries.length > 0) {
-      const nmsLua = nameHints.entries.map(([k, v]) => `[${luaQuote(k)}]=${luaQuote(v)}`).join(',');
+      const luaKey = k => (/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(k) ? k : `[${luaQuote(k)}]`);
+      const nmsLua = nameHints.entries.map(([k, v]) => `${luaKey(k)}=${luaQuote(v)}`).join(',');
       const prefLua = nameHints.prefIds.map(luaQuote).join(',');
       lines.push(`local nms={${nmsLua}}`, `local pref={${prefLua}}`);
     }
+    const exPat = factionFilter === 'scav' ? 'boss|queen|raptor|comlvl|decom' : 'boss|queen|comlvl|decom';
     lines.push(
       'local function shuf(t) for i=#t,2,-1 do local j=math.floor(rnd()*i)+1 t[i],t[j]=t[j],t[i] end end',
-      'local function isBoss(id) return hasS(tostring(id):lower(),"boss|queen") end',
+      `local function isEx(id) return hasS(tostring(id):lower(),"${exPat}") end`,
       'local function isMob(u) return P(u.speed) or P(u.maxvelocity) end',
       'local function isSea(u) if isAir(u) or u.canhover==true then return false end local mc=tostring(u.movementclass or ""):upper() if hasS(mc,"HOVER|AMPH|ABOT|ATANK") then return false end return P(u.minwaterdepth) or hasS(mc,"BOAT|SHIP") end',
       'local function cntC(u)',
@@ -961,34 +974,39 @@ export function generateChaosLuaModule(config = {}, options = {}) {
       'local wd=u.weapondefs[dl] if not wd then for k,v in pairs(u.weapondefs) do if type(k)=="string" and k:lower()==dl then wd=v break end end end',
       'if isCombat(dl,wd) then seen[dl]=true n=n+1 end end end end return n end',
       'local function domOf(u) return isAir(u) and "a" or (isSea(u) and "n" or "g") end',
-      'local function mixD(b,dm,as)',
-      'local g,a,n=b.g,b.a,b.n shuf(g) shuf(a) shuf(n)',
-      'if dm=="ground" then return #g>0 and g or a end',
-      'if dm=="air" then return #a>0 and a or g end',
-      'if dm=="sea" then return #n>0 and n or g end',
-      'local o,gi,ai,ni,st={},1,1,1,0',
-      'while gi<=#g or ai<=#a or (as and ni<=#n) do local m=st%4',
-      'if as and m==3 and ni<=#n then o[#o+1]=n[ni] ni=ni+1 elseif m==2 and ai<=#a then o[#o+1]=a[ai] ai=ai+1 elseif gi<=#g then o[#o+1]=g[gi] gi=gi+1 elseif ai<=#a then o[#o+1]=a[ai] ai=ai+1 elseif as and ni<=#n then o[#o+1]=n[ni] ni=ni+1 end st=st+1 end return o end',
+      ...(spawnDomain === 'ground'
+        ? ['local function mixD(b) shuf(b.g) shuf(b.a) return #b.g>0 and b.g or b.a end']
+        : spawnDomain === 'air'
+          ? ['local function mixD(b) shuf(b.a) shuf(b.g) return #b.a>0 and b.a or b.g end']
+          : spawnDomain === 'sea'
+            ? ['local function mixD(b) shuf(b.n) shuf(b.g) return #b.n>0 and b.n or b.g end']
+            : [
+                'local function mixD(b)',
+                'local g,a,n=b.g,b.a,b.n shuf(g) shuf(a) shuf(n)',
+                'local o,gi,ai,ni,st={},1,1,1,0',
+                `while gi<=#g or ai<=#a${allowSeaInPool ? ' or ni<=#n' : ''} do local m=st%4`,
+                `${allowSeaInPool ? 'if m==3 and ni<=#n then o[#o+1]=n[ni] ni=ni+1 elseif ' : 'if '}m==2 and ai<=#a then o[#o+1]=a[ai] ai=ai+1 elseif gi<=#g then o[#o+1]=g[gi] gi=gi+1 elseif ai<=#a then o[#o+1]=a[ai] ai=ai+1${allowSeaInPool ? ' elseif ni<=#n then o[#o+1]=n[ni] ni=ni+1' : ''} end st=st+1 end return o end`,
+              ]),
       `local arch={${archLua}} shuf(arch)`,
       'local function mkB() return {g={},a={},n={}} end',
-      'local B={mkB(),mkB(),mkB(),mkB()}',
+      'local D={mkB(),mkB(),mkB(),mkB()}',
       'local function addD(u,id,cw,fb)',
       'local d=domOf(u)',
       ...(spawnTarget === 'scav' ? ['if d=="g" and not isMob(u) then return end'] : []),
-      `local b=fb and 3 or 1 local l=B[b+1][d] l[#l+1]=id if cw>=${minCw} then local p=B[b][d] p[#p+1]=id end end`,
+      `local b=fb and 3 or 1 local l=D[b+1][d] l[#l+1]=id if cw>=${minCw} then local p=D[b][d] p[#p+1]=id end end`,
     );
     if (factionFilter === 'scav') {
       lines.push(
-        `for _,id in ipairs(ids) do local u=UnitDefs[id] if ${nonFactionGuard} and not isBoss(id) and P(u.health) then local cw=cntC(u) if cw>=1 then addD(u,id,cw,not matchFaction(id,u)) end end end`,
-        `local sPool=mixD(B[1],${luaQuote(spawnDomain)},${allowSeaInPool ? 'true' : 'false'})`,
+        `for _,id in ipairs(ids) do local u=UnitDefs[id] if ${nonFactionGuard} and not isEx(id) and P(u.health) then local cw=cntC(u) if cw>=1 then addD(u,id,cw,not matchFaction(id,u)) end end end`,
+        'local sPool=mixD(D[1])',
         `if #sPool<${luaSpawnCount} then local seen={} for _,v in ipairs(sPool) do seen[v]=true end`,
-        `for i=2,4 do for _,v in ipairs(mixD(B[i],${luaQuote(spawnDomain)},${allowSeaInPool ? 'true' : 'false'})) do if not seen[v] then sPool[#sPool+1]=v seen[v]=true if #sPool>=${luaSpawnCount} then break end end end if #sPool>=${luaSpawnCount} then break end end end`,
+        `for i=2,4 do for _,v in ipairs(mixD(D[i])) do if not seen[v] then sPool[#sPool+1]=v seen[v]=true end end end end`,
       );
     } else {
       lines.push(
-        `for _,id in ipairs(ids) do local u=UnitDefs[id] if ${unitGuard} and not isBoss(id) and P(u.health) then local cw=cntC(u) if cw>=1 then addD(u,id,cw,false) end end end`,
-        `local sPool=mixD(B[1],${luaQuote(spawnDomain)},${allowSeaInPool ? 'true' : 'false'})`,
-        `if #sPool==0 then sPool=mixD(B[2],${luaQuote(spawnDomain)},${allowSeaInPool ? 'true' : 'false'}) end`,
+        `for _,id in ipairs(ids) do local u=UnitDefs[id] if ${unitGuard} and not isEx(id) and P(u.health) then local cw=cntC(u) if cw>=1 then addD(u,id,cw,false) end end end`,
+        'local sPool=mixD(D[1])',
+        'if #sPool==0 then sPool=mixD(D[2]) end',
       );
     }
     if (nameHints.entries.length > 0) {
@@ -998,13 +1016,12 @@ export function generateChaosLuaModule(config = {}, options = {}) {
         'for _,v in ipairs(sPool) do if not pS[v] then np[#np+1]=v end end sPool=np',
       );
     }
-    if (spawnWeaponSwap && !domains.weaponSwap) {
-      lines.push(`local pool={} for _,id in ipairs(ids) do local u=UnitDefs[id] if ${unitGuard} and not isBoss(id) then fillP(pool,u,id) end end`);
-    } else if (spawnWeaponSwap && domains.weaponSwap && factionFilter === 'scav') {
-      lines.push('local fp={} for _,e in ipairs(pool) do if not isBoss(e.id) then fp[#fp+1]=e end end pool=fp');
-    }
-    if (spawnWeaponSwap && factionFilter === 'scav') {
-      lines.push(`if #pool<6 then for _,id in ipairs(ids) do local u=UnitDefs[id] if ${nonFactionGuard} and not isBoss(id) then fillP(pool,u,id) end end end`);
+    if (spawnWeaponSwap) {
+      const swGuard = factionFilter === 'scav' ? nonFactionGuard : unitGuard;
+      lines.push(
+        `local sp,sw,wi={},{},0 for _,id in ipairs(ids) do local u=UnitDefs[id] if ${swGuard} and not isEx(id) then fillP(sp,u,id,sw) end end shuf(sp)`,
+        'local function nxtW(sid) if #sp<2 then return sp[1] end for _=1,#sp do wi=(wi%#sp)+1 if sp[wi].id~=sid then return sp[wi] end end return sp[1] end',
+      );
     }
     lines.push(
       `for i=1,${luaSpawnCount} do if #sPool==0 then break end`,
@@ -1020,7 +1037,7 @@ export function generateChaosLuaModule(config = {}, options = {}) {
       'if a[12] then u.stealth=true end',
       'local dSum,dN=0,0',
       'if T(u.weapondefs) then for _,wk in ipairs(wkSort(u.weapondefs)) do local wd=u.weapondefs[wk] if isCombat(wk,wd) then',
-      ...(spawnWeaponSwap ? ['if #pool>1 then local pk=pa(pool,bid) if pk then wd=dcopy(pk.wd) prepW(u,wd) u.weapondefs[wk]=wd cm(u,wk,pk.m) end end'] : []),
+      ...(spawnWeaponSwap ? ['if #sp>1 then local pk=nxtW(bid) if pk then wd=dcopy(pk.wd) prepW(u,wd) u.weapondefs[wk]=wd cm(u,wk,pk.m) end end'] : []),
       'local dm,rm=a[3]*(lo+rnd()*(hi-lo)),a[6]*(lo+rnd()*(hi-lo))',
       'if T(wd.damage) then for dk,dv in pairs(wd.damage) do if P(dv) then wd.damage[dk]=cl(dv,dm,1) end end end',
       'for _,f in ipairs({{"range",a[5],40},{"reloadtime",rm,0.05,30,2},{"areaofeffect",a[7],8,512},{"weaponvelocity",a[8],60}}) do local k=f[1] if P(wd[k]) then wd[k]=cl(wd[k],f[2],f[3],f[4],f[5]) end end',
@@ -1134,7 +1151,7 @@ export function generateRandomCustomUnits(allUnitsList, defaultsDb, config = {},
   (existingClones || []).forEach(clone => { if (clone?.newId) usedIds.add(String(clone.newId).toLowerCase()); });
 
   const candidates = (allUnitsList || [])
-    .filter(unit => unit?.id && !unit.isClone && !isUtilityMechanicUnit(unit.id) && !isBossUnit(unit.id))
+    .filter(unit => unit?.id && !unit.isClone && !isUtilityMechanicUnit(unit.id) && !isExcludedSpawnDonor(unit.id, factionFilter))
     .map(unit => ({ unit, defaults: defaultsDb?.[unit.id], domain: classifyUnitDomain(defaultsDb?.[unit.id]) }))
     .filter(({ unit, defaults }) => (
       defaults

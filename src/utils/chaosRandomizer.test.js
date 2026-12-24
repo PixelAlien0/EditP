@@ -1050,4 +1050,95 @@ describe('chaosRandomizer', () => {
     expect(preflight.items.filter(i => i.level === 'blocker' || i.level === 'warning')).toEqual([]);
     expect(preflight.status).toBe('ready');
   });
+
+  it('gives every spawned unit a distinct shuffled weapon even when custom scav units exist, and promotes real names', () => {
+    const mockDb = {
+      armart: { health: 700, metalcost: 160, maxvelocity: 60, weaponSlots: [{ slot: 1, defKey: 'w_art', damage: 180, range: 700, reload: 4, velocity: 600, onlytargetcategory: 'SURFACE' }] },
+      armflash: { health: 600, metalcost: 110, maxvelocity: 100, weaponSlots: [{ slot: 1, defKey: 'w_emg', damage: 40, range: 200, reload: 0.4, velocity: 500, onlytargetcategory: 'SURFACE' }] },
+      corraid: { health: 950, metalcost: 210, maxvelocity: 78, weaponSlots: [{ slot: 1, defKey: 'w_raid', damage: 75, range: 260, reload: 0.7, velocity: 450, onlytargetcategory: 'SURFACE' }] },
+      armbull: { health: 4500, metalcost: 1000, maxvelocity: 62, weaponSlots: [{ slot: 1, defKey: 'w_bull', damage: 260, range: 420, reload: 1.3, velocity: 500, onlytargetcategory: 'SURFACE' }] },
+      legkark: { health: 1100, metalcost: 310, maxvelocity: 42, weaponSlots: [{ slot: 1, defKey: 'w_kark', damage: 110, range: 320, reload: 0.9, velocity: 480, onlytargetcategory: 'SURFACE' }] },
+      corpyro: { health: 1050, metalcost: 220, maxvelocity: 82, weaponSlots: [{ slot: 1, defKey: 'w_pyro', damage: 60, range: 140, reload: 0.2, velocity: 400, onlytargetcategory: 'SURFACE' }] },
+      corgol: { health: 7500, metalcost: 1700, maxvelocity: 48, weaponSlots: [{ slot: 1, defKey: 'w_gol', damage: 520, range: 480, reload: 2.0, velocity: 500, onlytargetcategory: 'SURFACE' }] },
+    };
+    const mockUnits = [
+      { id: 'armart', name: 'Shellshocker' },
+      { id: 'armflash', name: 'Stout' },
+      { id: 'corraid', name: 'Brute' },
+      { id: 'armbull', name: 'Bull' },
+      { id: 'legkark', name: 'Kark' },
+      { id: 'corpyro', name: 'Fiend' },
+      { id: 'corgol', name: 'Tzar' },
+    ];
+    const cfg = {
+      ...createDefaultChaosConfig('distinct-weps-scav'),
+      factionFilter: 'scav',
+      intensity: 'cursed',
+      luaSpawnUnits: true,
+      spawnCount: 6,
+      spawnTarget: 'scav',
+      spawnDomain: 'auto',
+      spawnWeaponSwap: true,
+      domains: {
+        durability: true, economy: true, mobility: true, weapons: true,
+        colorRave: true, soundShuffle: true, weaponSwap: true,
+      },
+    };
+    const luaCode = generateChaosLuaModule(cfg, { allUnitsList: mockUnits, defaultsDb: mockDb });
+    expect(Math.ceil(luaCode.length / 3) * 4).toBeLessThan(16384);
+
+    const L = lauxlib.luaL_newstate();
+    lualib.luaL_openlibs(L);
+    const fixture = `
+      UnitDefs = {
+        mycustom1 = {
+          name = "mycustom1", health = 5000, metalcost = 1000, speed = 50,
+          customparams = { scavcustomsquad = true },
+          weapons = { { def = "G1", onlytargetcategory = "SURFACE" }, { def = "G2", onlytargetcategory = "SURFACE" }, { def = "G3", onlytargetcategory = "SURFACE" } },
+          weapondefs = {
+            g1 = { name = "g1", damage = { default = 100 }, range = 400, reloadtime = 1, weaponvelocity = 500 },
+            g2 = { name = "g2", damage = { default = 200 }, range = 500, reloadtime = 1, weaponvelocity = 500 },
+            g3 = { name = "g3", damage = { default = 300 }, range = 600, reloadtime = 1, weaponvelocity = 500 },
+          },
+        },
+        corscavdtf = { name = "corscavdtf", health = 1610, speed = 0, weapons = { { def = "FW" } }, weapondefs = { fw = { name = "fw", damage = { default = 50 }, range = 220, reloadtime = 0.2, weaponvelocity = 400 } } },
+        corscavdtl = { name = "corscavdtl", health = 1330, speed = 0, weapons = { { def = "LW" } }, weapondefs = { lw = { name = "lw", damage = { default = 80 }, range = 400, reloadtime = 0.5, weaponvelocity = 400 } } },
+        corscavdtm = { name = "corscavdtm", health = 1610, speed = 0, weapons = { { def = "MW" } }, weapondefs = { mw = { name = "mw", damage = { default = 100 }, range = 550, reloadtime = 1.0, weaponvelocity = 400 } } },
+        raptor_land_1 = { name = "raptor_land_1", health = 900, speed = 60, weapons = { { def = "RW", onlytargetcategory = "SURFACE" } }, weapondefs = { rw = { name = "rw", damage = { default = 90 }, range = 300, reloadtime = 0.5, weaponvelocity = 400 } } },
+        armcomlvl5 = { name = "armcomlvl5", health = 5000, speed = 40, weapons = { { def = "CW", onlytargetcategory = "SURFACE" } }, weapondefs = { cw = { name = "cw", damage = { default = 150 }, range = 300, reloadtime = 0.8, weaponvelocity = 400 } } },
+        armdecom = { name = "armdecom", health = 3000, speed = 40, weapons = { { def = "DW", onlytargetcategory = "SURFACE" } }, weapondefs = { dw = { name = "dw", damage = { default = 120 }, range = 300, reloadtime = 0.8, weaponvelocity = 400 } } },
+        armart = { name = "armart", health = 700, metalcost = 160, speed = 60, weapons = { { def = "W_ART", onlytargetcategory = "SURFACE" } }, weapondefs = { w_art = { name = "w_art", damage = { default = 180 }, range = 700, reloadtime = 4, weaponvelocity = 600 } } },
+        armflash = { name = "armflash", health = 600, metalcost = 110, speed = 100, weapons = { { def = "W_EMG", onlytargetcategory = "SURFACE" } }, weapondefs = { w_emg = { name = "w_emg", damage = { default = 40 }, range = 200, reloadtime = 0.4, weaponvelocity = 500 } } },
+        corraid = { name = "corraid", health = 950, metalcost = 210, speed = 78, weapons = { { def = "W_RAID", onlytargetcategory = "SURFACE" } }, weapondefs = { w_raid = { name = "w_raid", damage = { default = 75 }, range = 260, reloadtime = 0.7, weaponvelocity = 450 } } },
+        armbull = { name = "armbull", health = 4500, metalcost = 1000, speed = 62, weapons = { { def = "W_BULL", onlytargetcategory = "SURFACE" } }, weapondefs = { w_bull = { name = "w_bull", damage = { default = 260 }, range = 420, reloadtime = 1.3, weaponvelocity = 500 } } },
+        legkark = { name = "legkark", health = 1100, metalcost = 310, speed = 42, weapons = { { def = "W_KARK", onlytargetcategory = "SURFACE" } }, weapondefs = { w_kark = { name = "w_kark", damage = { default = 110 }, range = 320, reloadtime = 0.9, weaponvelocity = 480 } } },
+        corpyro = { name = "corpyro", health = 1050, metalcost = 220, speed = 82, weapons = { { def = "W_PYRO", onlytargetcategory = "SURFACE" } }, weapondefs = { w_pyro = { name = "w_pyro", damage = { default = 60 }, range = 140, reloadtime = 0.2, weaponvelocity = 400 } } },
+        corgol = { name = "corgol", health = 7500, metalcost = 1700, speed = 48, weapons = { { def = "W_GOL", onlytargetcategory = "SURFACE" } }, weapondefs = { w_gol = { name = "w_gol", damage = { default = 520 }, range = 480, reloadtime = 2.0, weaponvelocity = 500 } } },
+      }
+      UnitDefNames = {}
+      ${luaCode}
+      local wepSeen, totalW, dupW, badDonor, namedOk, count = {}, 0, 0, 0, 0, 0
+      local realNames = { Shellshocker=true, Stout=true, Brute=true, Bull=true, Kark=true, Fiend=true, Tzar=true }
+      for id, u in pairs(UnitDefs) do
+        if id:sub(1, 6) == "chaos_" then
+          count = count + 1
+          local base = id:match("^chaos_(.-)_%d+$")
+          if base:find("raptor") or base:find("comlvl") or base:find("decom") then badDonor = badDonor + 1 end
+          local hn = tostring(u.customparams.i18n_en_humanname or "")
+          for rn in pairs(realNames) do if hn:find(rn) then namedOk = namedOk + 1 break end end
+          for _, wd in pairs(u.weapondefs) do
+            totalW = totalW + 1
+            if wepSeen[wd.name] then dupW = dupW + 1 else wepSeen[wd.name] = true end
+          end
+        end
+      end
+      return count, badDonor, totalW, dupW, namedOk
+    `;
+    expect(lauxlib.luaL_dostring(L, to_luastring(fixture))).toBe(lua.LUA_OK);
+    expect(lua.lua_tonumber(L, -5)).toBe(6);
+    expect(lua.lua_tonumber(L, -4)).toBe(0);
+    expect(lua.lua_tonumber(L, -3)).toBe(6);
+    expect(lua.lua_tonumber(L, -2)).toBe(0);
+    expect(lua.lua_tonumber(L, -1)).toBe(6);
+  });
 });
