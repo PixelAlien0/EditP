@@ -1,11 +1,11 @@
 import { useCallback, useMemo, useState } from 'react';
 import {
-  buildChaosTweakModule,
+  buildChaosTweakModules,
   CHAOS_MODULE_ID,
+  CHAOS_SPAWN_MODULE_ID,
   computeChaosMutations,
   computeChaosPreview,
   createDefaultChaosConfig,
-  generateChaosLuaModule,
   generateRandomCustomUnits,
   generateRandomSeed,
 } from '../utils/chaosRandomizer.js';
@@ -297,7 +297,7 @@ export function useMutatorToolsController({
   const [bulkSelectedUnitIds, setBulkSelectedUnitIds] = useState([]);
 
   const hasActiveChaosModule = useMemo(
-    () => (tweakModules || []).some(mod => mod?.id === CHAOS_MODULE_ID),
+    () => (tweakModules || []).some(mod => mod?.id === CHAOS_MODULE_ID || mod?.id === CHAOS_SPAWN_MODULE_ID),
     [tweakModules],
   );
 
@@ -314,11 +314,18 @@ export function useMutatorToolsController({
     soundOptions,
   }), [chaosConfig, chaosTargets, clones, defaultsDb, resolveCloneRootId, soundOptions, tweaks]);
 
-  const chaosLuaPreview = useMemo(() => (
+  const chaosLuaModules = useMemo(() => (
     chaosConfig.outputMode === 'lua-loop'
-      ? generateChaosLuaModule(chaosConfig, { tweaks, soundOptions, allUnitsList, defaultsDb })
-      : ''
+      ? buildChaosTweakModules(chaosConfig, { tweaks, soundOptions, allUnitsList, defaultsDb })
+      : []
   ), [allUnitsList, chaosConfig, defaultsDb, soundOptions, tweaks]);
+
+  const chaosLuaSlotCount = chaosLuaModules.length || 1;
+  const chaosLuaPreview = useMemo(() => (
+    chaosLuaModules.length <= 1
+      ? (chaosLuaModules[0]?.rawLua || '')
+      : `${chaosLuaModules[0].rawLua}\n\n-- === Slot 2: Custom Unit Spawner ===\n${chaosLuaModules[1].rawLua}`
+  ), [chaosLuaModules]);
 
   const chaosSpawnPreview = useMemo(() => (
     chaosConfig.outputMode === 'spawn-units'
@@ -489,16 +496,18 @@ export function useMutatorToolsController({
         showToast('Choose at least one chaos module or enable custom unit spawning.');
         return;
       }
-      const module = buildChaosTweakModule(chaosConfig, { tweaks, soundOptions, allUnitsList, defaultsDb });
+      const modules = chaosLuaModules.length > 0
+        ? chaosLuaModules
+        : buildChaosTweakModules(chaosConfig, { tweaks, soundOptions, allUnitsList, defaultsDb });
       transactProject(current => {
-        const existing = (current.tweakModules || []).filter(item => item?.id !== CHAOS_MODULE_ID);
+        const existing = (current.tweakModules || []).filter(item => item?.id !== CHAOS_MODULE_ID && item?.id !== CHAOS_SPAWN_MODULE_ID);
         return {
-          tweakModules: [...existing, module],
+          tweakModules: [...existing, ...modules],
           includeTweaks: true,
         };
       });
       setShowRandomPanel(false);
-      showToast(`Installed Chaos Lua module (seed: ${chaosConfig.seed}).`);
+      showToast(`Installed Chaos Lua module${modules.length > 1 ? ` (${modules.length} slots)` : ''} (seed: ${chaosConfig.seed}).`);
       return;
     }
 
@@ -537,6 +546,7 @@ export function useMutatorToolsController({
   }, [
     allUnitsList,
     chaosConfig,
+    chaosLuaModules,
     chaosPreview,
     chaosSpawnPreview,
     chaosTargets,
@@ -550,7 +560,7 @@ export function useMutatorToolsController({
 
   const handleRemoveChaosModule = useCallback(() => {
     transactProject(current => ({
-      tweakModules: (current.tweakModules || []).filter(item => item?.id !== CHAOS_MODULE_ID),
+      tweakModules: (current.tweakModules || []).filter(item => item?.id !== CHAOS_MODULE_ID && item?.id !== CHAOS_SPAWN_MODULE_ID),
     }));
     showToast('Removed Chaos Randomizer Lua module.');
   }, [showToast, transactProject]);
@@ -582,6 +592,7 @@ export function useMutatorToolsController({
     rerollChaosSeed,
     chaosPreview,
     chaosLuaPreview,
+    chaosLuaSlotCount,
     chaosSpawnPreview,
     hasActiveChaosModule,
     handleApplyChaos,

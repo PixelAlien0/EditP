@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { lua, lauxlib, lualib, to_luastring } from 'fengari';
 import {
   buildChaosTweakModule,
+  buildChaosTweakModules,
   CHAOS_COLOR_PALETTES,
   CHAOS_MODULE_ID,
+  CHAOS_SPAWN_MODULE_ID,
   computeChaosMutations,
   createDefaultChaosConfig,
   generateChaosLuaModule,
@@ -253,7 +255,7 @@ describe('chaosRandomizer', () => {
       },
     };
     const luaCode = generateChaosLuaModule(config, { soundOptions: ['bertha1', 'xplomed2'] });
-    expect(luaCode.length).toBeLessThan(6000);
+    expect(luaCode.length).toBeLessThan(8000);
 
     const runA = runLuaChaos(luaCode);
     const runB = runLuaChaos(luaCode);
@@ -511,9 +513,11 @@ describe('chaosRandomizer', () => {
         weaponSwap: true,
       },
     };
-    const luaCode = generateChaosLuaModule(comboConfig, { soundOptions: ['bertha1', 'xplomed2'] });
-    const estB64 = Math.ceil(luaCode.length / 3) * 4;
-    expect(estB64).toBeLessThan(16384);
+    const mods = buildChaosTweakModules(comboConfig, { soundOptions: ['bertha1', 'xplomed2'] });
+    mods.forEach(mod => {
+      expect(Math.ceil(mod.rawLua.length / 3) * 4).toBeLessThan(16384);
+    });
+    const combinedLua = mods.map(mod => mod.rawLua).join('\n');
 
     const runLua = () => {
       const L = lauxlib.luaL_newstate();
@@ -535,7 +539,7 @@ describe('chaosRandomizer', () => {
           scav_lab = { health = 4000, buildoptions = { "scav_armbanth" } },
         }
         UnitDefNames = {}
-        ${luaCode}
+        ${combinedLua}
         local count = 0
         for id in pairs(UnitDefs) do if id:sub(1, 6) == "chaos_" then count = count + 1 end end
         return count, UnitDefs.armflash.health, #UnitDefs.scav_lab.buildoptions
@@ -555,15 +559,14 @@ describe('chaosRandomizer', () => {
     // 1 scav donor (scav_armbanth) + 1 fallback donor (armflash) rotated without replacement -> 2 clones from scav_armbanth added to scav_lab
     expect(r1.boLen).toBe(3);
 
-    const mod = buildChaosTweakModule(comboConfig);
     const knownUnitIds = ['armflash', 'scav_armbanth', 'scav_lab', 'legah', 'armmh', 'legsd', 'corint', 'dice'];
-    const analysis = analyzeTweakPackage([mod], { knownUnitIds });
+    const analysis = analyzeTweakPackage(mods, { knownUnitIds });
     const preflight = buildCompatibilityPreflight({
-      tweakModules: [mod],
+      tweakModules: mods,
       packageAnalysis: analysis,
       knownUnitIds,
       validationIssues: [],
-      compiledModules: { slots: [], units: { required: 0, maximum: 30 }, defs: { required: 1, maximum: 30 } },
+      compiledModules: { slots: [], units: { required: 0, maximum: 30 }, defs: { required: mods.length, maximum: 30 } },
     });
     expect(analysis.unknownCustomParameters).toEqual([]);
     expect(preflight.items.filter(i => i.level === 'blocker' || i.level === 'warning')).toEqual([]);
@@ -1084,8 +1087,11 @@ describe('chaosRandomizer', () => {
         colorRave: true, soundShuffle: true, weaponSwap: true,
       },
     };
-    const luaCode = generateChaosLuaModule(cfg, { allUnitsList: mockUnits, defaultsDb: mockDb });
-    expect(Math.ceil(luaCode.length / 3) * 4).toBeLessThan(16384);
+    const mods = buildChaosTweakModules(cfg, { allUnitsList: mockUnits, defaultsDb: mockDb });
+    mods.forEach(mod => {
+      expect(Math.ceil(mod.rawLua.length / 3) * 4).toBeLessThan(16384);
+    });
+    const luaCode = mods.map(mod => mod.rawLua).join('\n');
 
     const L = lauxlib.luaL_newstate();
     lualib.luaL_openlibs(L);
@@ -1140,5 +1146,277 @@ describe('chaosRandomizer', () => {
     expect(lua.lua_tonumber(L, -3)).toBe(6);
     expect(lua.lua_tonumber(L, -2)).toBe(0);
     expect(lua.lua_tonumber(L, -1)).toBe(6);
+  });
+
+  it('enforces ballistic velocity, missile flighttime, burst/beam reload floors, sight sync, and skips fake helper weapons', () => {
+    const db = {
+      armcan: {
+        health: 900, metalcost: 200, energycost: 1500, buildtime: 2400, maxvelocity: 50, sightdistance: 250,
+        weaponSlots: [
+          { slot: 1, defKey: 'bigcannon', damage: 200, range: 600, reload: 0.2, velocity: 120, mygravity: 0.2, gravityaffected: true },
+          { slot: 2, defKey: 'aimhull', damage: 50, range: 300, reload: 1 },
+        ],
+      },
+      armmsl: {
+        health: 700, metalcost: 180, energycost: 1400, buildtime: 2200, maxvelocity: 60, sightdistance: 300,
+        weaponSlots: [
+          { slot: 1, defKey: 'rocket', damage: 120, range: 700, reload: 0.1, velocity: 200, flighttime: 1.0, burst: 4, burstrate: 0.2 },
+          { slot: 2, defKey: 'legphsound', damage: 30, range: 200, reload: 1 },
+        ],
+      },
+      armbeam: {
+        health: 800, metalcost: 220, energycost: 1800, buildtime: 2500, maxvelocity: 55, sightdistance: 400,
+        weaponSlots: [
+          { slot: 1, defKey: 'beamgun', damage: 150, range: 500, reload: 0.2, velocity: 900, beamtime: 0.8 },
+        ],
+      },
+    };
+    const jsRes = computeChaosMutations(
+      [{ id: 'armcan', name: 'Can' }, { id: 'armmsl', name: 'Msl' }, { id: 'armbeam', name: 'Beam' }],
+      db,
+      {
+        ...createDefaultChaosConfig('physics-js'),
+        intensity: 'balanced',
+        protectEdited: false,
+        domains: { durability: false, economy: false, mobility: false, weapons: true, wildFirepower: false, shields: false, buildEco: false },
+      },
+      { rng: () => 1 },
+    );
+    const map = new Map(jsRes.updates.map(u => [`${u.unitId}.${u.key}`, u.value]));
+    const canRange = map.get('armcan.weapon_slot_1_range');
+    const minCanVel = Math.ceil(Math.sqrt(canRange * 0.2 * 900 * 1.15));
+    expect(map.get('armcan.weapon_slot_1_velocity')).toBeGreaterThanOrEqual(minCanVel);
+    expect(map.get('armcan.sightdistance')).toBeGreaterThanOrEqual(Math.round(canRange * 0.9));
+    expect(map.has('armcan.weapon_slot_2_damage')).toBe(false);
+    expect(map.has('armmsl.weapon_slot_2_damage')).toBe(false);
+    const mslRange = map.get('armmsl.weapon_slot_1_range');
+    const mslVel = map.get('armmsl.weapon_slot_1_velocity');
+    expect(map.get('armmsl.weapon_slot_1_flighttime')).toBeGreaterThanOrEqual(Math.round(((mslRange / mslVel) * 1.35) * 10) / 10);
+    expect(map.get('armmsl.weapon_slot_1_reload')).toBeGreaterThanOrEqual(0.7);
+    expect(map.get('armbeam.weapon_slot_1_reload')).toBeGreaterThanOrEqual(0.85);
+
+    const luaCode = generateChaosLuaModule({
+      ...createDefaultChaosConfig('physics-lua'),
+      intensity: 'balanced',
+      domains: { durability: false, economy: false, mobility: false, weapons: true, wildFirepower: true, shields: false, buildEco: false, colorRave: false, soundShuffle: false, weaponSwap: false },
+    });
+    const L = lauxlib.luaL_newstate();
+    lualib.luaL_openlibs(L);
+    const fx = `
+      UnitDefs = {
+        armcan = {
+          health = 900, sightdistance = 250,
+          weapons = { { def = "BIGCANNON" } },
+          weapondefs = {
+            bigcannon = { weapontype = "Cannon", mygravity = 0.2, damage = { default = 200 }, range = 800, reloadtime = 0.1, weaponvelocity = 100 },
+            aimhull = { damage = { default = 50 }, range = 300, reloadtime = 1 },
+          },
+        },
+        armmsl = {
+          health = 700, sightdistance = 300,
+          weapons = { { def = "ROCKET" } },
+          weapondefs = {
+            rocket = { damage = { default = 120 }, range = 900, reloadtime = 0.05, weaponvelocity = 200, flighttime = 0.5, burst = 4, burstrate = 0.2 },
+          },
+        },
+      }
+      ${luaCode}
+      local c = UnitDefs.armcan.weapondefs.bigcannon
+      local m = UnitDefs.armmsl.weapondefs.rocket
+      return c.weaponvelocity, c.range, UnitDefs.armcan.sightdistance, UnitDefs.armcan.weapondefs.aimhull.damage.default, m.flighttime, m.range, m.weaponvelocity, m.burst, m.projectiles, m.reloadtime
+    `;
+    expect(lauxlib.luaL_dostring(L, to_luastring(fx))).toBe(lua.LUA_OK);
+    const mRel = lua.lua_tonumber(L, -1);
+    const mProj = lua.lua_tonumber(L, -2);
+    const mBurst = lua.lua_tonumber(L, -3);
+    const mVel = lua.lua_tonumber(L, -4);
+    const mRange = lua.lua_tonumber(L, -5);
+    const mFt = lua.lua_tonumber(L, -6);
+    const fakeDmg = lua.lua_tonumber(L, -7);
+    const cSight = lua.lua_tonumber(L, -8);
+    const cRange = lua.lua_tonumber(L, -9);
+    const cVel = lua.lua_tonumber(L, -10);
+    expect(cVel).toBeGreaterThanOrEqual(Math.ceil(Math.sqrt(cRange * 0.2 * 900 * 1.15)));
+    expect(cSight).toBeGreaterThanOrEqual(Math.floor(cRange * 0.9));
+    expect(fakeDmg).toBe(50);
+    expect(mFt).toBeGreaterThanOrEqual(Math.ceil((mRange / mVel) * 13.5) / 10);
+    expect(mBurst * mProj).toBeLessThanOrEqual(24);
+    expect(mRel).toBeGreaterThanOrEqual(0.05);
+  });
+
+  it('excludes commanders/transports/carriers/minelayers, respects turret toggles, and shuffles Editable Spawn weapons without replacement', () => {
+    const db = {
+      armcom: { health: 3000, metalcost: 2000, maxvelocity: 38, commander: true, weaponSlots: [{ slot: 1, defKey: 'comlaser', damage: 100, range: 300, reload: 0.8, velocity: 600, onlytargetcategory: 'SURFACE' }] },
+      armcomnew: { health: 3000, metalcost: 2000, maxvelocity: 38, weaponSlots: [{ slot: 1, defKey: 'cnlaser', damage: 100, range: 300, reload: 0.8, velocity: 600, onlytargetcategory: 'SURFACE' }] },
+      legcomt2def: { health: 5000, metalcost: 4000, maxvelocity: 35, weaponSlots: [{ slot: 1, defKey: 't2laser', damage: 200, range: 400, reload: 0.8, velocity: 600, onlytargetcategory: 'SURFACE' }] },
+      armdfly: { health: 1000, metalcost: 300, maxvelocity: 180, canfly: true, cruisealt: 100, weaponSlots: [{ slot: 1, defKey: 'paralyzer', damage: 80, range: 250, reload: 1.0, velocity: 500, onlytargetcategory: 'SURFACE' }] },
+      armcarry: { health: 4000, metalcost: 1500, maxvelocity: 40, weaponSlots: [{ slot: 1, defKey: 'carrygun', damage: 100, range: 350, reload: 1.0, velocity: 500, onlytargetcategory: 'SURFACE' }] },
+      armmlv: { health: 250, metalcost: 80, maxvelocity: 70, weaponSlots: [{ slot: 1, defKey: 'mlvgun', damage: 50, range: 200, reload: 1.0, velocity: 500, onlytargetcategory: 'SURFACE' }] },
+      armllt: { health: 600, metalcost: 90, maxvelocity: 0, weaponSlots: [{ slot: 1, defKey: 'llt_laser', damage: 90, range: 430, reload: 0.5, velocity: 900, onlytargetcategory: 'SURFACE' }] },
+      armflash: { health: 600, metalcost: 110, maxvelocity: 100, weaponSlots: [{ slot: 1, defKey: 'emg_a', damage: 40, range: 200, reload: 0.4, velocity: 500, onlytargetcategory: 'SURFACE' }] },
+      corraid: { health: 950, metalcost: 210, maxvelocity: 78, weaponSlots: [{ slot: 1, defKey: 'cannon_b', damage: 75, range: 260, reload: 0.7, velocity: 450, onlytargetcategory: 'SURFACE' }] },
+      armbull: { health: 4500, metalcost: 1000, maxvelocity: 62, weaponSlots: [{ slot: 1, defKey: 'cannon_c', damage: 260, range: 420, reload: 1.3, velocity: 500, onlytargetcategory: 'SURFACE' }] },
+    };
+    const units = Object.keys(db).map(id => ({ id, name: id.toUpperCase() }));
+
+    const noTurretWeps = generateRandomCustomUnits(units, db, {
+      ...createDefaultChaosConfig('turret-off'),
+      spawnTarget: 'scav',
+      spawnDomain: 'ground',
+      spawnCount: 3,
+      spawnWeaponSwap: true,
+      includeTurretWeapons: false,
+      includeTurretHulls: false,
+    });
+    expect(noTurretWeps.clones).toHaveLength(3);
+    expect(noTurretWeps.clones.every(c => ['armflash', 'corraid', 'armbull'].includes(c.baseId))).toBe(true);
+    const pickedDefs = noTurretWeps.clones.map(c => c.weaponSwaps['1'].sourceWeaponDefKey);
+    expect(new Set(pickedDefs).size).toBe(3);
+    expect(pickedDefs).not.toContain('llt_laser');
+
+    const withTurretHulls = generateRandomCustomUnits(units, db, {
+      ...createDefaultChaosConfig('turret-on'),
+      spawnTarget: 'both',
+      spawnDomain: 'ground',
+      spawnCount: 4,
+      includeTurretWeapons: true,
+      includeTurretHulls: true,
+    });
+    const lltClone = withTurretHulls.clones.find(c => c.baseId === 'armllt');
+    expect(lltClone).toBeDefined();
+    expect(withTurretHulls.tweaksByUnitId[lltClone.newId]['customparams.scavcustomsquad']).toBeUndefined();
+  });
+
+  it('randomizes wildFirepower, shields, and buildEco in both JS and Lua', () => {
+    const db = {
+      corgate: {
+        health: 3000, metalcost: 3500, energycost: 50000, buildtime: 40000, maxvelocity: 0,
+        weaponSlots: [{ slot: 1, defKey: 'repulsor', isShield: true, shieldpower: 6000, shieldradius: 550, shieldpowerregen: 130, shieldstartingpower: 2000 }],
+      },
+      armck: {
+        health: 540, metalcost: 110, energycost: 1500, buildtime: 3400, maxvelocity: 45,
+        workertime: 80, builddistance: 130, metalmake: 1.2, energymake: 7,
+        weaponSlots: [],
+      },
+      armflash: {
+        health: 600, metalcost: 110, maxvelocity: 100,
+        weaponSlots: [{ slot: 1, defKey: 'emg', damage: 40, range: 200, reload: 0.4, velocity: 500, burst: 2, burstrate: 0.1, projectiles: 2, accuracy: 200, sprayangle: 300 }],
+      },
+    };
+    const jsRes = computeChaosMutations(
+      [{ id: 'corgate', name: 'Aegis' }, { id: 'armck', name: 'Con Bot' }, { id: 'armflash', name: 'Stout' }],
+      db,
+      {
+        ...createDefaultChaosConfig('domains-js'),
+        intensity: 'arcade',
+        protectEdited: false,
+        domains: { durability: false, economy: false, mobility: false, weapons: false, wildFirepower: true, shields: true, buildEco: true },
+      },
+      { rng: () => 0.99 },
+    );
+    const map = new Map(jsRes.updates.map(u => [`${u.unitId}.${u.key}`, u.value]));
+    expect(map.get('corgate.customparams.shield_power')).toBe(map.get('corgate.weapon_slot_1_shieldpower'));
+    expect(map.get('corgate.customparams.shield_radius')).toBe(map.get('corgate.weapon_slot_1_shieldradius'));
+    expect(map.get('armck.workertime')).toBeGreaterThan(80);
+    expect(map.get('armck.builddistance')).toBeGreaterThan(130);
+    expect(map.get('armck.metalmake')).toBeGreaterThan(1.2);
+    expect(map.get('armck.energymake')).toBeGreaterThan(7);
+    expect(map.get('armflash.weapon_slot_1_burst') * map.get('armflash.weapon_slot_1_projectiles')).toBeLessThanOrEqual(24);
+
+    const luaCode = generateChaosLuaModule({
+      ...createDefaultChaosConfig('domains-lua'),
+      intensity: 'arcade',
+      domains: { durability: false, economy: false, mobility: false, weapons: false, wildFirepower: true, shields: true, buildEco: true, colorRave: false, soundShuffle: false, weaponSwap: false },
+    });
+    const L = lauxlib.luaL_newstate();
+    lualib.luaL_openlibs(L);
+    const fx = `
+      UnitDefs = {
+        corgate = { health = 3000, weapondefs = { repulsor = { shield = { power = 6000, radius = 550, powerRegen = 130, startingPower = 2000 } } } },
+        armck = { health = 540, workertime = 80, builddistance = 130, metalmake = 1.2, energymake = 7 },
+        armflash = { health = 600, weapons = { { def = "EMG" } }, weapondefs = { emg = { damage = { default = 40 }, range = 200, reloadtime = 0.4, burst = 2, burstrate = 0.1, projectiles = 2, accuracy = 200, sprayangle = 300 } } },
+      }
+      ${luaCode}
+      local sh = UnitDefs.corgate.weapondefs.repulsor.shield
+      return sh.power, UnitDefs.corgate.customparams.shield_power, sh.radius, UnitDefs.corgate.customparams.shield_radius, UnitDefs.armck.workertime, UnitDefs.armck.builddistance, UnitDefs.armflash.weapondefs.emg.burst, UnitDefs.armflash.weapondefs.emg.projectiles
+    `;
+    expect(lauxlib.luaL_dostring(L, to_luastring(fx))).toBe(lua.LUA_OK);
+    const proj = lua.lua_tonumber(L, -1);
+    const burst = lua.lua_tonumber(L, -2);
+    const bd = lua.lua_tonumber(L, -3);
+    const wt = lua.lua_tonumber(L, -4);
+    const cpRad = lua.lua_tonumber(L, -5);
+    const shRad = lua.lua_tonumber(L, -6);
+    const cpPow = lua.lua_tonumber(L, -7);
+    const shPow = lua.lua_tonumber(L, -8);
+    expect(shPow).toBe(cpPow);
+    expect(shPow).not.toBe(6000);
+    expect(shRad).toBe(cpRad);
+    expect(wt).not.toBe(80);
+    expect(bd).not.toBe(130);
+    expect(burst * proj).toBeLessThanOrEqual(24);
+  });
+
+  it('auto-splits maxed-out combined Lua into 2 valid lobby-safe modules that pass Fengari and Preflight', () => {
+    const db = {};
+    const units = [];
+    for (let i = 0; i < 20; i += 1) {
+      const id = `armtest_${i}`;
+      db[id] = {
+        health: 500 + i * 100, metalcost: 100 + i * 20, maxvelocity: 60, sightdistance: 400,
+        weaponSlots: [{ slot: 1, defKey: `w_${i}`, damage: 50 + i * 5, range: 300, reload: 0.8, velocity: 500, onlytargetcategory: 'SURFACE' }],
+      };
+      units.push({ id, name: `Test Unit ${i}` });
+    }
+    const maxCfg = {
+      ...createDefaultChaosConfig('max-split-99'),
+      outputMode: 'lua-loop',
+      factionFilter: 'scav',
+      intensity: 'cursed',
+      luaSpawnUnits: true,
+      spawnCount: 20,
+      spawnTarget: 'both',
+      spawnDomain: 'all',
+      spawnWeaponSwap: true,
+      includeTurretWeapons: true,
+      includeTurretHulls: true,
+      autoBalanceCost: true,
+      domains: {
+        durability: true, economy: true, mobility: true, weapons: true,
+        wildFirepower: true, shields: true, buildEco: true,
+        colorRave: true, soundShuffle: true, weaponSwap: true,
+      },
+    };
+    const mods = buildChaosTweakModules(maxCfg, { allUnitsList: units, defaultsDb: db });
+    expect(mods).toHaveLength(2);
+    expect(mods[0].id).toBe(CHAOS_MODULE_ID);
+    expect(mods[1].id).toBe(CHAOS_SPAWN_MODULE_ID);
+    mods.forEach(mod => {
+      expect(Math.ceil(mod.rawLua.length / 3) * 4).toBeLessThan(16384);
+      const L = lauxlib.luaL_newstate();
+      lualib.luaL_openlibs(L);
+      const fx = `
+        UnitDefs = {
+          armflash = { name = "armflash", health = 600, metalcost = 110, speed = 80, sightdistance = 350, weapons = { { def = "EMG", onlytargetcategory = "SURFACE" } }, weapondefs = { emg = { damage = { default = 40 }, range = 250, reloadtime = 0.4, weaponvelocity = 500 } } },
+          corraid = { name = "corraid", health = 950, metalcost = 210, speed = 70, sightdistance = 350, weapons = { { def = "CAN", onlytargetcategory = "SURFACE" } }, weapondefs = { can = { damage = { default = 75 }, range = 300, reloadtime = 0.7, weaponvelocity = 450 } } },
+        }
+        UnitDefNames = {}
+        ${mod.rawLua}
+      `;
+      expect(lauxlib.luaL_dostring(L, to_luastring(fx))).toBe(lua.LUA_OK);
+    });
+
+    const knownUnitIds = ['armflash', 'corraid', ...units.map(u => u.id)];
+    const analysis = analyzeTweakPackage(mods, { knownUnitIds });
+    const preflight = buildCompatibilityPreflight({
+      tweakModules: mods,
+      packageAnalysis: analysis,
+      knownUnitIds,
+      validationIssues: [],
+      compiledModules: { slots: [], units: { required: 0, maximum: 30 }, defs: { required: 2, maximum: 30 } },
+    });
+    expect(analysis.unknownCustomParameters).toEqual([]);
+    expect(preflight.items.filter(i => i.level === 'blocker' || i.level === 'warning')).toEqual([]);
+    expect(preflight.status).toBe('ready');
   });
 });

@@ -5,7 +5,7 @@ import {
   computeBulkUpdates,
   useMutatorToolsController,
 } from './useMutatorToolsController.js';
-import { CHAOS_MODULE_ID } from '../utils/chaosRandomizer.js';
+import { CHAOS_MODULE_ID, CHAOS_SPAWN_MODULE_ID } from '../utils/chaosRandomizer.js';
 
 const identityResolve = unitId => unitId;
 
@@ -368,5 +368,74 @@ describe('buildRandomMutations', () => {
     expect(nextState.tweakModules[0].id).toBe(CHAOS_MODULE_ID);
     expect(nextState.tweakModules[0].rawLua).toContain('for i=1,3 do');
     expect(showToast).toHaveBeenCalledWith(expect.stringContaining('Installed Chaos Lua module'));
+  });
+
+  it('installs split 2-slot Chaos modules when maxed out and removes both on handleRemoveChaosModule', () => {
+    const db = {};
+    const units = [];
+    for (let i = 0; i < 20; i += 1) {
+      const id = `armtest_${i}`;
+      db[id] = {
+        health: 500 + i * 100, metalcost: 100 + i * 20, maxvelocity: 60, sightdistance: 400,
+        weaponSlots: [{ slot: 1, defKey: `w_${i}`, damage: 50, range: 300, reload: 0.8, velocity: 500, onlytargetcategory: 'SURFACE' }],
+      };
+      units.push({ id, name: `Test Unit ${i}` });
+    }
+    const transactProject = vi.fn();
+    const showToast = vi.fn();
+    const { result } = renderHook(() => useMutatorToolsController({
+      allUnitsList: units,
+      defaultsDb: db,
+      tweaks: {},
+      clones: [],
+      tweakModules: [],
+      activeFactoryRosters: {},
+      activeCollectionUnits: [],
+      bulkTargetUnits: [],
+      filteredUnits: [],
+      selectedUnit: null,
+      resolveCloneRootId: identityResolve,
+      transactProject,
+      setTweaks: vi.fn(),
+      showToast,
+    }));
+
+    act(() => {
+      result.current.updateChaosConfig({
+        outputMode: 'lua-loop',
+        factionFilter: 'scav',
+        intensity: 'cursed',
+        luaSpawnUnits: true,
+        spawnCount: 20,
+        spawnTarget: 'both',
+        spawnDomain: 'all',
+        spawnWeaponSwap: true,
+        includeTurretWeapons: true,
+        includeTurretHulls: true,
+        autoBalanceCost: true,
+        domains: {
+          durability: true, economy: true, mobility: true, weapons: true,
+          wildFirepower: true, shields: true, buildEco: true,
+          colorRave: true, soundShuffle: true, weaponSwap: true,
+        },
+      });
+    });
+
+    expect(result.current.chaosLuaSlotCount).toBe(2);
+
+    act(() => {
+      result.current.handleApplyChaos();
+    });
+    const installUpdater = transactProject.mock.calls[0][0];
+    const installed = installUpdater({ tweakModules: [{ id: 'other-mod', rawLua: '' }], includeTweaks: false });
+    expect(installed.tweakModules.map(m => m.id)).toEqual(['other-mod', CHAOS_MODULE_ID, CHAOS_SPAWN_MODULE_ID]);
+    expect(showToast).toHaveBeenCalledWith(expect.stringContaining('(2 slots)'));
+
+    act(() => {
+      result.current.handleRemoveChaosModule();
+    });
+    const removeUpdater = transactProject.mock.calls[1][0];
+    const afterRemove = removeUpdater(installed);
+    expect(afterRemove.tweakModules.map(m => m.id)).toEqual(['other-mod']);
   });
 });

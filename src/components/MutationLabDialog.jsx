@@ -16,6 +16,7 @@ export default function MutationLabDialog({
   config,
   preview,
   luaPreview,
+  luaSlotCount = 1,
   spawnPreview = { clones: [], previewUnits: [], estimatedBase64Chars: 0 },
   hasActiveChaosModule = false,
   selectedUnitName = '',
@@ -313,6 +314,23 @@ export default function MutationLabDialog({
                     />
                     <span><strong>Multi-weapon only</strong><small>Pick 2+ gun hulls first</small></span>
                   </label>
+                  <label className="mutation-lab__toggle-row">
+                    <Switch
+                      label="Include turret weapons"
+                      checked={config.includeTurretWeapons !== false}
+                      onChange={event => onUpdateConfig({ includeTurretWeapons: event.target.checked })}
+                    />
+                    <span><strong>Include turret weapons</strong><small>Borrow guns from static defenses</small></span>
+                  </label>
+                  <label className={`mutation-lab__toggle-row${(config.spawnTarget || 'scav') === 'scav' ? ' is-disabled' : ''}`}>
+                    <Switch
+                      label="Include turret hulls"
+                      checked={Boolean(config.includeTurretHulls) && (config.spawnTarget || 'scav') !== 'scav'}
+                      disabled={(config.spawnTarget || 'scav') === 'scav'}
+                      onChange={event => onUpdateConfig({ includeTurretHulls: event.target.checked })}
+                    />
+                    <span><strong>Include turret hulls</strong><small>{(config.spawnTarget || 'scav') === 'scav' ? 'Disabled for mobile Scav waves' : 'Allow static defense clones'}</small></span>
+                  </label>
                 </>
               ) : (
                 <label className="mutation-lab__toggle-row">
@@ -369,7 +387,7 @@ export default function MutationLabDialog({
             <span className="mutation-lab__label">Chaos modules</span>
             <div className="mutation-lab__domains">
               {CHAOS_DOMAIN_DEFINITIONS
-                .filter(domain => !(isSpawnMode && (domain.luaOnly || domain.id === 'economy')))
+                .filter(domain => !(isSpawnMode && (domain.luaOnly || domain.id === 'economy' || domain.id === 'shields' || domain.id === 'buildEco')))
                 .map(domain => {
                   const disabled = Boolean(domain.luaOnly && !isLuaMode);
                   const checked = Boolean(config.domains?.[domain.id]);
@@ -444,8 +462,13 @@ export default function MutationLabDialog({
                 <div><span>Scope</span><strong>{activeFactionLabel}</strong></div>
                 <div><span>{config.luaSpawnUnits ? 'New units' : 'Seed'}</span><strong title={config.seed || 'default'}>{config.luaSpawnUnits ? `+${config.spawnCount || 3}` : (config.seed || 'default')}</strong></div>
                 <div><span>Lua size</span><strong>{luaPreview.length.toLocaleString()} B</strong></div>
-                <div><span>Slots</span><strong>1 field</strong></div>
+                <div><span>Slots</span><strong>{luaSlotCount} {luaSlotCount === 1 ? 'field' : 'fields'}</strong></div>
               </div>
+              {(config.factionFilter || 'all') === 'scav' && (
+                <div className="mutation-lab__warnings">
+                  <small>BAR generates scav_* clones after tweakdefs: Scavengers mode keeps player units vanilla and spawns custom Scav squads; choose All units to also randomize base units BAR clones into Scav waves.</small>
+                </div>
+              )}
               {config.luaSpawnUnits && (
                 <div className="mutation-lab__lua-spawn-summary">
                   <strong>

@@ -637,6 +637,7 @@ export default function App() {
     rerollChaosSeed,
     chaosPreview,
     chaosLuaPreview,
+    chaosLuaSlotCount,
     chaosSpawnPreview,
     hasActiveChaosModule,
     handleApplyChaos,
@@ -1821,6 +1822,7 @@ export default function App() {
             config={chaosConfig}
             preview={chaosPreview}
             luaPreview={chaosLuaPreview}
+            luaSlotCount={chaosLuaSlotCount}
             spawnPreview={chaosSpawnPreview}
             hasActiveChaosModule={hasActiveChaosModule}
             selectedUnitName={selectedUnit?.name}

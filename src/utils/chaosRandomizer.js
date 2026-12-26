@@ -1,4 +1,5 @@
 export const CHAOS_MODULE_ID = 'editp-chaos-randomizer';
+export const CHAOS_SPAWN_MODULE_ID = 'editp-chaos-randomizer-spawn';
 
 export const CHAOS_VOLATILITY_PRESETS = Object.freeze({
   mild: Object.freeze({ id: 'mild', label: 'Mild', note: '±15%', range: Object.freeze([0.85, 1.15]) }),
@@ -38,6 +39,9 @@ export const CHAOS_DOMAIN_DEFINITIONS = Object.freeze([
   Object.freeze({ id: 'economy', label: 'Economy', note: 'Metal, energy & build time' }),
   Object.freeze({ id: 'mobility', label: 'Mobility', note: 'Speed, turn rate & sight' }),
   Object.freeze({ id: 'weapons', label: 'Weapons', note: 'Damage, range, reload, AoE' }),
+  Object.freeze({ id: 'wildFirepower', label: 'Wild Firepower', note: 'Burst, projectiles & spread (lag-capped)' }),
+  Object.freeze({ id: 'shields', label: 'Shields', note: 'Capacity, radius & regen' }),
+  Object.freeze({ id: 'buildEco', label: 'Build & Eco', note: 'Buildpower, range, metal & energy output' }),
   Object.freeze({ id: 'colorRave', label: 'Color Rave', note: 'Vivid beam & plasma hues' }),
   Object.freeze({ id: 'soundShuffle', label: 'Sound Shuffle', note: 'Swap fire & impact cues' }),
   Object.freeze({ id: 'weaponSwap', label: 'Weapon Swaps', note: 'Mirror Madness across roster', luaOnly: true }),
@@ -48,6 +52,9 @@ export const CHAOS_DEFAULT_DOMAINS = Object.freeze({
   economy: true,
   mobility: true,
   weapons: true,
+  wildFirepower: false,
+  shields: false,
+  buildEco: false,
   colorRave: false,
   soundShuffle: false,
   weaponSwap: false,
@@ -67,6 +74,9 @@ export const CHAOS_MOD_PRESETS = Object.freeze([
         economy: false,
         mobility: true,
         weapons: true,
+        wildFirepower: false,
+        shields: false,
+        buildEco: false,
         colorRave: false,
         soundShuffle: false,
         weaponSwap: false,
@@ -86,6 +96,9 @@ export const CHAOS_MOD_PRESETS = Object.freeze([
         economy: true,
         mobility: true,
         weapons: true,
+        wildFirepower: false,
+        shields: false,
+        buildEco: false,
         colorRave: true,
         soundShuffle: false,
         weaponSwap: false,
@@ -105,6 +118,9 @@ export const CHAOS_MOD_PRESETS = Object.freeze([
         economy: true,
         mobility: true,
         weapons: true,
+        wildFirepower: true,
+        shields: true,
+        buildEco: true,
         colorRave: true,
         soundShuffle: true,
         weaponSwap: true,
@@ -124,6 +140,9 @@ export const CHAOS_MOD_PRESETS = Object.freeze([
         economy: false,
         mobility: false,
         weapons: false,
+        wildFirepower: false,
+        shields: false,
+        buildEco: false,
         colorRave: true,
         soundShuffle: true,
         weaponSwap: false,
@@ -147,8 +166,22 @@ const FIELD_LABELS = Object.freeze({
   range: 'Range',
   reload: 'Reload',
   velocity: 'Velocity',
+  flighttime: 'Flight time',
   aoe: 'Splash AoE',
   impulsefactor: 'Impulse',
+  burst: 'Burst',
+  burstrate: 'Burst rate',
+  projectiles: 'Projectiles',
+  accuracy: 'Accuracy',
+  sprayangle: 'Spray angle',
+  shieldpower: 'Shield power',
+  shieldradius: 'Shield radius',
+  shieldpowerregen: 'Shield regen',
+  shieldstartingpower: 'Shield start',
+  workertime: 'Buildpower',
+  builddistance: 'Build range',
+  metalmake: 'Metal make',
+  energymake: 'Energy make',
   rgbcolor: 'Color',
   rgbcolor2: 'Color 2',
   soundstart: 'Fire sound',
@@ -251,6 +284,8 @@ export function createDefaultChaosConfig(seed = 'scav-titan-420') {
     spawnDomain: 'auto',
     spawnWeaponSwap: true,
     spawnMultiWeaponOnly: false,
+    includeTurretWeapons: true,
+    includeTurretHulls: false,
     luaSpawnUnits: false,
     domains: { ...CHAOS_DEFAULT_DOMAINS },
   };
@@ -375,10 +410,12 @@ function isBossUnit(unitId) {
   return /(?:boss|queen)/i.test(String(unitId || ''));
 }
 
-function isExcludedSpawnDonor(unitId, factionFilter = 'all') {
+function isExcludedSpawnDonor(unitId, factionFilter = 'all', defaults = null) {
   if (isBossUnit(unitId)) return true;
+  if (defaults?.commander === true) return true;
   const id = String(unitId || '').toLowerCase();
-  if (/(?:comlvl|decom)/.test(id)) return true;
+  if (/^(arm|cor|leg)com$/.test(id)) return true;
+  if (/(?:comlvl|decom|comnew|comcon|comt2|trans|atlas|dfly|valk|tship|carry|mlv)/.test(id)) return true;
   if (factionFilter === 'scav' && id.includes('raptor')) return true;
   return false;
 }
@@ -392,6 +429,49 @@ function classifyUnitDomain(defaults) {
   return 'ground';
 }
 
+function isShieldSlot(slot) {
+  return Boolean(slot && (slot.isShield || isPositiveFinite(slot.shieldpower) || isPositiveFinite(slot.shieldradius)));
+}
+
+function computeSafeWeaponPhysics(slot, { range, velocity, reload, burst }) {
+  let nextVel = velocity;
+  let nextFlighttime = null;
+  let nextReload = reload;
+  let nextBurstRate = null;
+
+  const wtype = String(slot?.weapontype || slot?.weaponType || '').toLowerCase();
+  const isBallistic = isPositiveFinite(slot?.mygravity) || Boolean(slot?.gravityaffected) || wtype.includes('cannon');
+  if (isBallistic && isPositiveFinite(range) && isPositiveFinite(nextVel)) {
+    const g = (isPositiveFinite(slot?.mygravity) ? Number(slot.mygravity) : 0.133) * 900;
+    const minVel = Math.ceil(Math.sqrt(Number(range) * g * 1.15));
+    if (Number(nextVel) < minVel) nextVel = minVel;
+  }
+
+  if (isPositiveFinite(slot?.flighttime) && isPositiveFinite(range) && isPositiveFinite(nextVel)) {
+    const minFt = roundTo(Math.max(Number(slot.flighttime), (Number(range) / Math.max(Number(nextVel), 1)) * 1.35), 1);
+    if (minFt > Number(slot.flighttime)) nextFlighttime = minFt;
+  }
+
+  const effBurst = isPositiveFinite(burst) ? Number(burst) : (isPositiveFinite(slot?.burst) ? Number(slot.burst) : 1);
+  const effBurstRate = isPositiveFinite(slot?.burstrate) ? Number(slot.burstrate) : 0.08;
+  if (effBurst > 1 && !isPositiveFinite(slot?.burstrate)) {
+    nextBurstRate = effBurstRate;
+  }
+  const bMin = effBurst > 1 ? (effBurst - 1) * effBurstRate + 0.1 : 0;
+  const bmMin = isPositiveFinite(slot?.beamtime) ? Number(slot.beamtime) + 0.05 : 0;
+  const reloadFloor = roundTo(Math.max(0.05, bMin, bmMin), 2);
+  if (isPositiveFinite(nextReload) && Number(nextReload) < reloadFloor) {
+    nextReload = reloadFloor;
+  }
+
+  return {
+    velocity: nextVel,
+    flighttime: nextFlighttime,
+    reload: nextReload,
+    burstrate: nextBurstRate,
+  };
+}
+
 function isCombatWeaponSlot(slot) {
   if (!slot) return false;
   if (slot.isShield) return false;
@@ -401,7 +481,7 @@ function isCombatWeaponSlot(slot) {
   const wtype = String(slot.weapontype || slot.weaponType || '').toLowerCase();
   if (/aircraftbomb|torpedolauncher|starburstlauncher|dgun|shield|melee/.test(wtype)) return false;
   const defName = String(slot.defKey || slot.def || '').toLowerCase();
-  if (/shield|repulsor|dummy|fake|death|selfd|explode|noweapon|bomb|torp|depth|mine|kamikaze|dgun|disintegrator|crawl|bogus|flashbang|kick/.test(defName)) return false;
+  if (/shield|repulsor|dummy|fake|death|selfd|explode|noweapon|bomb|torp|depth|mine|kamikaze|dgun|disintegrator|crawl|bogus|flashbang|kick|aimhull|phsound|phtarg|targeting/.test(defName)) return false;
   return isPositiveFinite(slot.damage);
 }
 
@@ -452,24 +532,27 @@ function buildLuaNameHints(allUnitsList, defaultsDb, {
   spawnDomain,
   spawnTarget,
   spawnMultiWeaponOnly,
+  includeTurretHulls,
   luaSpawnCount,
   protectEdited,
   tweaks,
 }) {
   if (!Array.isArray(allUnitsList) || allUnitsList.length === 0 || !defaultsDb) return { entries: [], prefIds: [] };
   const rng = createSeededRng(`${seedStr}:luanames`);
+  const allowTurretHulls = Boolean(includeTurretHulls) && spawnTarget !== 'scav';
   const eligible = allUnitsList
     .filter(unit => (
-      unit?.id && !unit.isClone && !isUtilityMechanicUnit(unit.id) && !isExcludedSpawnDonor(unit.id, factionFilter)
+      unit?.id && !unit.isClone && !isUtilityMechanicUnit(unit.id)
       && (!protectEdited || !hasExistingOverrides(tweaks, unit.id))
     ))
     .map(unit => {
       const defaults = defaultsDb[unit.id];
       if (!defaults || !isPositiveFinite(defaults.health)) return null;
+      if (isExcludedSpawnDonor(unit.id, factionFilter, defaults)) return null;
       const domain = classifyUnitDomain(defaults);
       const slots = Array.isArray(defaults.weaponSlots) ? defaults.weaponSlots.filter(isCombatWeaponSlot) : [];
       if (slots.length === 0) return null;
-      if (spawnTarget === 'scav' && domain === 'ground' && !isPositiveFinite(defaults.maxvelocity)) return null;
+      if (!allowTurretHulls && domain === 'ground' && !isPositiveFinite(defaults.maxvelocity)) return null;
       return { unit, defaults, domain, cw: slots.length, isFaction: matchesChaosFaction(unit.id, factionFilter, { tweaks, defaults }) };
     })
     .filter(Boolean);
@@ -496,7 +579,7 @@ function buildLuaNameHints(allUnitsList, defaultsDb, {
     if (seen.has(key)) continue;
     seen.add(key);
     ordered.push(item);
-    if (ordered.length >= Math.min(luaSpawnCount, 18)) break;
+    if (ordered.length >= Math.min(luaSpawnCount, 12)) break;
   }
 
   const entries = [];
@@ -642,13 +725,66 @@ export function computeChaosMutations(targets, defaultsDb, config = {}, options 
       }
     }
 
+    if (domains.buildEco) {
+      [
+        ['workertime', 10, 0],
+        ['builddistance', 60, 0],
+        ['metalmake', 0.1, 2],
+        ['energymake', 1, 0],
+      ].forEach(([key, minVal, decimals]) => {
+        const baseVal = readBaseValue(unit.id, key, defaults[key]);
+        if (!isPositiveFinite(baseVal)) return;
+        const nextVal = clampAndRound(Number(baseVal) * sampleRatio(rng, minRatio, maxRatio), { min: minVal, decimals });
+        recordUnitChange(key, FIELD_LABELS[key], Number(baseVal), nextVal);
+      });
+    }
+
     const slots = resolveEffectiveWeaponSlots(unit, defaults, defaultsDb, clones);
-    const shouldInspectWeapons = domains.weapons || domains.colorRave || domains.soundShuffle;
+    const shouldInspectWeapons = domains.weapons || domains.wildFirepower || domains.shields || domains.colorRave || domains.soundShuffle;
+    let maxWeaponRange = 0;
     if (shouldInspectWeapons && slots.length > 0) {
       slots.forEach(slot => {
-        if (!isCombatWeaponSlot(slot)) return;
         const prefix = `weapon_slot_${slot.slot}_`;
         const slotTag = `S${slot.slot}`;
+
+        if (domains.shields && isShieldSlot(slot)) {
+          const basePower = readBaseValue(unit.id, `${prefix}shieldpower`, slot.shieldpower);
+          let nextPower = isPositiveFinite(basePower) ? Number(basePower) : null;
+          if (isPositiveFinite(basePower)) {
+            nextPower = clampAndRound(Number(basePower) * sampleRatio(rng, minRatio, maxRatio), { min: 50, decimals: 0 });
+            recordUnitChange(`${prefix}shieldpower`, `${slotTag} ${FIELD_LABELS.shieldpower}`, Number(basePower), nextPower);
+            recordUnitChange('customparams.shield_power', FIELD_LABELS.shieldpower, readBaseValue(unit.id, 'customparams.shield_power', defaults.customParams?.shield_power ?? Number(basePower)), nextPower);
+          }
+          const baseRadius = readBaseValue(unit.id, `${prefix}shieldradius`, slot.shieldradius);
+          if (isPositiveFinite(baseRadius)) {
+            const nextRadius = clampAndRound(Number(baseRadius) * sampleRatio(rng, minRatio, maxRatio), { min: 60, max: 1500, decimals: 0 });
+            recordUnitChange(`${prefix}shieldradius`, `${slotTag} ${FIELD_LABELS.shieldradius}`, Number(baseRadius), nextRadius);
+            recordUnitChange('customparams.shield_radius', FIELD_LABELS.shieldradius, readBaseValue(unit.id, 'customparams.shield_radius', defaults.customParams?.shield_radius ?? Number(baseRadius)), nextRadius);
+          }
+          const baseRegen = readBaseValue(unit.id, `${prefix}shieldpowerregen`, slot.shieldpowerregen);
+          if (isPositiveFinite(baseRegen)) {
+            const nextRegen = clampAndRound(Number(baseRegen) * sampleRatio(rng, minRatio, maxRatio), { min: 1, decimals: 0 });
+            recordUnitChange(`${prefix}shieldpowerregen`, `${slotTag} ${FIELD_LABELS.shieldpowerregen}`, Number(baseRegen), nextRegen);
+          }
+          const baseStart = readBaseValue(unit.id, `${prefix}shieldstartingpower`, slot.shieldstartingpower);
+          if (isPositiveFinite(baseStart)) {
+            const scaledStart = clampAndRound(Number(baseStart) * sampleRatio(rng, minRatio, maxRatio), { min: 0, decimals: 0 });
+            const nextStart = nextPower !== null ? Math.min(nextPower, scaledStart) : scaledStart;
+            recordUnitChange(`${prefix}shieldstartingpower`, `${slotTag} ${FIELD_LABELS.shieldstartingpower}`, Number(baseStart), nextStart);
+          }
+          return;
+        }
+
+        if (!isCombatWeaponSlot(slot)) return;
+
+        let nextRange = isPositiveFinite(slot.range) ? Number(readBaseValue(unit.id, `${prefix}range`, slot.range)) : null;
+        let nextVel = isPositiveFinite(slot.velocity ?? slot.weaponvelocity) ? Number(readBaseValue(unit.id, `${prefix}velocity`, slot.velocity ?? slot.weaponvelocity)) : null;
+        let nextReload = isPositiveFinite(slot.reload) ? Number(readBaseValue(unit.id, `${prefix}reload`, slot.reload)) : null;
+        let nextBurst = isPositiveFinite(slot.burst) ? Number(readBaseValue(unit.id, `${prefix}burst`, slot.burst)) : 1;
+        const beforeRange = nextRange;
+        const beforeVel = nextVel;
+        const beforeReload = nextReload;
+        const beforeBurst = readBaseValue(unit.id, `${prefix}burst`, slot.burst);
 
         if (domains.weapons) {
           let dmgRatio = 1;
@@ -661,26 +797,21 @@ export function computeChaosMutations(targets, defaultsDb, config = {}, options 
             recordUnitChange(`${prefix}damage`, `${slotTag} ${FIELD_LABELS.damage}`, Number(baseDmg), nextDmg);
           }
 
-          const baseRange = readBaseValue(unit.id, `${prefix}range`, slot.range);
-          if (isPositiveFinite(baseRange)) {
-            const nextRange = clampAndRound(Number(baseRange) * sampleRatio(rng, minRatio, maxRatio), { min: 40, decimals: 0 });
-            recordUnitChange(`${prefix}range`, `${slotTag} ${FIELD_LABELS.range}`, Number(baseRange), nextRange);
+          if (isPositiveFinite(beforeRange)) {
+            nextRange = clampAndRound(Number(beforeRange) * sampleRatio(rng, minRatio, maxRatio), { min: 40, decimals: 0 });
+            recordUnitChange(`${prefix}range`, `${slotTag} ${FIELD_LABELS.range}`, Number(beforeRange), nextRange);
           }
 
-          const baseReload = readBaseValue(unit.id, `${prefix}reload`, slot.reload);
-          if (isPositiveFinite(baseReload)) {
-            const nextReload = clampAndRound(Number(baseReload) * sampleRatio(rng, minRatio, maxRatio), { min: 0.05, max: 30, decimals: 2 });
-            relRatio = nextReload / Number(baseReload);
-            recordUnitChange(`${prefix}reload`, `${slotTag} ${FIELD_LABELS.reload}`, Number(baseReload), nextReload);
+          if (isPositiveFinite(beforeReload)) {
+            nextReload = clampAndRound(Number(beforeReload) * sampleRatio(rng, minRatio, maxRatio), { min: 0.05, max: 30, decimals: 2 });
+            relRatio = nextReload / Number(beforeReload);
           }
 
           dpsRatioSum += dmgRatio / Math.max(0.1, relRatio);
           dpsRatioCount += 1;
 
-          const baseVel = readBaseValue(unit.id, `${prefix}velocity`, slot.velocity ?? slot.weaponvelocity);
-          if (isPositiveFinite(baseVel)) {
-            const nextVel = clampAndRound(Number(baseVel) * sampleRatio(rng, minRatio, maxRatio), { min: 60, decimals: 0 });
-            recordUnitChange(`${prefix}velocity`, `${slotTag} ${FIELD_LABELS.velocity}`, Number(baseVel), nextVel);
+          if (isPositiveFinite(beforeVel)) {
+            nextVel = clampAndRound(Number(beforeVel) * sampleRatio(rng, minRatio, maxRatio), { min: 60, decimals: 0 });
           }
 
           const baseAoe = readBaseValue(unit.id, `${prefix}aoe`, slot.aoe ?? slot.areaofeffect);
@@ -694,6 +825,49 @@ export function computeChaosMutations(targets, defaultsDb, config = {}, options 
             const nextImpulse = clampAndRound(Number(baseImpulse) * sampleRatio(rng, minRatio, maxRatio), { min: 0, max: 4, decimals: 2 });
             recordUnitChange(`${prefix}impulsefactor`, `${slotTag} ${FIELD_LABELS.impulsefactor}`, Number(baseImpulse), nextImpulse);
           }
+        }
+
+        if (domains.wildFirepower) {
+          const baseBurstNum = isPositiveFinite(beforeBurst) ? Number(beforeBurst) : 1;
+          nextBurst = clampAndRound(baseBurstNum * sampleRatio(rng, minRatio, maxRatio), { min: 1, max: 12, decimals: 0 });
+          recordUnitChange(`${prefix}burst`, `${slotTag} ${FIELD_LABELS.burst}`, baseBurstNum, nextBurst);
+
+          const baseProj = readBaseValue(unit.id, `${prefix}projectiles`, slot.projectiles);
+          const baseProjNum = isPositiveFinite(baseProj) ? Number(baseProj) : 1;
+          const maxProj = Math.max(1, Math.min(8, Math.floor(24 / nextBurst)));
+          const nextProj = clampAndRound(baseProjNum * sampleRatio(rng, minRatio, maxRatio), { min: 1, max: maxProj, decimals: 0 });
+          recordUnitChange(`${prefix}projectiles`, `${slotTag} ${FIELD_LABELS.projectiles}`, baseProjNum, nextProj);
+
+          const baseAcc = readBaseValue(unit.id, `${prefix}accuracy`, slot.accuracy);
+          if (isFiniteNumeric(baseAcc) && Number(baseAcc) > 0) {
+            const nextAcc = clampAndRound(Number(baseAcc) * sampleRatio(rng, minRatio, maxRatio), { min: 0, max: 3000, decimals: 0 });
+            recordUnitChange(`${prefix}accuracy`, `${slotTag} ${FIELD_LABELS.accuracy}`, Number(baseAcc), nextAcc);
+          }
+          const baseSpray = readBaseValue(unit.id, `${prefix}sprayangle`, slot.sprayangle);
+          if (isFiniteNumeric(baseSpray) && Number(baseSpray) > 0) {
+            const nextSpray = clampAndRound(Number(baseSpray) * sampleRatio(rng, minRatio, maxRatio), { min: 0, max: 3000, decimals: 0 });
+            recordUnitChange(`${prefix}sprayangle`, `${slotTag} ${FIELD_LABELS.sprayangle}`, Number(baseSpray), nextSpray);
+          }
+        }
+
+        if (domains.weapons || domains.wildFirepower) {
+          const safe = computeSafeWeaponPhysics(slot, { range: nextRange, velocity: nextVel, reload: nextReload, burst: nextBurst });
+          if (isPositiveFinite(beforeVel) && safe.velocity !== null) {
+            recordUnitChange(`${prefix}velocity`, `${slotTag} ${FIELD_LABELS.velocity}`, Number(beforeVel), safe.velocity);
+          }
+          if (safe.flighttime !== null) {
+            recordUnitChange(`${prefix}flighttime`, `${slotTag} ${FIELD_LABELS.flighttime}`, Number(slot.flighttime), safe.flighttime);
+          }
+          if (safe.burstrate !== null) {
+            recordUnitChange(`${prefix}burstrate`, `${slotTag} ${FIELD_LABELS.burstrate}`, Number(slot.burstrate || 0), safe.burstrate);
+          }
+          if (isPositiveFinite(beforeReload) && safe.reload !== null) {
+            recordUnitChange(`${prefix}reload`, `${slotTag} ${FIELD_LABELS.reload}`, Number(beforeReload), safe.reload);
+          }
+        }
+
+        if (isPositiveFinite(nextRange) && Number(nextRange) > maxWeaponRange) {
+          maxWeaponRange = Number(nextRange);
         }
 
         if (domains.colorRave) {
@@ -715,6 +889,16 @@ export function computeChaosMutations(targets, defaultsDb, config = {}, options 
           if (hitSound) recordUnitChange(`${prefix}soundhit`, `${slotTag} ${FIELD_LABELS.soundhit}`, beforeHit, hitSound);
         }
       });
+    }
+
+    if ((domains.weapons || domains.wildFirepower) && maxWeaponRange > 0) {
+      const pendingSight = unitChanges.get('sightdistance');
+      const curSight = pendingSight ? pendingSight.afterVal : readBaseValue(unit.id, 'sightdistance', defaults.sightdistance);
+      const minSight = Math.round(maxWeaponRange * 0.9);
+      if (isPositiveFinite(curSight) && Number(curSight) < minSight) {
+        const origSight = pendingSight ? pendingSight.beforeVal : Number(curSight);
+        recordUnitChange('sightdistance', FIELD_LABELS.sightdistance, origSight, minSight);
+      }
     }
 
     if (autoBalanceCost && (domains.durability || domains.weapons)) {
@@ -780,6 +964,8 @@ export function generateChaosLuaModule(config = {}, options = {}) {
     soundOptions = null,
     allUnitsList = null,
     defaultsDb = null,
+    spawnOnly = false,
+    omitNameHints = false,
   } = options;
 
   const seedStr = String(config.seed || 'editp-chaos').trim() || 'editp-chaos';
@@ -790,9 +976,13 @@ export function generateChaosLuaModule(config = {}, options = {}) {
   const domains = { ...CHAOS_DEFAULT_DOMAINS, ...(config.domains || {}) };
   const protectEdited = Boolean(config.protectEdited);
   const autoBalanceCost = Boolean(config.autoBalanceCost);
+  const emitSpawn = Boolean(config.luaSpawnUnits);
+  const runMainLoop = !spawnOnly;
+  const runSwap = runMainLoop && Boolean(domains.weaponSwap);
+  const needPhysics = Boolean(domains.weapons || domains.wildFirepower || emitSpawn);
 
   const lines = [
-    `-- EditP Chaos | ${seedStr.replace(/[\r\n]/g, ' ')} | ${factionFilter} | ${intensity}`,
+    `-- EditP Chaos | ${seedStr.replace(/[\r\n]/g, ' ')} | ${factionFilter} | ${intensity}${spawnOnly ? ' | spawn' : ''}`,
     'do',
     'local function T(v) return type(v)=="table" end',
     'local function P(v) return type(v)=="number" and v>0 end',
@@ -801,9 +991,23 @@ export function generateChaosLuaModule(config = {}, options = {}) {
     'if not T(UnitDefs) then return end',
     `local s,lo,hi=${seedHash},${minRatio},${maxRatio}`,
     'local function rnd() s=(s*1664525+1013904223)%4294967296 return s/4294967296 end',
-    'local function mul(v,mn,mx,d) return P(v) and cl(v,lo+rnd()*(hi-lo),mn,mx,d) or v end',
-    ...((autoBalanceCost || config.luaSpawnUnits)
+    ...(runMainLoop
+      ? ['local function mul(v,mn,mx,d) return P(v) and cl(v,lo+rnd()*(hi-lo),mn,mx,d) or v end']
+      : []),
+    ...((autoBalanceCost || emitSpawn)
       ? ['local function scC(u,c) for _,p in ipairs({{"metalcost",1},{"energycost",1},{"buildtime",10}}) do local k=p[1] if P(u[k]) then u[k]=cl(u[k],c,p[2]) end end end']
+      : []),
+    ...(needPhysics
+      ? [
+          'local function fixP(w) local r,v,t=w.range,w.weaponvelocity,tostring(w.weapontype or ""):lower()',
+          'if P(r) and P(v) and (P(w.mygravity) or w.gravityaffected or t:find("cannon")) then local m=math.ceil(math.sqrt(r*(P(w.mygravity) and w.mygravity or 0.133)*1035)) if v<m then w.weaponvelocity=m v=m end end',
+          'if P(w.flighttime) and P(r) and P(v) then local f=math.ceil(r/v*13.5)/10 if w.flighttime<f then w.flighttime=f end end',
+          'local b,br=P(w.burst) and w.burst or 1,P(w.burstrate) and w.burstrate or 0.08 if b>1 and not P(w.burstrate) then w.burstrate=br end',
+          'local rf=math.max(0.05,b>1 and (b-1)*br+0.1 or 0,P(w.beamtime) and w.beamtime+0.05 or 0) if P(w.reloadtime) and w.reloadtime<rf then w.reloadtime=math.ceil(rf*100)/100 end end',
+        ]
+      : []),
+    ...(domains.wildFirepower
+      ? ['local function rollWF(w) local b=cl(P(w.burst) and w.burst or 1,lo+rnd()*(hi-lo),1,12) w.burst=b w.projectiles=cl(P(w.projectiles) and w.projectiles or 1,lo+rnd()*(hi-lo),1,math.max(1,math.min(8,math.floor(24/b)))) if P(w.accuracy) then w.accuracy=cl(w.accuracy,lo+rnd()*(hi-lo),0,3000) end if P(w.sprayangle) then w.sprayangle=cl(w.sprayangle,lo+rnd()*(hi-lo),0,3000) end end']
       : []),
   ];
 
@@ -848,14 +1052,15 @@ export function generateChaosLuaModule(config = {}, options = {}) {
   lines.push(
     'local function isCombat(k,wd)',
     'if not T(wd) or wd.shield or wd.shieldpower or wd.shieldradius or wd.stockpile or wd.interceptor or wd.commandfire or wd.waterweapon or wd.submissile or wd.kamikaze or wd.paralyzer or wd.camera or P(wd.coverage) or (type(wd.range)=="number" and wd.range<90) then return false end',
-    'if hasS(tostring(k):lower(),"shield|repulsor|dummy|fake|death|selfd|explode|bomb|torp|depth|mine|kamikaze|dgun|disintegrator|crawl|bogus|flashbang|kick|noweapon") or hasS(tostring(wd.weapontype or ""):lower(),"bomb|torpedo|starburst|dgun|shield|melee") then return false end',
+    'if hasS(tostring(k):lower(),"shield|repulsor|dummy|fake|death|selfd|explode|bomb|torp|depth|mine|kamikaze|dgun|disintegrator|crawl|bogus|flashbang|kick|noweapon|aimhull|phsound|phtarg|targeting") or hasS(tostring(wd.weapontype or ""):lower(),"bomb|torpedo|starburst|dgun|shield|melee") then return false end',
     'return T(wd.damage) and P(wd.damage.default)',
     'end',
   );
 
-  if (domains.weaponSwap || config.luaSpawnUnits) {
+  if (runSwap || emitSpawn) {
     lines.push(
       'local O,K,F="onlytargetcategory","badtargetcategory","fastautoretargeting"',
+      'local function shuf(t) for i=#t,2,-1 do local j=math.floor(rnd()*i)+1 t[i],t[j]=t[j],t[i] end end',
       'local function dcopy(v) if not T(v) then return v end local c={} for k,x in pairs(v) do c[dcopy(k)]=dcopy(x) end return c end',
       'local function isAir(u) return u.canfly==true or P(u.cruisealt) or P(u.cruisealtitude) end',
       'local function uwO(o) o=tostring(o or ""):upper() return o=="NOTHOVER" or (o:find("UNDERWATER") and not o:find("SURFACE") and not o:find("NOTSUB")) end',
@@ -865,75 +1070,94 @@ export function generateChaosLuaModule(config = {}, options = {}) {
       'local function cm(u,wk,m) mw(u,wk,function(w) w[O]=(m and m[O]) or "SURFACE" w[K]=m and m[K] or nil if m and m[F]~=nil then w[F]=m[F] end end) end',
       'local function prepW(u,wd) if not isAir(u) then wd.turret=true end wd.commandfire=nil wd.stockpile=nil wd.waterweapon=nil wd.submissile=nil wd.energypershot=nil wd.metalpershot=nil end',
       'local function wkSort(wd) local t={} for k in pairs(wd) do t[#t+1]=k end table.sort(t) return t end',
-      'local function fillP(p,u,id,sw) if T(u.weapondefs) then for _,wk in ipairs(wkSort(u.weapondefs)) do local kl=wk:lower() if not (sw and sw[kl]) then local m=fm(u,wk) if isSwap(wk,u.weapondefs[wk],m) then if sw then sw[kl]=true end p[#p+1]={id=id,wd=u.weapondefs[wk],m=m} end end end end end',
+      'local function fillP(p,u,id,sw) if T(u.weapondefs) then for _,wk in ipairs(wkSort(u.weapondefs)) do local wd=u.weapondefs[wk] local kl=(T(wd) and type(wd.name)=="string" and wd.name~="" and wd.name or wk):lower() if not (sw and sw[kl]) then local m=fm(u,wk) if (not T(u.weapons) or m) and isSwap(wk,wd,m) then if sw then sw[kl]=true end p[#p+1]={id=id,wd=wd,m=m} end end end end end',
     );
   }
 
-  if (domains.weaponSwap) {
+  if (runSwap) {
     lines.push(
-      'local function pa(p,sid) if #p<2 then return p[1] end for _=1,4 do local e=p[math.floor(rnd()*#p)+1] if e.id~=sid then return e end end for _,e in ipairs(p) do if e.id~=sid then return e end end return p[1] end',
-      'local pool={}',
-      `for _,id in ipairs(ids) do local u=UnitDefs[id] if ${unitGuard} then fillP(pool,u,id) end end`,
-      `for _,id in ipairs(ids) do local u=UnitDefs[id] if #pool>1 and ${unitGuard} and T(u.weapondefs) then for _,wk in ipairs(wkSort(u.weapondefs)) do if isCombat(wk,u.weapondefs[wk]) then local pk=pa(pool,id) if pk then local nw=dcopy(pk.wd) prepW(u,nw) u.weapondefs[wk]=nw cm(u,wk,pk.m) end end end end end`,
+      'local pool,psw,pwi={}, {},0',
+      `for _,id in ipairs(ids) do local u=UnitDefs[id] if ${unitGuard} then fillP(pool,u,id,psw) end end shuf(pool)`,
+      'local function nxP(sid) if #pool<2 then return nil end for _=1,#pool do pwi=(pwi%#pool)+1 if pool[pwi].id~=sid then return pool[pwi] end end return nil end',
+      `for _,id in ipairs(ids) do local u=UnitDefs[id] if #pool>1 and ${unitGuard} and T(u.weapondefs) then for _,wk in ipairs(wkSort(u.weapondefs)) do if (not T(u.weapons) or fm(u,wk)) and isCombat(wk,u.weapondefs[wk]) then local pk=nxP(id) if pk then local nw=dcopy(pk.wd) prepW(u,nw) u.weapondefs[wk]=nw cm(u,wk,pk.m) end end end end end`,
     );
   }
 
-  lines.push(`for _,id in ipairs(ids) do local u=UnitDefs[id] if ${unitGuard} then`);
+  if (runMainLoop) {
+    lines.push(`for _,id in ipairs(ids) do local u=UnitDefs[id] if ${unitGuard} then`);
 
-  const autoScaleActiveLua = autoBalanceCost && (domains.durability || domains.weapons);
-  if (autoScaleActiveLua) lines.push('local hpR,dpsSum,dpsN=1,0,0');
+    const autoScaleActiveLua = autoBalanceCost && (domains.durability || domains.weapons);
+    if (autoScaleActiveLua) lines.push('local hpR,dpsSum,dpsN=1,0,0');
 
-  if (domains.durability) {
-    lines.push(`if P(u.health) then ${autoScaleActiveLua ? 'local oH=u.health ' : ''}u.health=mul(u.health,1)${autoScaleActiveLua ? ' hpR=u.health/oH' : ''} end`);
-  }
+    if (domains.durability) {
+      lines.push(`if P(u.health) then ${autoScaleActiveLua ? 'local oH=u.health ' : ''}u.health=mul(u.health,1)${autoScaleActiveLua ? ' hpR=u.health/oH' : ''} end`);
+    }
 
-  if (domains.economy && !autoScaleActiveLua) {
-    lines.push('u.metalcost=mul(u.metalcost,1) u.energycost=mul(u.energycost,1) u.buildtime=mul(u.buildtime,10)');
-  }
+    if (domains.economy && !autoScaleActiveLua) {
+      lines.push('u.metalcost=mul(u.metalcost,1) u.energycost=mul(u.energycost,1) u.buildtime=mul(u.buildtime,10)');
+    }
 
-  if (domains.mobility) {
-    lines.push('if P(u.speed) then u.speed=mul(u.speed,1,nil,1) elseif P(u.maxvelocity) then u.maxvelocity=mul(u.maxvelocity,1,nil,1) end u.turnrate=mul(u.turnrate,10) u.sightdistance=mul(u.sightdistance,100)');
-  }
+    if (domains.mobility) {
+      lines.push('if P(u.speed) then u.speed=mul(u.speed,1,nil,1) elseif P(u.maxvelocity) then u.maxvelocity=mul(u.maxvelocity,1,nil,1) end u.turnrate=mul(u.turnrate,10) u.sightdistance=mul(u.sightdistance,100)');
+    }
 
-  if (domains.weapons || domains.colorRave || domains.soundShuffle) {
-    lines.push(
-      'if T(u.weapondefs) then',
-      ...((domains.weaponSwap || config.luaSpawnUnits)
-        ? ['for _,wk in ipairs(wkSort(u.weapondefs)) do']
-        : ['local wkeys={} for wk in pairs(u.weapondefs) do wkeys[#wkeys+1]=wk end table.sort(wkeys) for _,wk in ipairs(wkeys) do']),
-      'local wd=u.weapondefs[wk] if isCombat(wk,wd) then',
-    );
-    if (domains.weapons) {
+    if (domains.buildEco) {
+      lines.push('if P(u.workertime) then u.workertime=mul(u.workertime,10) end if P(u.builddistance) then u.builddistance=mul(u.builddistance,60) end if P(u.metalmake) then u.metalmake=mul(u.metalmake,0.1,nil,2) end if P(u.energymake) then u.energymake=mul(u.energymake,1) end');
+    }
+
+    const inspectDefs = domains.weapons || domains.wildFirepower || domains.shields || domains.colorRave || domains.soundShuffle;
+    if (inspectDefs) {
       lines.push(
-        `${autoScaleActiveLua ? 'local dR,rR,d=1,1,wd.damage.default ' : ''}local dr=lo+rnd()*(hi-lo)`,
-        'for dk,dv in pairs(wd.damage) do if P(dv) then wd.damage[dk]=cl(dv,dr,1) end end',
-        ...(autoScaleActiveLua ? ['dR=wd.damage.default/d'] : []),
-        'wd.range=mul(wd.range,40)',
-        `if P(wd.reloadtime) then ${autoScaleActiveLua ? 'local oR=wd.reloadtime ' : ''}wd.reloadtime=mul(wd.reloadtime,0.05,30,2)${autoScaleActiveLua ? ' rR=wd.reloadtime/oR' : ''} end`,
-        'wd.weaponvelocity=mul(wd.weaponvelocity,60) wd.areaofeffect=mul(wd.areaofeffect,8,512) wd.impulsefactor=mul(wd.impulsefactor,0,4,2)',
-        ...(autoScaleActiveLua ? ['dpsSum=dpsSum+(dR/math.max(0.1,rR)) dpsN=dpsN+1'] : []),
+        `if T(u.weapondefs) then ${domains.weapons || domains.wildFirepower ? 'local mR=0 ' : ''}`,
+        ...((runSwap || emitSpawn)
+          ? ['for _,wk in ipairs(wkSort(u.weapondefs)) do']
+          : ['local wkeys={} for wk in pairs(u.weapondefs) do wkeys[#wkeys+1]=wk end table.sort(wkeys) for _,wk in ipairs(wkeys) do']),
+        'local wd=u.weapondefs[wk]',
+      );
+      if (domains.shields) {
+        lines.push(
+          'if T(wd) and (T(wd.shield) or P(wd.shieldpower) or P(wd.shieldradius)) then local sh=T(wd.shield) and wd.shield or wd local cp=T(u.customparams) and u.customparams or {} u.customparams=cp',
+          'local pk,rk,gk,sk=T(wd.shield) and "power" or "shieldpower",T(wd.shield) and "radius" or "shieldradius",T(wd.shield) and (sh.powerregen and "powerregen" or "powerRegen") or "shieldpowerregen",T(wd.shield) and (sh.startingpower and "startingpower" or "startingPower") or "shieldstartingpower"',
+          'if P(sh[pk]) then sh[pk]=mul(sh[pk],50) cp.shield_power=sh[pk] end if P(sh[rk]) then sh[rk]=mul(sh[rk],60,1500) cp.shield_radius=sh[rk] end if P(sh[gk]) then sh[gk]=mul(sh[gk],1) end if P(sh[sk]) then sh[sk]=math.min(sh[pk] or 1e9,mul(sh[sk],0)) end end',
+        );
+      }
+      lines.push('if isCombat(wk,wd) then');
+      if (domains.weapons) {
+        lines.push(
+          `${autoScaleActiveLua ? 'local dR,rR,d=1,1,wd.damage.default ' : ''}local dr=lo+rnd()*(hi-lo)`,
+          'for dk,dv in pairs(wd.damage) do if P(dv) then wd.damage[dk]=cl(dv,dr,1) end end',
+          ...(autoScaleActiveLua ? ['dR=wd.damage.default/d'] : []),
+          'wd.range=mul(wd.range,40)',
+          `if P(wd.reloadtime) then ${autoScaleActiveLua ? 'local oR=wd.reloadtime ' : ''}wd.reloadtime=mul(wd.reloadtime,0.05,30,2)${autoScaleActiveLua ? ' rR=wd.reloadtime/oR' : ''} end`,
+          'wd.weaponvelocity=mul(wd.weaponvelocity,60) wd.areaofeffect=mul(wd.areaofeffect,8,512) wd.impulsefactor=mul(wd.impulsefactor,0,4,2)',
+          ...(autoScaleActiveLua ? ['dpsSum=dpsSum+(dR/math.max(0.1,rR)) dpsN=dpsN+1'] : []),
+        );
+      }
+      if (domains.wildFirepower) lines.push('rollWF(wd)');
+      if (domains.weapons || domains.wildFirepower) lines.push('fixP(wd) if P(wd.range) and wd.range>mR then mR=wd.range end');
+      if (domains.colorRave) lines.push('local p=pals[math.floor(rnd()*#pals)+1] wd.rgbcolor=p[1] wd.rgbcolor2=p[2]');
+      if (domains.soundShuffle) lines.push('wd.soundstart=snds[math.floor(rnd()*#snds)+1] wd.soundhit=snds[math.floor(rnd()*#snds)+1]');
+      lines.push(`end end ${domains.weapons || domains.wildFirepower ? 'if mR>0 and P(u.sightdistance) and u.sightdistance<mR*0.9 then u.sightdistance=math.floor(mR*0.9+0.5) end ' : ''}end`);
+    }
+
+    if (autoBalanceCost && (domains.durability || domains.weapons)) {
+      lines.push(
+        'local cs=math.min(4,math.max(0.25,math.sqrt(math.max(0.05,hpR*(dpsN>0 and dpsSum/dpsN or 1)))))',
+        'if math.abs(cs-1)>=0.03 then scC(u,cs) end',
       );
     }
-    if (domains.colorRave) lines.push('local p=pals[math.floor(rnd()*#pals)+1] wd.rgbcolor=p[1] wd.rgbcolor2=p[2]');
-    if (domains.soundShuffle) lines.push('wd.soundstart=snds[math.floor(rnd()*#snds)+1] wd.soundhit=snds[math.floor(rnd()*#snds)+1]');
-    lines.push('end end end');
+
+    lines.push('end end');
   }
 
-  if (autoBalanceCost && (domains.durability || domains.weapons)) {
-    lines.push(
-      'local cs=math.min(4,math.max(0.25,math.sqrt(math.max(0.05,hpR*(dpsN>0 and dpsSum/dpsN or 1)))))',
-      'if math.abs(cs-1)>=0.03 then scC(u,cs) end',
-    );
-  }
-
-  lines.push('end end');
-
-  if (config.luaSpawnUnits) {
+  if (emitSpawn) {
     const luaSpawnCount = Math.min(100, Math.max(1, Math.round(Number(config.spawnCount) || 3)));
     const spawnTarget = ['scav', 'factory', 'both', 'none'].includes(config.spawnTarget) ? config.spawnTarget : 'scav';
     const spawnDomain = CHAOS_SPAWN_DOMAINS.some(d => d.id === config.spawnDomain) ? config.spawnDomain : 'auto';
     const spawnWeaponSwap = config.spawnWeaponSwap !== false;
     const spawnMultiWeaponOnly = Boolean(config.spawnMultiWeaponOnly);
+    const includeTurretWeapons = config.includeTurretWeapons !== false;
+    const includeTurretHulls = Boolean(config.includeTurretHulls) && spawnTarget !== 'scav';
     const archLua = CHAOS_UNIT_ARCHETYPES.map(a => (
       `{${luaQuote(a.label)},${a.hp},${a.dmg},${a.speed},${a.range},${a.reload},${a.aoe},${a.vel},${a.cost},${luaQuote(a.behavior)},${luaQuote(a.rarity)},${a.stealth ? 'true' : 'false'}}`
     )).join(',');
@@ -944,26 +1168,30 @@ export function generateChaosLuaModule(config = {}, options = {}) {
     ].filter(Boolean).join(' and ');
     const minCw = spawnMultiWeaponOnly ? 2 : 1;
     const allowSeaInPool = spawnDomain === 'sea' || (spawnDomain === 'all' && spawnTarget !== 'scav');
-    const nameHints = buildLuaNameHints(allUnitsList, defaultsDb, {
-      seedStr,
-      factionFilter,
-      spawnDomain,
-      spawnTarget,
-      spawnMultiWeaponOnly,
-      luaSpawnCount,
-      protectEdited,
-      tweaks,
-    });
+    const nameHints = omitNameHints
+      ? { entries: [], prefIds: [] }
+      : buildLuaNameHints(allUnitsList, defaultsDb, {
+          seedStr,
+          factionFilter,
+          spawnDomain,
+          spawnTarget,
+          spawnMultiWeaponOnly,
+          includeTurretHulls,
+          luaSpawnCount,
+          protectEdited,
+          tweaks,
+        });
     if (nameHints.entries.length > 0) {
       const luaKey = k => (/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(k) ? k : `[${luaQuote(k)}]`);
       const nmsLua = nameHints.entries.map(([k, v]) => `${luaKey(k)}=${luaQuote(v)}`).join(',');
       const prefLua = nameHints.prefIds.map(luaQuote).join(',');
       lines.push(`local nms={${nmsLua}}`, `local pref={${prefLua}}`);
     }
-    const exPat = factionFilter === 'scav' ? 'boss|queen|raptor|comlvl|decom' : 'boss|queen|comlvl|decom';
+    const exPat = factionFilter === 'scav'
+      ? 'boss|queen|raptor|comlvl|decom|comnew|comcon|comt2|trans|atlas|dfly|valk|tship|carry|mlv'
+      : 'boss|queen|comlvl|decom|comnew|comcon|comt2|trans|atlas|dfly|valk|tship|carry|mlv';
     lines.push(
-      'local function shuf(t) for i=#t,2,-1 do local j=math.floor(rnd()*i)+1 t[i],t[j]=t[j],t[i] end end',
-      `local function isEx(id) return hasS(tostring(id):lower(),"${exPat}") end`,
+      `local function isEx(id,u) local l=tostring(id):lower() return (T(u) and u.commander==true) or l:match("^[acl][roe][mg]com$")~=nil or hasS(l,"${exPat}") end`,
       'local function isMob(u) return P(u.speed) or P(u.maxvelocity) end',
       'local function isSea(u) if isAir(u) or u.canhover==true then return false end local mc=tostring(u.movementclass or ""):upper() if hasS(mc,"HOVER|AMPH|ABOT|ATANK") then return false end return P(u.minwaterdepth) or hasS(mc,"BOAT|SHIP") end',
       'local function cntC(u)',
@@ -992,19 +1220,19 @@ export function generateChaosLuaModule(config = {}, options = {}) {
       'local D={mkB(),mkB(),mkB(),mkB()}',
       'local function addD(u,id,cw,fb)',
       'local d=domOf(u)',
-      ...(spawnTarget === 'scav' ? ['if d=="g" and not isMob(u) then return end'] : []),
+      ...(!includeTurretHulls ? ['if d=="g" and not isMob(u) then return end'] : []),
       `local b=fb and 3 or 1 local l=D[b+1][d] l[#l+1]=id if cw>=${minCw} then local p=D[b][d] p[#p+1]=id end end`,
     );
     if (factionFilter === 'scav') {
       lines.push(
-        `for _,id in ipairs(ids) do local u=UnitDefs[id] if ${nonFactionGuard} and not isEx(id) and P(u.health) then local cw=cntC(u) if cw>=1 then addD(u,id,cw,not matchFaction(id,u)) end end end`,
+        `for _,id in ipairs(ids) do local u=UnitDefs[id] if ${nonFactionGuard} and not isEx(id,u) and P(u.health) then local cw=cntC(u) if cw>=1 then addD(u,id,cw,not matchFaction(id,u)) end end end`,
         'local sPool=mixD(D[1])',
         `if #sPool<${luaSpawnCount} then local seen={} for _,v in ipairs(sPool) do seen[v]=true end`,
-        `for i=2,4 do for _,v in ipairs(mixD(D[i])) do if not seen[v] then sPool[#sPool+1]=v seen[v]=true end end end end`,
+        'for i=2,4 do for _,v in ipairs(mixD(D[i])) do if not seen[v] then sPool[#sPool+1]=v seen[v]=true end end end end',
       );
     } else {
       lines.push(
-        `for _,id in ipairs(ids) do local u=UnitDefs[id] if ${unitGuard} and not isEx(id) and P(u.health) then local cw=cntC(u) if cw>=1 then addD(u,id,cw,false) end end end`,
+        `for _,id in ipairs(ids) do local u=UnitDefs[id] if ${unitGuard} and not isEx(id,u) and P(u.health) then local cw=cntC(u) if cw>=1 then addD(u,id,cw,false) end end end`,
         'local sPool=mixD(D[1])',
         'if #sPool==0 then sPool=mixD(D[2]) end',
       );
@@ -1018,8 +1246,9 @@ export function generateChaosLuaModule(config = {}, options = {}) {
     }
     if (spawnWeaponSwap) {
       const swGuard = factionFilter === 'scav' ? nonFactionGuard : unitGuard;
+      const turretFilter = includeTurretWeapons ? '' : ' and (isAir(u) or isSea(u) or isMob(u))';
       lines.push(
-        `local sp,sw,wi={},{},0 for _,id in ipairs(ids) do local u=UnitDefs[id] if ${swGuard} and not isEx(id) then fillP(sp,u,id,sw) end end shuf(sp)`,
+        `local sp,sw,wi={},{},0 for _,id in ipairs(ids) do local u=UnitDefs[id] if ${swGuard} and not isEx(id,u)${turretFilter} then fillP(sp,u,id,sw) end end shuf(sp)`,
         'local function nxtW(sid) if #sp<2 then return sp[1] end for _=1,#sp do wi=(wi%#sp)+1 if sp[wi].id~=sid then return sp[wi] end end return sp[1] end',
       );
     }
@@ -1035,20 +1264,23 @@ export function generateChaosLuaModule(config = {}, options = {}) {
       `local oh=P(u.health) and u.health or 100 u.health=cl(oh,a[2]*${domains.durability ? '(lo+rnd()*(hi-lo))' : '1'},1) local hpR=u.health/oh`,
       'if P(u.speed) then u.speed=cl(u.speed,a[4],1,nil,1) elseif P(u.maxvelocity) then u.maxvelocity=cl(u.maxvelocity,a[4],1,nil,1) end',
       'if a[12] then u.stealth=true end',
-      'local dSum,dN=0,0',
-      'if T(u.weapondefs) then for _,wk in ipairs(wkSort(u.weapondefs)) do local wd=u.weapondefs[wk] if isCombat(wk,wd) then',
+      'local dSum,dN,mR=0,0,0',
+      'if T(u.weapondefs) then for _,wk in ipairs(wkSort(u.weapondefs)) do local wd=u.weapondefs[wk] if (not T(u.weapons) or fm(u,wk)) and isCombat(wk,wd) then',
       ...(spawnWeaponSwap ? ['if #sp>1 then local pk=nxtW(bid) if pk then wd=dcopy(pk.wd) prepW(u,wd) u.weapondefs[wk]=wd cm(u,wk,pk.m) end end'] : []),
       'local dm,rm=a[3]*(lo+rnd()*(hi-lo)),a[6]*(lo+rnd()*(hi-lo))',
       'if T(wd.damage) then for dk,dv in pairs(wd.damage) do if P(dv) then wd.damage[dk]=cl(dv,dm,1) end end end',
       'for _,f in ipairs({{"range",a[5],40},{"reloadtime",rm,0.05,30,2},{"areaofeffect",a[7],8,512},{"weaponvelocity",a[8],60}}) do local k=f[1] if P(wd[k]) then wd[k]=cl(wd[k],f[2],f[3],f[4],f[5]) end end',
+      ...(domains.wildFirepower ? ['rollWF(wd)'] : []),
+      'fixP(wd) if P(wd.range) and wd.range>mR then mR=wd.range end',
       ...(domains.colorRave ? ['local p=pals[math.floor(rnd()*#pals)+1] wd.rgbcolor=p[1] wd.rgbcolor2=p[2]'] : []),
       ...(domains.soundShuffle ? ['wd.soundstart=snds[math.floor(rnd()*#snds)+1] wd.soundhit=snds[math.floor(rnd()*#snds)+1]'] : []),
       'dSum=dSum+(dm/math.max(0.25,rm)) dN=dN+1 end end end',
+      'if mR>0 and P(u.sightdistance) and u.sightdistance<mR*0.9 then u.sightdistance=math.floor(mR*0.9+0.5) end',
       `scC(u,${autoBalanceCost ? 'math.min(4,math.max(0.25,math.sqrt(math.max(0.05,hpR*(dN>0 and dSum/dN or 1)))))' : 'a[9]'})`,
     );
     if (spawnTarget === 'scav' || spawnTarget === 'both') {
       lines.push(
-        `if ${spawnDomain === 'sea' ? 'true' : 'not isSea(u)'} then`,
+        `if ${spawnDomain === 'sea' ? 'true' : '(not isSea(u) and (domOf(u)~="g" or isMob(u)))'} then`,
         'local mc=tonumber(u.metalcost) or 0 local tl=tonumber(cp.techlevel) or (mc>=25000 and 1 or (mc>=3000 and 2 or (mc>=450 and 3 or 4)))',
         'local tv=({{75,100,1},{55,95,3},{30,75,5},{5,45,8}})[math.min(4,math.max(1,tl<=4 and (tonumber(cp.techlevel) and 5-tl or tl) or 1))]',
         'cp.scavcustomsquad,cp.scavsquadrarity,cp.scavsquadweight,cp.scavsquadbehavior,cp.scavsquadbehaviorchance,cp.scavsquadbehaviordistance=true,a[11],100,a[10],1,1000',
@@ -1066,13 +1298,12 @@ export function generateChaosLuaModule(config = {}, options = {}) {
   return lines.map(line => line.trim()).filter(Boolean).join('\n');
 }
 
-export function buildChaosTweakModule(config = {}, options = {}) {
+export function buildChaosTweakModules(config = {}, options = {}) {
   const seedStr = String(config.seed || 'editp-chaos').trim() || 'editp-chaos';
-  const rawLua = generateChaosLuaModule(config, options);
-  return {
-    id: CHAOS_MODULE_ID,
+  const makeMod = (id, label, rawLua, order) => ({
+    id,
     kind: 'defs',
-    label: `Chaos Randomizer (${seedStr})`,
+    label,
     sourceName: 'Mutation Lab',
     originalFieldName: 'tweakdefs',
     rawLua,
@@ -1081,10 +1312,31 @@ export function buildChaosTweakModule(config = {}, options = {}) {
     enabled: true,
     converted: false,
     stage: 'after-editor',
-    order: 999,
+    order,
     attribution: 'Mutation Lab',
     requirements: [],
-  };
+  });
+
+  const combinedLua = generateChaosLuaModule(config, options);
+  const combinedB64 = Math.ceil(combinedLua.length / 3) * 4;
+  const hasMainDomains = Object.values({ ...CHAOS_DEFAULT_DOMAINS, ...(config.domains || {}) }).some(Boolean);
+  if (combinedB64 <= 16384 || !config.luaSpawnUnits || !hasMainDomains) {
+    return [makeMod(CHAOS_MODULE_ID, `Chaos Randomizer (${seedStr})`, combinedLua, 999)];
+  }
+
+  const mainLua = generateChaosLuaModule({ ...config, luaSpawnUnits: false }, options);
+  let spawnLua = generateChaosLuaModule(config, { ...options, spawnOnly: true });
+  if (Math.ceil(spawnLua.length / 3) * 4 > 16384) {
+    spawnLua = generateChaosLuaModule(config, { ...options, spawnOnly: true, omitNameHints: true });
+  }
+  return [
+    makeMod(CHAOS_MODULE_ID, `Chaos Randomizer (${seedStr})`, mainLua, 998),
+    makeMod(CHAOS_SPAWN_MODULE_ID, `Chaos Spawner (${seedStr})`, spawnLua, 999),
+  ];
+}
+
+export function buildChaosTweakModule(config = {}, options = {}) {
+  return buildChaosTweakModules(config, options)[0];
 }
 
 function resolveTierNumber(unit, defaults) {
@@ -1139,6 +1391,8 @@ export function generateRandomCustomUnits(allUnitsList, defaultsDb, config = {},
   const spawnDomain = CHAOS_SPAWN_DOMAINS.some(d => d.id === config.spawnDomain) ? config.spawnDomain : 'auto';
   const spawnWeaponSwap = config.spawnWeaponSwap !== false;
   const spawnMultiWeaponOnly = Boolean(config.spawnMultiWeaponOnly);
+  const includeTurretWeapons = config.includeTurretWeapons !== false;
+  const includeTurretHulls = Boolean(config.includeTurretHulls) && spawnTarget !== 'scav';
   const factionFilter = config.factionFilter || 'all';
   const intensity = config.intensity || 'balanced';
   const [minRatio, maxRatio] = getVolatilityRange(intensity);
@@ -1151,11 +1405,12 @@ export function generateRandomCustomUnits(allUnitsList, defaultsDb, config = {},
   (existingClones || []).forEach(clone => { if (clone?.newId) usedIds.add(String(clone.newId).toLowerCase()); });
 
   const candidates = (allUnitsList || [])
-    .filter(unit => unit?.id && !unit.isClone && !isUtilityMechanicUnit(unit.id) && !isExcludedSpawnDonor(unit.id, factionFilter))
+    .filter(unit => unit?.id && !unit.isClone && !isUtilityMechanicUnit(unit.id))
     .map(unit => ({ unit, defaults: defaultsDb?.[unit.id], domain: classifyUnitDomain(defaultsDb?.[unit.id]) }))
     .filter(({ unit, defaults }) => (
       defaults
       && isPositiveFinite(defaults.health)
+      && !isExcludedSpawnDonor(unit.id, factionFilter, defaults)
       && matchesChaosFaction(unit.id, factionFilter, { tweaks, defaults })
     ))
     .sort((a, b) => String(a.unit.id).localeCompare(String(b.unit.id)));
@@ -1166,7 +1421,7 @@ export function generateRandomCustomUnits(allUnitsList, defaultsDb, config = {},
   const mobileCombatCandidates = rawCombatCandidates.filter(({ defaults, domain }) => (
     domain !== 'ground' || isPositiveFinite(defaults.maxvelocity)
   ));
-  const combatCandidates = (spawnTarget === 'scav' && mobileCombatCandidates.length > 0)
+  const combatCandidates = (!includeTurretHulls && mobileCombatCandidates.length > 0)
     ? mobileCombatCandidates
     : rawCombatCandidates;
   const multiCandidates = combatCandidates.filter(({ defaults }) => (
@@ -1185,19 +1440,75 @@ export function generateRandomCustomUnits(allUnitsList, defaultsDb, config = {},
     return { clones: [], tweaksByUnitId: {}, previewUnits: [], estimatedBase64Chars: 0 };
   }
 
-  const weaponPool = [];
-  combatCandidates.forEach(({ unit, defaults }) => {
+  const weaponPoolSource = includeTurretWeapons ? rawCombatCandidates : mobileCombatCandidates;
+  const seenUnitDefKeys = new Set();
+  const rawWeaponPool = [];
+  const seenWeaponDefs = new Set();
+  const uniqueDefPool = [];
+  weaponPoolSource.forEach(({ unit, defaults }) => {
     defaults.weaponSlots.forEach(slot => {
       if (!isSwappableWeaponSlot(slot)) return;
       const defKey = String(slot.defKey || slot.def || '').toLowerCase();
       if (!defKey) return;
-      weaponPool.push({ sourceUnitId: unit.id, sourceWeaponDefKey: defKey, slot });
+      const entry = { sourceUnitId: unit.id, sourceWeaponDefKey: defKey, slot };
+      const unitDefId = `${unit.id}:${defKey}`;
+      if (!seenUnitDefKeys.has(unitDefId)) {
+        seenUnitDefKeys.add(unitDefId);
+        rawWeaponPool.push(entry);
+      }
+      if (!seenWeaponDefs.has(defKey)) {
+        seenWeaponDefs.add(defKey);
+        uniqueDefPool.push(entry);
+      }
     });
   });
+  const weaponPool = uniqueDefPool.length >= 2 ? uniqueDefPool : rawWeaponPool;
+  shuffleInPlace(weaponPool, rng);
+  const usedWeaponIdx = new Set();
+  const pickNextWeapon = (hostId, priorAssignments) => {
+    if (weaponPool.length === 0) return null;
+    if (weaponPool.length === 1) return { idx: 0, entry: weaponPool[0] };
+    if (usedWeaponIdx.size >= weaponPool.length) usedWeaponIdx.clear();
+    for (let i = 0; i < weaponPool.length; i += 1) {
+      if (usedWeaponIdx.has(i)) continue;
+      if (weaponPool[i].sourceUnitId !== hostId) {
+        usedWeaponIdx.add(i);
+        return { idx: i, entry: weaponPool[i] };
+      }
+    }
+    if (Array.isArray(priorAssignments)) {
+      for (let i = 0; i < weaponPool.length; i += 1) {
+        if (usedWeaponIdx.has(i)) continue;
+        const candidate = weaponPool[i];
+        for (let p = priorAssignments.length - 1; p >= 0; p -= 1) {
+          const prev = priorAssignments[p];
+          if (candidate.sourceUnitId !== prev.hostId && prev.entry.sourceUnitId !== hostId) {
+            const swappedEntry = prev.entry;
+            const swappedIdx = prev.idx;
+            prev.idx = i;
+            prev.entry = candidate;
+            prev.apply(candidate);
+            usedWeaponIdx.add(i);
+            return { idx: swappedIdx, entry: swappedEntry };
+          }
+        }
+      }
+    }
+    usedWeaponIdx.clear();
+    for (let i = 0; i < weaponPool.length; i += 1) {
+      if (weaponPool[i].sourceUnitId !== hostId) {
+        usedWeaponIdx.add(i);
+        return { idx: i, entry: weaponPool[i] };
+      }
+    }
+    return { idx: 0, entry: weaponPool[0] };
+  };
 
   const clones = [];
   const tweaksByUnitId = {};
   const previewUnits = [];
+  const spawnDrafts = [];
+  const swapAssignments = [];
 
   for (let i = 0; i < spawnCount; i += 1) {
     const { unit, defaults, domain } = shuffledDonors[i % shuffledDonors.length];
@@ -1211,21 +1522,36 @@ export function generateRandomCustomUnits(allUnitsList, defaultsDb, config = {},
 
     sourceCombatSlots.forEach(srcSlot => {
       if (spawnWeaponSwap && weaponPool.length > 1) {
-        const altPool = weaponPool.filter(entry => entry.sourceUnitId !== unit.id);
-        const pickPool = altPool.length > 0 ? altPool : weaponPool;
-        const picked = pickPool[Math.floor(rng() * pickPool.length)];
+        const picked = pickNextWeapon(unit.id, swapAssignments);
         if (picked) {
-          weaponSwaps[String(srcSlot.slot)] = {
-            sourceUnitId: picked.sourceUnitId,
-            sourceWeaponDefKey: picked.sourceWeaponDefKey,
+          const slotKey = String(srcSlot.slot);
+          const activeIndex = activeSlots.length;
+          const labelIndex = swapLabels.length;
+          const applyEntry = nextEntry => {
+            weaponSwaps[slotKey] = {
+              sourceUnitId: nextEntry.sourceUnitId,
+              sourceWeaponDefKey: nextEntry.sourceWeaponDefKey,
+            };
+            activeSlots[activeIndex] = { ...nextEntry.slot, slot: srcSlot.slot };
+            swapLabels[labelIndex] = `${nextEntry.sourceWeaponDefKey} (${nextEntry.sourceUnitId})`;
           };
-          activeSlots.push({ ...picked.slot, slot: srcSlot.slot });
-          swapLabels.push(`${picked.sourceWeaponDefKey} (${picked.sourceUnitId})`);
+          applyEntry(picked.entry);
+          swapAssignments.push({
+            hostId: unit.id,
+            idx: picked.idx,
+            entry: picked.entry,
+            apply: applyEntry,
+          });
           return;
         }
       }
       activeSlots.push(srcSlot);
     });
+    spawnDrafts.push({ unit, defaults, domain, archetype, newId, displayName, weaponSwaps, activeSlots, swapLabels });
+  }
+
+  for (const draft of spawnDrafts) {
+    const { unit, defaults, domain, archetype, newId, displayName, weaponSwaps, activeSlots, swapLabels } = draft;
     const swapSummary = swapLabels.length > 1
       ? `${swapLabels.length} swaps: ${swapLabels.join(', ')}`
       : (swapLabels[0] || '');
@@ -1246,9 +1572,15 @@ export function generateRandomCustomUnits(allUnitsList, defaultsDb, config = {},
     let dpsRatioSum = 0;
     let dpsRatioCount = 0;
     let damageAfter = null;
+    let maxWeaponRange = 0;
     activeSlots.forEach(activeSlot => {
       const slotNum = activeSlot.slot || 1;
       const prefix = `weapon_slot_${slotNum}_`;
+      let nextRange = isPositiveFinite(activeSlot.range) ? Number(activeSlot.range) : null;
+      let nextVel = isPositiveFinite(activeSlot.velocity ?? activeSlot.weaponvelocity) ? Number(activeSlot.velocity ?? activeSlot.weaponvelocity) : null;
+      let nextReload = isPositiveFinite(activeSlot.reload) ? Number(activeSlot.reload) : null;
+      let nextBurst = isPositiveFinite(activeSlot.burst) ? Number(activeSlot.burst) : 1;
+
       if (domains.weapons) {
         const dmgMult = archetype.dmg * sampleRatio(rng, minRatio, maxRatio);
         const relMult = archetype.reload * sampleRatio(rng, minRatio, maxRatio);
@@ -1258,14 +1590,15 @@ export function generateRandomCustomUnits(allUnitsList, defaultsDb, config = {},
           if (damageAfter === null) damageAfter = slotDmg;
         }
         if (isPositiveFinite(activeSlot.range)) {
-          patch[`${prefix}range`] = clampAndRound(Number(activeSlot.range) * archetype.range * sampleRatio(rng, minRatio, maxRatio), { min: 40, decimals: 0 });
+          nextRange = clampAndRound(Number(activeSlot.range) * archetype.range * sampleRatio(rng, minRatio, maxRatio), { min: 40, decimals: 0 });
+          patch[`${prefix}range`] = nextRange;
         }
         if (isPositiveFinite(activeSlot.reload)) {
-          patch[`${prefix}reload`] = clampAndRound(Number(activeSlot.reload) * relMult, { min: 0.05, max: 30, decimals: 2 });
+          nextReload = clampAndRound(Number(activeSlot.reload) * relMult, { min: 0.05, max: 30, decimals: 2 });
         }
         const vel = activeSlot.velocity ?? activeSlot.weaponvelocity;
         if (isPositiveFinite(vel)) {
-          patch[`${prefix}velocity`] = clampAndRound(Number(vel) * archetype.vel * sampleRatio(rng, minRatio, maxRatio), { min: 60, decimals: 0 });
+          nextVel = clampAndRound(Number(vel) * archetype.vel * sampleRatio(rng, minRatio, maxRatio), { min: 60, decimals: 0 });
         }
         const aoe = activeSlot.aoe ?? activeSlot.areaofeffect;
         if (isPositiveFinite(aoe)) {
@@ -1275,6 +1608,41 @@ export function generateRandomCustomUnits(allUnitsList, defaultsDb, config = {},
         dpsRatioCount += 1;
       } else if (damageAfter === null && isPositiveFinite(activeSlot.damage)) {
         damageAfter = Number(activeSlot.damage);
+      }
+
+      if (domains.wildFirepower) {
+        const baseBurstNum = isPositiveFinite(activeSlot.burst) ? Number(activeSlot.burst) : 1;
+        nextBurst = clampAndRound(baseBurstNum * sampleRatio(rng, minRatio, maxRatio), { min: 1, max: 12, decimals: 0 });
+        patch[`${prefix}burst`] = nextBurst;
+        const baseProjNum = isPositiveFinite(activeSlot.projectiles) ? Number(activeSlot.projectiles) : 1;
+        const maxProj = Math.max(1, Math.min(8, Math.floor(24 / nextBurst)));
+        patch[`${prefix}projectiles`] = clampAndRound(baseProjNum * sampleRatio(rng, minRatio, maxRatio), { min: 1, max: maxProj, decimals: 0 });
+        if (isPositiveFinite(activeSlot.accuracy)) {
+          patch[`${prefix}accuracy`] = clampAndRound(Number(activeSlot.accuracy) * sampleRatio(rng, minRatio, maxRatio), { min: 0, max: 3000, decimals: 0 });
+        }
+        if (isPositiveFinite(activeSlot.sprayangle)) {
+          patch[`${prefix}sprayangle`] = clampAndRound(Number(activeSlot.sprayangle) * sampleRatio(rng, minRatio, maxRatio), { min: 0, max: 3000, decimals: 0 });
+        }
+      }
+
+      if (domains.weapons || domains.wildFirepower) {
+        const safe = computeSafeWeaponPhysics(activeSlot, { range: nextRange, velocity: nextVel, reload: nextReload, burst: nextBurst });
+        if (safe.velocity !== null && (domains.weapons || safe.velocity !== Number(activeSlot.velocity ?? activeSlot.weaponvelocity))) {
+          patch[`${prefix}velocity`] = safe.velocity;
+        }
+        if (safe.flighttime !== null) {
+          patch[`${prefix}flighttime`] = safe.flighttime;
+        }
+        if (safe.burstrate !== null) {
+          patch[`${prefix}burstrate`] = safe.burstrate;
+        }
+        if (safe.reload !== null && (domains.weapons || safe.reload !== Number(activeSlot.reload))) {
+          patch[`${prefix}reload`] = safe.reload;
+        }
+      }
+
+      if (isPositiveFinite(nextRange) && Number(nextRange) > maxWeaponRange) {
+        maxWeaponRange = Number(nextRange);
       }
       if (domains.colorRave) {
         const palette = CHAOS_COLOR_PALETTES[Math.floor(rng() * CHAOS_COLOR_PALETTES.length)];
@@ -1288,6 +1656,9 @@ export function generateRandomCustomUnits(allUnitsList, defaultsDb, config = {},
         patch[`${prefix}soundhit`] = soundPool[Math.floor(rng() * soundPool.length)];
       }
     });
+    if (maxWeaponRange > 0 && isPositiveFinite(defaults.sightdistance) && Number(defaults.sightdistance) < Math.round(maxWeaponRange * 0.9)) {
+      patch.sightdistance = Math.round(maxWeaponRange * 0.9);
+    }
     const dpsRatio = dpsRatioCount > 0 ? dpsRatioSum / dpsRatioCount : (archetype.dmg / Math.max(0.25, archetype.reload));
 
     const costScale = autoBalanceCost
@@ -1308,7 +1679,10 @@ export function generateRandomCustomUnits(allUnitsList, defaultsDb, config = {},
     }
 
     const tier = resolveTierNumber(unit, defaults);
-    const inScavWaves = (spawnTarget === 'scav' || spawnTarget === 'both') && (domain !== 'sea' || spawnDomain === 'sea');
+    const isImmobileGround = domain === 'ground' && !isPositiveFinite(defaults.maxvelocity);
+    const inScavWaves = (spawnTarget === 'scav' || spawnTarget === 'both')
+      && !isImmobileGround
+      && (domain !== 'sea' || spawnDomain === 'sea');
     const angerBands = { 1: [5, 45], 2: [30, 75], 3: [55, 95], 4: [75, 100] };
     const squadCounts = { 1: 8, 2: 5, 3: 3, 4: 1 };
     const [minAnger, maxAnger] = angerBands[tier] || angerBands[1];
