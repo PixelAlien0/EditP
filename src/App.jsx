@@ -1824,6 +1824,10 @@ export default function App() {
             luaPreview={chaosLuaPreview}
             luaSlotCount={chaosLuaSlotCount}
             spawnPreview={chaosSpawnPreview}
+            allUnitsList={allUnitsList}
+            defaultsDb={defaultsDb}
+            tweaks={tweaks}
+            activeFactoryRosters={activeFactoryRosters}
             hasActiveChaosModule={hasActiveChaosModule}
             selectedUnitName={selectedUnit?.name}
             collectionUnitCount={activeCollectionUnits?.length || 0}

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import {
   CHAOS_DOMAIN_DEFINITIONS,
   CHAOS_FACTION_FILTERS,
@@ -8,8 +8,23 @@ import {
   CHAOS_SPAWN_TARGETS,
   CHAOS_VOLATILITY_PRESETS,
 } from '../utils/chaosRandomizer.js';
+import { buildInspectorReport, formatChaosPatchNotes } from '../utils/chaosInspector.js';
 import { Badge, Button, Dialog, EmptyState, IconButton, Switch, TextField } from './ui.jsx';
 import '../styles/features/mutation-lab.css';
+
+function formatDeltaBadge(deltaPct) {
+  if (typeof deltaPct !== 'number' || !Number.isFinite(deltaPct) || deltaPct === 0) return null;
+  return `${deltaPct > 0 ? '+' : ''}${deltaPct}%`;
+}
+
+function strongestDelta(unit) {
+  const maxD = unit.maxDeltaPct;
+  const minD = unit.minDeltaPct;
+  if (typeof maxD !== 'number' && typeof minD !== 'number') return null;
+  if (typeof maxD !== 'number') return minD;
+  if (typeof minD !== 'number') return maxD;
+  return Math.abs(maxD) >= Math.abs(minD) ? maxD : minD;
+}
 
 export default function MutationLabDialog({
   open = true,
@@ -18,6 +33,10 @@ export default function MutationLabDialog({
   luaPreview,
   luaSlotCount = 1,
   spawnPreview = { clones: [], previewUnits: [], estimatedBase64Chars: 0 },
+  allUnitsList = [],
+  defaultsDb = {},
+  tweaks = {},
+  activeFactoryRosters = {},
   hasActiveChaosModule = false,
   selectedUnitName = '',
   collectionUnitCount = 0,
@@ -32,6 +51,12 @@ export default function MutationLabDialog({
   const titleId = useId();
   const descriptionId = useId();
   const [luaCopied, setLuaCopied] = useState(false);
+  const [notesCopied, setNotesCopied] = useState(false);
+  const [luaTab, setLuaTab] = useState('changes');
+  const [changeSearch, setChangeSearch] = useState('');
+  const [changeFilter, setChangeFilter] = useState('all');
+  const [expandedIds, setExpandedIds] = useState(() => new Set());
+  const [visibleLimit, setVisibleLimit] = useState(60);
   const mode = config.outputMode || 'tweaks';
   const isLuaMode = mode === 'lua-loop';
   const isSpawnMode = mode === 'spawn-units';
@@ -48,6 +73,78 @@ export default function MutationLabDialog({
   const activeFactionLabel = CHAOS_FACTION_FILTERS.find(f => f.id === (config.factionFilter || 'all'))?.label || 'All units';
   const activeSpawnTargetLabel = CHAOS_SPAWN_TARGETS.find(t => t.id === (config.spawnTarget || 'scav'))?.label || 'Scav waves';
   const activeSpawnDomainLabel = CHAOS_SPAWN_DOMAINS.find(d => d.id === (config.spawnDomain || 'auto'))?.label || 'Land + Air';
+  const showingInspector = !isLuaMode || luaTab === 'changes';
+
+  const inspectorReport = useMemo(() => {
+    if (!open || !showingInspector) {
+      return { mutatedUnits: [], spawnedUnits: [], summary: { mutatedUnitCount: 0, totalFieldChanges: 0, weaponSwapCount: 0, spawnedUnitCount: 0, buffedCount: 0, nerfedCount: 0 }, isSimulated: isLuaMode };
+    }
+    return buildInspectorReport({
+      mode,
+      config,
+      preview,
+      spawnPreview,
+      luaPreview,
+      allUnitsList,
+      defaultsDb,
+      tweaks,
+      activeFactoryRosters,
+    });
+  }, [activeFactoryRosters, allUnitsList, config, defaultsDb, isLuaMode, luaPreview, mode, open, preview, showingInspector, spawnPreview, tweaks]);
+
+  const query = changeSearch.trim().toLowerCase();
+  const filteredSpawned = useMemo(() => {
+    if (changeFilter === 'buffs' || changeFilter === 'nerfs' || changeFilter === 'utility') return [];
+    return inspectorReport.spawnedUnits.filter(u => {
+      if (changeFilter === 'swaps' && !u.weapons.some(w => w.swappedFromUnit)) return false;
+      if (!query) return true;
+      const hay = `${u.name} ${u.newId} ${u.baseId} ${u.baseName} ${u.archetype} ${u.domain} ${u.weapons.map(w => `${w.name} ${w.swappedFromKey || ''} ${w.swappedFromUnit || ''}`).join(' ')}`.toLowerCase();
+      return hay.includes(query);
+    });
+  }, [changeFilter, inspectorReport.spawnedUnits, query]);
+
+  const filteredMutated = useMemo(() => {
+    if (changeFilter === 'spawned') return [];
+    return inspectorReport.mutatedUnits.filter(u => {
+      if (changeFilter === 'swaps' && u.weaponSwaps.length === 0) return false;
+      if (changeFilter === 'buffs' && !u.hasBuff) return false;
+      if (changeFilter === 'nerfs' && !u.hasNerf) return false;
+      if (changeFilter === 'utility' && !u.hasShieldOrEco) return false;
+      if (!query) return true;
+      const hay = `${u.unitName} ${u.unitId} ${u.changes.map(c => c.label).join(' ')} ${u.weaponSwaps.map(s => `${s.slotKey} ${s.toName} ${s.fromUnitName}`).join(' ')}`.toLowerCase();
+      return hay.includes(query);
+    });
+  }, [changeFilter, inspectorReport.mutatedUnits, query]);
+
+  const totalInspectorItems = filteredSpawned.length + filteredMutated.length;
+  const shownSpawned = filteredSpawned.slice(0, visibleLimit);
+  const shownMutated = filteredMutated.slice(0, Math.max(0, visibleLimit - shownSpawned.length));
+  const remainingCount = Math.max(0, totalInspectorItems - (shownSpawned.length + shownMutated.length));
+  const totalChangesHeaderCount = inspectorReport.summary.spawnedUnitCount + inspectorReport.summary.mutatedUnitCount;
+
+  const hasUtilityChanges = inspectorReport.mutatedUnits.some(u => u.hasShieldOrEco);
+  const hasSwaps = inspectorReport.summary.weaponSwapCount > 0;
+  const filterOptions = [
+    ['all', 'All'],
+    ...(inspectorReport.summary.spawnedUnitCount > 0 ? [['spawned', `Spawned (${inspectorReport.summary.spawnedUnitCount})`]] : []),
+    ...(hasSwaps ? [['swaps', 'Swaps']] : []),
+    ...(inspectorReport.summary.mutatedUnitCount > 0 ? [['buffs', 'Buffs'], ['nerfs', 'Nerfs']] : []),
+    ...(hasUtilityChanges ? [['utility', 'Shields/Eco']] : []),
+  ];
+
+  const toggleExpanded = id => {
+    setExpandedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const resetInspectorPaging = nextFilter => {
+    if (nextFilter !== undefined) setChangeFilter(nextFilter);
+    setVisibleLimit(60);
+  };
 
   const handleCopyLua = async () => {
     if (!luaPreview) return;
@@ -57,6 +154,17 @@ export default function MutationLabDialog({
       window.setTimeout(() => setLuaCopied(false), 1400);
     } catch {
       setLuaCopied(false);
+    }
+  };
+
+  const handleCopyNotes = async () => {
+    try {
+      const text = formatChaosPatchNotes(inspectorReport, config, mode);
+      await navigator.clipboard.writeText(text);
+      setNotesCopied(true);
+      window.setTimeout(() => setNotesCopied(false), 1400);
+    } catch {
+      setNotesCopied(false);
     }
   };
 
@@ -89,7 +197,10 @@ export default function MutationLabDialog({
                 key={id}
                 className={mode === id ? 'is-active' : ''}
                 aria-pressed={mode === id}
-                onClick={() => onUpdateConfig({ outputMode: id })}
+                onClick={() => {
+                  onUpdateConfig({ outputMode: id });
+                  resetInspectorPaging('all');
+                }}
               >
                 {label}
               </button>
@@ -418,44 +529,12 @@ export default function MutationLabDialog({
 
         <aside className="mutation-lab__preview" aria-live="polite">
           {isSpawnMode ? (
-            <>
-              <div className="mutation-lab__metrics">
-                <div><span>New units</span><strong>{spawnPreview.previewUnits.length}</strong></div>
-                <div><span>Placement</span><strong>{activeSpawnTargetLabel}</strong></div>
-                <div><span>Swaps</span><strong>{spawnPreview.previewUnits.filter(u => u.swapSummary).length}</strong></div>
-                <div><span>Est. Base64</span><strong>{spawnPreview.estimatedBase64Chars.toLocaleString()} B</strong></div>
-              </div>
-              <div className="mutation-lab__spawn-list">
-                {spawnPreview.previewUnits.length === 0 ? (
-                  <EmptyState
-                    compact
-                    title="No donor units found"
-                    description="Try a different faction filter."
-                  />
-                ) : spawnPreview.previewUnits.map(unit => (
-                  <article className="mutation-lab__spawn-card" key={unit.newId}>
-                    <div className="mutation-lab__spawn-head">
-                      <strong>{unit.name}</strong>
-                      <Badge tone="accent" size="sm">{unit.archetype}</Badge>
-                    </div>
-                    <small className="mutation-lab__spawn-meta">
-                      <code>{unit.newId}</code> · from {unit.baseName}
-                    </small>
-                    <div className="mutation-lab__spawn-stats">
-                      {unit.domain && <span><b>{unit.domain}</b></span>}
-                      <span>HP {unit.healthBefore.toLocaleString()} → <b>{unit.healthAfter.toLocaleString()}</b></span>
-                      {unit.damageAfter !== null && <span>DMG <b>{unit.damageAfter.toLocaleString()}</b></span>}
-                      {unit.weaponCount > 1 && <span><b>{unit.weaponCount}</b> guns</span>}
-                      {unit.inScavWaves && <span>Scav <b>{unit.angerBand}</b></span>}
-                      {unit.builderCount > 0 && <span><b>{unit.builderCount}</b> {unit.builderCount === 1 ? 'factory' : 'factories'}</span>}
-                    </div>
-                    {unit.swapSummary && (
-                      <small className="mutation-lab__spawn-swap">Weapon swap: {unit.swapSummary}</small>
-                    )}
-                  </article>
-                ))}
-              </div>
-            </>
+            <div className="mutation-lab__metrics">
+              <div><span>New units</span><strong>{spawnPreview.previewUnits.length}</strong></div>
+              <div><span>Placement</span><strong>{activeSpawnTargetLabel}</strong></div>
+              <div><span>Swaps</span><strong>{inspectorReport.summary.weaponSwapCount}</strong></div>
+              <div><span>Est. Base64</span><strong>{spawnPreview.estimatedBase64Chars.toLocaleString()} B</strong></div>
+            </div>
           ) : isLuaMode ? (
             <>
               <div className="mutation-lab__metrics">
@@ -480,20 +559,6 @@ export default function MutationLabDialog({
                   </small>
                 </div>
               )}
-              <div className="mutation-lab__preview-bar">
-                <span className="mutation-lab__label">Generated tweakdefs Lua</span>
-                <div className="mutation-lab__preview-actions">
-                  {hasActiveChaosModule && (
-                    <Button size="sm" variant="secondary" onClick={onRemoveChaosModule}>
-                      Remove active
-                    </Button>
-                  )}
-                  <Button size="sm" variant="secondary" onClick={handleCopyLua}>
-                    {luaCopied ? 'Copied' : 'Copy Lua'}
-                  </Button>
-                </div>
-              </div>
-              <pre className="mutation-lab__code">{luaPreview}</pre>
             </>
           ) : (
             <>
@@ -506,35 +571,225 @@ export default function MutationLabDialog({
                 </div>
                 <div><span>Protected</span><strong>{preview.skippedEditedCount.toLocaleString()}</strong></div>
               </div>
-
               {preview.warnings.length > 0 && (
                 <div className="mutation-lab__warnings">
                   {preview.warnings.map(warning => <small key={warning}>{warning}</small>)}
                 </div>
               )}
+            </>
+          )}
 
-              <div className="mutation-lab__ledger">
-                <div className="mutation-lab__ledger-head" aria-hidden="true">
-                  <span>Unit &amp; field</span><span>Before</span><span>After</span>
-                </div>
-                {preview.previewRows.length === 0 ? (
+          <div className="mutation-lab__preview-bar">
+            {isLuaMode ? (
+              <div className="mutation-lab__segmented mutation-lab__inspector-tabs" role="group" aria-label="Lua preview view">
+                <button
+                  type="button"
+                  className={luaTab === 'changes' ? 'is-active' : ''}
+                  aria-pressed={luaTab === 'changes'}
+                  onClick={() => setLuaTab('changes')}
+                >
+                  Changes ({totalChangesHeaderCount})
+                </button>
+                <button
+                  type="button"
+                  className={luaTab === 'code' ? 'is-active' : ''}
+                  aria-pressed={luaTab === 'code'}
+                  onClick={() => setLuaTab('code')}
+                >
+                  Lua code
+                </button>
+              </div>
+            ) : (
+              <span className="mutation-lab__label">Changes ({totalChangesHeaderCount})</span>
+            )}
+            <div className="mutation-lab__preview-actions">
+              {isLuaMode && hasActiveChaosModule && (
+                <Button size="sm" variant="secondary" onClick={onRemoveChaosModule}>
+                  Remove active
+                </Button>
+              )}
+              {isLuaMode && luaTab === 'code' ? (
+                <Button size="sm" variant="secondary" onClick={handleCopyLua}>
+                  {luaCopied ? 'Copied' : 'Copy Lua'}
+                </Button>
+              ) : (
+                <Button size="sm" variant="secondary" disabled={totalChangesHeaderCount === 0} onClick={handleCopyNotes}>
+                  {notesCopied ? 'Copied' : 'Copy notes'}
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {!showingInspector ? (
+            <pre className="mutation-lab__code">{luaPreview}</pre>
+          ) : (
+            <>
+              <div className="mutation-lab__inspector-bar">
+                <TextField
+                  aria-label="Filter changed units"
+                  value={changeSearch}
+                  onChange={event => {
+                    setChangeSearch(event.target.value);
+                    resetInspectorPaging();
+                  }}
+                  placeholder="Filter units, weapons…"
+                />
+                {filterOptions.length > 1 && (
+                  <div className="mutation-lab__inspector-filters" role="group" aria-label="Filter changes">
+                    {filterOptions.map(([id, label]) => (
+                      <button
+                        type="button"
+                        key={id}
+                        className={`mutation-lab__pill${changeFilter === id ? ' is-active' : ''}`}
+                        aria-pressed={changeFilter === id}
+                        onClick={() => resetInspectorPaging(id)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {isLuaMode && (
+                <small className="mutation-lab__inspector-note">
+                  Simulated preview · per-unit stats match BAR ~99%; shuffles match EditP&apos;s BAR catalog.
+                </small>
+              )}
+
+              <div className="mutation-lab__inspector-list">
+                {totalInspectorItems === 0 ? (
                   <EmptyState
                     compact
-                    title="No changes previewed"
-                    description={enabledDomainCount === 0
+                    title="No matching changes"
+                    description={enabledDomainCount === 0 && !config.luaSpawnUnits && !isSpawnMode
                       ? 'Enable at least one chaos module.'
-                      : 'Select unedited units or turn off Protect edited units.'}
+                      : 'Adjust your search, filter, or faction scope.'}
                   />
-                ) : preview.previewRows.map(row => (
-                  <div className="mutation-lab__ledger-row" key={`${row.unitId}-${row.key}`}>
-                    <span className="mutation-lab__ledger-copy">
-                      <strong>{row.unitName}</strong>
-                      <small>{row.fieldLabel}</small>
-                    </span>
-                    <code>{row.before}</code>
-                    <code className="is-after">{row.after}</code>
-                  </div>
-                ))}
+                ) : (
+                  <>
+                    {shownSpawned.map(unit => {
+                      const isExpanded = expandedIds.has(unit.newId);
+                      const swapCount = unit.weapons.filter(w => w.swappedFromUnit).length;
+                      return (
+                        <article className="mutation-lab__unit-card is-spawn" key={unit.newId}>
+                          <button
+                            type="button"
+                            className="mutation-lab__unit-toggle"
+                            aria-expanded={isExpanded}
+                            onClick={() => toggleExpanded(unit.newId)}
+                          >
+                            <span className="mutation-lab__unit-head">
+                              <strong>{unit.name}</strong>
+                              <small><code>{unit.newId}</code> · {unit.baseName}</small>
+                            </span>
+                            <span className="mutation-lab__unit-tags">
+                              <Badge tone="accent" size="sm">{unit.archetype}</Badge>
+                              <span className="mutation-lab__delta">{unit.domain}</span>
+                              {swapCount > 0 && <span className="mutation-lab__delta is-up">{swapCount} swap{swapCount === 1 ? '' : 's'}</span>}
+                              <span className="mutation-lab__caret" aria-hidden="true">{isExpanded ? '−' : '+'}</span>
+                            </span>
+                          </button>
+                          <div className="mutation-lab__spawn-stats">
+                            <span>HP {unit.healthBefore.toLocaleString()} → <b>{unit.healthAfter.toLocaleString()}</b></span>
+                            {unit.speedAfter !== null && <span>SPD <b>{unit.speedAfter}</b></span>}
+                            {unit.metalAfter !== null && <span>M <b>{unit.metalAfter.toLocaleString()}</b></span>}
+                            {unit.inScavWaves && <span>Scav <b>{unit.angerBand}</b></span>}
+                            {unit.builderIds.length > 0 && <span><b>{unit.builderIds.length}</b> {unit.builderIds.length === 1 ? 'factory' : 'factories'}</span>}
+                          </div>
+                          {isExpanded && (
+                            <div className="mutation-lab__unit-details">
+                              {unit.weapons.length === 0 ? (
+                                <small className="mutation-lab__inspector-note">No mounted combat weapons recorded.</small>
+                              ) : unit.weapons.map(w => (
+                                <div className="mutation-lab__detail-row" key={`${unit.newId}-w-${w.slot}`}>
+                                  <span>
+                                    S{w.slot} <b>{w.name}</b>
+                                    {w.swappedFromUnit ? ` (from ${w.swappedFromUnit})` : ''}
+                                  </span>
+                                  <code>
+                                    {w.damageAfter !== null ? `DMG ${w.damageAfter}` : ''}
+                                    {w.rangeAfter !== null ? ` · RNG ${w.rangeAfter}` : ''}
+                                    {w.reloadAfter !== null ? ` · REL ${w.reloadAfter}` : ''}
+                                    {(w.burst > 1 || w.projectiles > 1) ? ` · ${w.burst}×${w.projectiles}` : ''}
+                                  </code>
+                                </div>
+                              ))}
+                              <small className="mutation-lab__inspector-note">
+                                Rarity: {unit.rarity} · AI: {unit.behavior}
+                                {unit.builderIds.length > 0 ? ` · Builders: ${unit.builderIds.join(', ')}` : ''}
+                              </small>
+                            </div>
+                          )}
+                        </article>
+                      );
+                    })}
+
+                    {shownMutated.map(unit => {
+                      const isExpanded = expandedIds.has(unit.unitId);
+                      const topDelta = strongestDelta(unit);
+                      const topLabel = formatDeltaBadge(topDelta);
+                      return (
+                        <article className="mutation-lab__unit-card" key={unit.unitId}>
+                          <button
+                            type="button"
+                            className="mutation-lab__unit-toggle"
+                            aria-expanded={isExpanded}
+                            onClick={() => toggleExpanded(unit.unitId)}
+                          >
+                            <span className="mutation-lab__unit-head">
+                              <strong>{unit.unitName}</strong>
+                              <small><code>{unit.unitId}</code> · {unit.changes.length} field{unit.changes.length === 1 ? '' : 's'}</small>
+                            </span>
+                            <span className="mutation-lab__unit-tags">
+                              {unit.weaponSwaps.length > 0 && (
+                                <Badge tone="accent" size="sm">{unit.weaponSwaps.length} swap{unit.weaponSwaps.length === 1 ? '' : 's'}</Badge>
+                              )}
+                              {topLabel && (
+                                <span className={`mutation-lab__delta${topDelta > 0 ? ' is-up' : ' is-down'}`}>{topLabel}</span>
+                              )}
+                              <span className="mutation-lab__caret" aria-hidden="true">{isExpanded ? '−' : '+'}</span>
+                            </span>
+                          </button>
+                          {isExpanded && (
+                            <div className="mutation-lab__unit-details">
+                              {unit.weaponSwaps.map(sw => (
+                                <div className="mutation-lab__detail-row is-swap" key={`${unit.unitId}-sw-${sw.slotKey}`}>
+                                  <span>Swap <b>{sw.slotKey}</b></span>
+                                  <code>→ {sw.toName} ({sw.fromUnitName})</code>
+                                </div>
+                              ))}
+                              {unit.changes.map(c => {
+                                const badge = formatDeltaBadge(c.deltaPct);
+                                return (
+                                  <div className="mutation-lab__detail-row" key={`${unit.unitId}-${c.key}`}>
+                                    <span>{c.label}</span>
+                                    <code>
+                                      {c.before} → <b>{c.after}</b>
+                                      {badge && (
+                                        <span className={`mutation-lab__delta${c.deltaPct > 0 ? ' is-up' : ' is-down'}`}>{badge}</span>
+                                      )}
+                                    </code>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </article>
+                      );
+                    })}
+
+                    {remainingCount > 0 && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => setVisibleLimit(current => current + 60)}
+                      >
+                        Show more ({remainingCount.toLocaleString()} remaining)
+                      </Button>
+                    )}
+                  </>
+                )}
               </div>
             </>
           )}
