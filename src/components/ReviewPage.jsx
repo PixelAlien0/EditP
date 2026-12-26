@@ -10,6 +10,11 @@ import {
   GENERATED_SLOT_TARGET_BYTES,
   LOBBY_SLOT_LIMIT_CHARACTERS,
 } from '../utils/byteBudget.js';
+import {
+  applyLobbySlotNameOverrides,
+  buildShiftedLaneOverrides,
+  getValidSlotNamesForKind,
+} from '../utils/lobbyModules.js';
 import '../styles/features/review-export.css';
 import {
   EXPORT_OPTIMIZATION_PROFILES,
@@ -71,26 +76,47 @@ export default function ReviewPage({
   const [slotPreviewMode, setSlotPreviewMode] = useState('lua');
   const [issueFilter, setIssueFilter] = useState('all');
   const [showPassedChecks, setShowPassedChecks] = useState(false);
+  const [slotNameOverrides, setSlotNameOverrides] = useState({});
 
-  const lobbySlots = compiledLobbyModules?.slots || [];
+  const lobbySlots = useMemo(() => compiledLobbyModules?.slots || [], [compiledLobbyModules]);
   const unitsMax = compiledLobbyModules?.units?.maximum || 30;
   const defsMax = compiledLobbyModules?.defs?.maximum || 30;
   const totalMaxSlots = unitsMax + defsMax;
+  const validUnitsSlotNames = useMemo(() => getValidSlotNamesForKind('units', unitsMax), [unitsMax]);
+  const validDefsSlotNames = useMemo(() => getValidSlotNamesForKind('defs', defsMax), [defsMax]);
+  const resolvedSlotsState = useMemo(
+    () => applyLobbySlotNameOverrides(lobbySlots, slotNameOverrides),
+    [lobbySlots, slotNameOverrides],
+  );
+  const resolvedLobbySlots = resolvedSlotsState.slots;
   const activeOptimizationProfile = getExportOptimizationProfile(exportOptimizationProfile);
   const legacyDefsWithinLimit = !tweakDefsB64 || tweakDefsB64.length <= LOBBY_SLOT_LIMIT_CHARACTERS;
   const legacyUnitsWithinLimit = !tweakUnitsB64 || tweakUnitsB64.length <= LOBBY_SLOT_LIMIT_CHARACTERS;
-  const selectedLobbySlot = lobbySlots.find(slot => slot.fieldName === selectedSlotField) || lobbySlots[0] || null;
+  const selectedLobbySlot = resolvedLobbySlots.find(slot => slot.fieldName === selectedSlotField) || resolvedLobbySlots[0] || null;
   const formattedSlotLua = useMemo(
     () => (selectedLobbySlot ? formatLuaForPreview(selectedLobbySlot.lua) : ''),
     [selectedLobbySlot],
   );
   const selectedSlotOutput = selectedLobbySlot
     ? slotPreviewMode === 'command'
-      ? selectedLobbySlot.command
+      ? selectedLobbySlot.effectiveCommand
       : slotPreviewMode === 'base64'
         ? selectedLobbySlot.encoded
         : formattedSlotLua
     : '';
+
+  const updateSlotName = (originalFieldName, value) => {
+    setSlotNameOverrides(current => {
+      const next = { ...current };
+      if (value === originalFieldName) delete next[originalFieldName];
+      else next[originalFieldName] = value;
+      return next;
+    });
+  };
+  const shiftLaneSlots = (kind, startIndex) => {
+    setSlotNameOverrides(current => buildShiftedLaneOverrides(lobbySlots, kind, startIndex, current));
+  };
+  const resetSlotNames = () => setSlotNameOverrides({});
 
   const packageAnalysis = useMemo(
     () => analyzeTweakPackage(tweakModules, { knownUnitIds }),
@@ -221,10 +247,18 @@ export default function ReviewPage({
       onToast(`Could not copy ${label}.`);
     }
   };
+  const effectiveLobbyCommands = (!lobbyCommands || compiledLobbyModules?.overflow || resolvedSlotsState.hasErrors)
+    ? ''
+    : resolvedSlotsState.commands;
+  const canCopyAll = Boolean(
+    effectiveLobbyCommands
+    && compatibilityReport.canCopyLobbyCommands
+    && !resolvedSlotsState.hasErrors,
+  );
   const copyAllLobbyCommands = async () => {
-    if (!lobbyCommands || !compatibilityReport.canCopyLobbyCommands) return;
+    if (!canCopyAll) return;
     try {
-      await navigator.clipboard.writeText(lobbyCommands);
+      await navigator.clipboard.writeText(effectiveLobbyCommands);
       onToast('All BAR lobby commands copied');
     } catch {
       onToast('Could not copy lobby commands. Copy each slot separately.');
@@ -264,7 +298,7 @@ export default function ReviewPage({
           <Button
             variant="primary"
             onClick={copyAllLobbyCommands}
-            disabled={!lobbyCommands || !compatibilityReport.canCopyLobbyCommands}
+            disabled={!canCopyAll}
           >
             Copy all !bset commands
           </Button>
@@ -350,50 +384,98 @@ export default function ReviewPage({
               <div className="review-rail-scroll">
                 {railMode === 'slots' ? (
                   <nav className="lobby-slot-index" aria-label="Generated lobby slots">
-                    {['units', 'defs'].map(kind => (
-                      <div className="lobby-slot-index__group" key={kind}>
-                        <span>{kind === 'units' ? 'Units · Load 1st' : 'Definitions · Load 2nd'}</span>
-                        {lobbySlots.filter(slot => slot.kind === kind).map(slot => {
-                          const usagePct = Math.min(100, Math.round((slot.encodedBytes / LOBBY_SLOT_LIMIT_CHARACTERS) * 100));
-                          const isSelected = selectedLobbySlot?.fieldName === slot.fieldName;
-                          return (
-                            <div
-                              key={slot.fieldName}
-                              className={`lobby-slot-row${isSelected ? ' is-active' : ''} is-${slot.compatibility}`}
-                            >
-                              <button
-                                type="button"
-                                className={`lobby-slot-row__select${isSelected ? ' is-active' : ''}`}
-                                aria-pressed={isSelected}
-                                onClick={() => setSelectedSlotField(slot.fieldName)}
-                              >
-                                <span className="lobby-slot-row__top">
-                                  <strong>{slot.fieldName}</strong>
-                                  <small>{slot.encodedBytes.toLocaleString()} B</small>
-                                </span>
-                                <span className="lobby-slot-row__meter" aria-hidden="true">
-                                  <i style={{ width: `${usagePct}%` }} />
-                                </span>
-                              </button>
-                              <button
-                                type="button"
-                                className="lobby-slot-row__copy"
-                                aria-label={`Copy !bset for ${slot.fieldName}`}
-                                title={`Copy !bset (${usagePct}% of limit)`}
-                                disabled={!compatibilityReport.canCopyLobbyCommands}
-                                onClick={() => copyLobbyValue(slot.fieldName, slot.command)}
-                              >
-                                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" width="13" height="13" aria-hidden="true">
-                                  <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
-                                  <path d="M10.5 5.5V4a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5" />
-                                </svg>
-                              </button>
-                            </div>
-                          );
-                        })}
-                        {!lobbySlots.some(slot => slot.kind === kind) && <em>Empty</em>}
+                    <datalist id="lobby-slot-options-units">
+                      {validUnitsSlotNames.map(name => <option key={name} value={name} />)}
+                    </datalist>
+                    <datalist id="lobby-slot-options-defs">
+                      {validDefsSlotNames.map(name => <option key={name} value={name} />)}
+                    </datalist>
+                    {resolvedSlotsState.hasErrors && (
+                      <div className="lobby-slot-name-error" role="alert">
+                        {resolvedSlotsState.errors.join(' · ')}
                       </div>
-                    ))}
+                    )}
+                    {['units', 'defs'].map(kind => {
+                      const laneSlots = resolvedLobbySlots.filter(slot => slot.kind === kind);
+                      const firstMatch = laneSlots[0]?.effectiveFieldName?.match(/^tweak(?:units|defs)(\d*)$/);
+                      const startValue = firstMatch ? (firstMatch[1] || '0') : '0';
+                      const laneHasOverrides = laneSlots.some(slot => slot.isRenamed);
+                      return (
+                        <div className="lobby-slot-index__group" key={kind}>
+                          <div className="lobby-slot-index__head">
+                            <span>{kind === 'units' ? 'Units · Load 1st' : 'Definitions · Load 2nd'}</span>
+                            {laneSlots.length > 0 && (
+                              <div className="lobby-slot-shift">
+                                <label>
+                                  Start #
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    max={29}
+                                    value={startValue}
+                                    aria-label={`Starting slot number for ${kind}`}
+                                    onChange={event => shiftLaneSlots(kind, event.target.value)}
+                                  />
+                                </label>
+                                {laneHasOverrides && (
+                                  <button type="button" className="text-button" onClick={resetSlotNames}>
+                                    Reset
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                          {laneSlots.map(slot => {
+                            const usagePct = Math.min(100, Math.round((slot.encodedBytes / LOBBY_SLOT_LIMIT_CHARACTERS) * 100));
+                            const isSelected = selectedLobbySlot?.fieldName === slot.fieldName;
+                            const isConflict = slot.invalid || slot.duplicate;
+                            return (
+                              <div
+                                key={slot.fieldName}
+                                className={`lobby-slot-row${isSelected ? ' is-active' : ''}${slot.isRenamed ? ' is-renamed' : ''}${isConflict ? ' is-conflict' : ''} is-${slot.compatibility}`}
+                              >
+                                <div
+                                  className={`lobby-slot-row__select${isSelected ? ' is-active' : ''}`}
+                                  onClick={() => setSelectedSlotField(slot.fieldName)}
+                                >
+                                  <span className="lobby-slot-row__top">
+                                    <input
+                                      type="text"
+                                      className="lobby-slot-row__name-input"
+                                      list={`lobby-slot-options-${slot.kind}`}
+                                      value={slotNameOverrides[slot.fieldName] ?? slot.fieldName}
+                                      aria-label={`Slot name for ${slot.fieldName}`}
+                                      title={slot.error || (slot.isRenamed ? `Default: ${slot.fieldName}` : slot.fieldName)}
+                                      onFocus={() => setSelectedSlotField(slot.fieldName)}
+                                      onClick={event => event.stopPropagation()}
+                                      onChange={event => updateSlotName(slot.fieldName, event.target.value)}
+                                    />
+                                    <small>{slot.encodedBytes.toLocaleString()} B</small>
+                                  </span>
+                                  <span className="lobby-slot-row__meter" aria-hidden="true">
+                                    <i style={{ width: `${usagePct}%` }} />
+                                  </span>
+                                </div>
+                                <button
+                                  type="button"
+                                  className="lobby-slot-row__copy"
+                                  aria-label={`Copy !bset for ${slot.effectiveFieldName}`}
+                                  title={`Copy !bset (${usagePct}% of limit)`}
+                                  disabled={!compatibilityReport.canCopyLobbyCommands || isConflict}
+                                  onClick={() => copyLobbyValue(slot.effectiveFieldName, slot.effectiveCommand)}
+                                >
+                                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" width="13" height="13" aria-hidden="true">
+                                    <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
+                                    <path d="M10.5 5.5V4a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5" />
+                                  </svg>
+                                </button>
+                              </div>
+                            );
+                          })}
+                          {laneSlots.length === 0 && <em>Empty</em>}
+                        </div>
+                      );
+                    })}
                   </nav>
                 ) : (
                   <div className="review-patch-tree__list">
@@ -433,8 +515,31 @@ export default function ReviewPage({
                   <div className="lobby-slot-viewer__header">
                     <div>
                       <span>{selectedLobbySlot.source === 'imported' ? 'Imported' : 'Generated'} · {selectedLobbySlot.kind === 'units' ? 'Load 1st' : 'Load 2nd'}</span>
-                      <h5>{selectedLobbySlot.fieldName}</h5>
-                      <p>{selectedLobbySlot.label}</p>
+                      <div className="lobby-slot-viewer__name-row">
+                        <input
+                          type="text"
+                          className="lobby-slot-viewer__name-input"
+                          list={`lobby-slot-options-${selectedLobbySlot.kind}`}
+                          value={slotNameOverrides[selectedLobbySlot.fieldName] ?? selectedLobbySlot.fieldName}
+                          aria-label="Edit selected slot name"
+                          onChange={event => updateSlotName(selectedLobbySlot.fieldName, event.target.value)}
+                        />
+                        {selectedLobbySlot.isRenamed && (
+                          <>
+                            <small className="lobby-slot-viewer__hint">(default: {selectedLobbySlot.fieldName})</small>
+                            <button type="button" className="text-button" onClick={() => updateSlotName(selectedLobbySlot.fieldName, selectedLobbySlot.fieldName)}>
+                              Reset
+                            </button>
+                          </>
+                        )}
+                      </div>
+                      {selectedLobbySlot.error ? (
+                        <p className="lobby-slot-viewer__hint is-error">{selectedLobbySlot.error}</p>
+                      ) : selectedLobbySlot.nonStandard ? (
+                        <p className="lobby-slot-viewer__hint">Custom name — standard BAR fields are tweak{selectedLobbySlot.kind} / tweak{selectedLobbySlot.kind}1–29.</p>
+                      ) : (
+                        <p>{selectedLobbySlot.label}</p>
+                      )}
                     </div>
                     <span className={`slot-compatibility is-${selectedLobbySlot.compatibility}`}>
                       {selectedLobbySlot.compatibility === 'blocked'
@@ -465,10 +570,10 @@ export default function ReviewPage({
                     <Button
                       size="sm"
                       onClick={() => copyLobbyValue(
-                        selectedLobbySlot.fieldName,
-                        slotPreviewMode === 'lua' ? formattedSlotLua : slotPreviewMode === 'base64' ? selectedLobbySlot.encoded : selectedLobbySlot.command,
+                        selectedLobbySlot.effectiveFieldName,
+                        slotPreviewMode === 'lua' ? formattedSlotLua : slotPreviewMode === 'base64' ? selectedLobbySlot.encoded : selectedLobbySlot.effectiveCommand,
                       )}
-                      disabled={!compatibilityReport.canCopyLobbyCommands && slotPreviewMode !== 'lua'}
+                      disabled={slotPreviewMode !== 'lua' && (!compatibilityReport.canCopyLobbyCommands || selectedLobbySlot.invalid || selectedLobbySlot.duplicate)}
                     >
                       Copy {slotPreviewMode === 'lua' ? 'Lua' : slotPreviewMode === 'base64' ? 'Base64' : '!bset'}
                     </Button>

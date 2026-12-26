@@ -1460,6 +1460,26 @@
   text-transform: uppercase;
 }
 
+.lobby-slot-index__head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: var(--space-1) 6px; }
+.lobby-slot-index__head > span { color: var(--color-text-muted); font: 700 10px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.lobby-slot-shift { display: flex; align-items: center; gap: 6px; font: 600 10px/1 var(--font-mono); color: var(--color-text-muted); }
+.lobby-slot-shift label { display: inline-flex; align-items: center; gap: 4px; }
+.lobby-slot-shift input { width: 42px; height: 22px; padding: 0 4px; border: 1px solid var(--color-border); border-radius: var(--radius-xs); background: var(--color-surface); color: var(--color-text-strong); font: 600 10.5px/1 var(--font-mono); }
+.lobby-slot-name-error { padding: 6px 8px; border-radius: var(--radius-xs); background: var(--color-danger-surface); color: var(--color-danger); font: 600 10.5px/1.3 var(--font-ui); }
+.lobby-slot-row.is-renamed { background: var(--color-surface-accent-subtle); }
+.lobby-slot-row.is-conflict { background: var(--color-danger-surface); }
+.lobby-slot-row__name-input,
+.lobby-slot-viewer__name-input { min-width: 0; border: 1px solid transparent; border-radius: var(--radius-xs); background: transparent; color: var(--color-text-strong); font: 600 11.5px/1.2 var(--font-mono); padding: 1px 4px; }
+.lobby-slot-row__name-input { width: 100%; }
+.lobby-slot-viewer__name-input { font-size: 14px; border-color: var(--color-border-subtle); background: var(--color-surface-subtle); padding: 3px 6px; }
+.lobby-slot-row__name-input:hover,
+.lobby-slot-row__name-input:focus,
+.lobby-slot-viewer__name-input:hover,
+.lobby-slot-viewer__name-input:focus { border-color: var(--color-accent); background: var(--color-surface); outline: none; }
+.lobby-slot-viewer__name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 2px 0; }
+.lobby-slot-viewer__hint { color: var(--color-text-muted); font-size: 10.5px; }
+.lobby-slot-viewer__hint.is-error { color: var(--color-danger); font-weight: 600; }
+
 .lobby-slot-index__group > em {
   padding: var(--space-2) 6px;
   color: var(--color-text-muted);

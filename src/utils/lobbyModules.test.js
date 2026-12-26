@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applyLobbySlotNameOverrides,
   buildCanonicalCompilerBlocks,
   buildLobbyCommands,
+  buildShiftedLaneOverrides,
   COMPILER_BLOCK_SCHEMA_VERSION,
   compileLobbyModules,
   GENERATED_SLOT_TARGET,
+  getValidSlotNamesForKind,
 } from './lobbyModules.js';
 import luaparse from 'luaparse';
 import { serializeLuaTable } from './tweakSerializer.js';
@@ -567,5 +570,52 @@ describe('numbered lobby module compilation', () => {
     expect(firstSlotIds).toEqual([...firstSlotIds].sort());
     expect(firstSlotIds.some(id => id.startsWith('big_'))).toBe(true);
     expect(firstSlotIds.some(id => id.startsWith('small_'))).toBe(true);
+  });
+});
+
+describe('lobby slot name overrides', () => {
+  const sampleSlots = [
+    { fieldName: 'tweakunits', kind: 'units', index: 0, encoded: 'QUJD', command: '!bset tweakunits QUJD' },
+    { fieldName: 'tweakdefs', kind: 'defs', index: 0, encoded: 'REVF', command: '!bset tweakdefs REVF' },
+    { fieldName: 'tweakdefs1', kind: 'defs', index: 1, encoded: 'R0hJ', command: '!bset tweakdefs1 R0hJ' },
+  ];
+
+  it('lists valid base and numbered BAR field names', () => {
+    const unitNames = getValidSlotNamesForKind('units');
+    const defNames = getValidSlotNamesForKind('defs');
+    expect(unitNames).toHaveLength(30);
+    expect(unitNames[0]).toBe('tweakunits');
+    expect(unitNames[29]).toBe('tweakunits29');
+    expect(defNames[0]).toBe('tweakdefs');
+    expect(defNames[29]).toBe('tweakdefs29');
+  });
+
+  it('rebuilds !bset commands and validates empty, whitespace, duplicate, and custom names', () => {
+    const renamed = applyLobbySlotNameOverrides(sampleSlots, {
+      tweakdefs: 'tweakdefs5',
+      tweakdefs1: 'custom_slot',
+    });
+    expect(renamed.hasErrors).toBe(false);
+    expect(renamed.hasOverrides).toBe(true);
+    expect(renamed.slots[1].effectiveCommand).toBe('!bset tweakdefs5 REVF');
+    expect(renamed.slots[2].nonStandard).toBe(true);
+    expect(renamed.commands).toBe('!bset tweakunits QUJD\n!bset tweakdefs5 REVF\n!bset custom_slot R0hJ');
+
+    const dup = applyLobbySlotNameOverrides(sampleSlots, { tweakdefs1: 'tweakdefs' });
+    expect(dup.hasErrors).toBe(true);
+    expect(dup.commands).toBe('');
+    expect(dup.errors[0]).toMatch(/Duplicate/);
+
+    const bad = applyLobbySlotNameOverrides(sampleSlots, { tweakunits: '   ', tweakdefs: 'bad name' });
+    expect(bad.hasErrors).toBe(true);
+    expect(bad.slots[0].invalid).toBe(true);
+    expect(bad.slots[1].invalid).toBe(true);
+  });
+
+  it('shifts only the targeted lane and resets overrides at start 0', () => {
+    const shifted = buildShiftedLaneOverrides(sampleSlots, 'defs', 5, {});
+    expect(shifted).toEqual({ tweakdefs: 'tweakdefs5', tweakdefs1: 'tweakdefs6' });
+    const reset = buildShiftedLaneOverrides(sampleSlots, 'defs', 0, shifted);
+    expect(reset).toEqual({});
   });
 });

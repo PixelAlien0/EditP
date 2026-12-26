@@ -1324,3 +1324,77 @@ export function buildLobbyCommands(compiledModules) {
   if (!compiledModules || compiledModules.overflow) return '';
   return compiledModules.slots.map(slot => slot.command).join('\n');
 }
+
+const VALID_SLOT_NAME_PATTERN = /^tweak(?:units|defs)(?:[1-9]|[12]\d)?$/;
+
+export function getValidSlotNamesForKind(kind, maxSlots = 30) {
+  const safeKind = kind === 'defs' ? 'defs' : 'units';
+  const count = Math.max(1, Math.min(30, Math.floor(Number(maxSlots) || 30)));
+  return Array.from({ length: count }, (_, i) => `tweak${safeKind}${i || ''}`);
+}
+
+export function applyLobbySlotNameOverrides(slots = [], overrides = {}) {
+  const safeSlots = Array.isArray(slots) ? slots : [];
+  const counts = new Map();
+  let hasOverrides = false;
+
+  const preliminary = safeSlots.map(slot => {
+    const raw = overrides?.[slot.fieldName];
+    const effectiveFieldName = raw !== undefined ? String(raw).trim() : slot.fieldName;
+    const isRenamed = raw !== undefined && effectiveFieldName !== slot.fieldName;
+    if (isRenamed) hasOverrides = true;
+    const invalid = !effectiveFieldName || /\s/.test(effectiveFieldName);
+    if (!invalid) {
+      const key = effectiveFieldName.toLowerCase();
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    return { slot, effectiveFieldName, isRenamed, invalid };
+  });
+
+  const errorSet = new Set();
+  const resolved = preliminary.map(({ slot, effectiveFieldName, isRenamed, invalid }) => {
+    const duplicate = !invalid && (counts.get(effectiveFieldName.toLowerCase()) || 0) > 1;
+    const nonStandard = !invalid && !VALID_SLOT_NAME_PATTERN.test(effectiveFieldName);
+    let error = '';
+    if (!effectiveFieldName) {
+      error = `${slot.fieldName}: slot name cannot be empty`;
+    } else if (/\s/.test(effectiveFieldName)) {
+      error = `${slot.fieldName}: slot name cannot contain spaces`;
+    } else if (duplicate) {
+      error = `Duplicate slot name "${effectiveFieldName}"`;
+    }
+    if (error) errorSet.add(error);
+    return {
+      ...slot,
+      effectiveFieldName,
+      effectiveCommand: invalid ? '' : `!bset ${effectiveFieldName} ${slot.encoded}`,
+      isRenamed,
+      invalid,
+      duplicate,
+      nonStandard,
+      error,
+    };
+  });
+
+  const errors = [...errorSet];
+  const hasErrors = errors.length > 0;
+  return {
+    slots: resolved,
+    errors,
+    hasErrors,
+    hasOverrides,
+    commands: hasErrors ? '' : resolved.map(slot => slot.effectiveCommand).join('\n'),
+  };
+}
+
+export function buildShiftedLaneOverrides(slots = [], kind, startIndex, currentOverrides = {}) {
+  const start = Math.max(0, Math.min(29, Math.floor(Number(startIndex) || 0)));
+  const next = { ...(currentOverrides || {}) };
+  (slots || []).filter(slot => slot.kind === kind).forEach((slot, offset) => {
+    const num = start + offset;
+    const nextName = `tweak${kind}${num || ''}`;
+    if (nextName === slot.fieldName) delete next[slot.fieldName];
+    else next[slot.fieldName] = nextName;
+  });
+  return next;
+}
