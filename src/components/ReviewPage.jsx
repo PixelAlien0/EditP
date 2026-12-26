@@ -77,6 +77,7 @@ export default function ReviewPage({
   const [issueFilter, setIssueFilter] = useState('all');
   const [showPassedChecks, setShowPassedChecks] = useState(false);
   const [slotNameOverrides, setSlotNameOverrides] = useState({});
+  const [slotTitleOverrides, setSlotTitleOverrides] = useState({});
 
   const lobbySlots = useMemo(() => compiledLobbyModules?.slots || [], [compiledLobbyModules]);
   const unitsMax = compiledLobbyModules?.units?.maximum || 30;
@@ -85,8 +86,11 @@ export default function ReviewPage({
   const validUnitsSlotNames = useMemo(() => getValidSlotNamesForKind('units', unitsMax), [unitsMax]);
   const validDefsSlotNames = useMemo(() => getValidSlotNamesForKind('defs', defsMax), [defsMax]);
   const resolvedSlotsState = useMemo(
-    () => applyLobbySlotNameOverrides(lobbySlots, slotNameOverrides),
-    [lobbySlots, slotNameOverrides],
+    () => applyLobbySlotNameOverrides(lobbySlots, slotNameOverrides, {
+      titleOverrides: slotTitleOverrides,
+      base64Padding: compiledLobbyModules?.base64Padding ?? false,
+    }),
+    [compiledLobbyModules?.base64Padding, lobbySlots, slotNameOverrides, slotTitleOverrides],
   );
   const resolvedLobbySlots = resolvedSlotsState.slots;
   const activeOptimizationProfile = getExportOptimizationProfile(exportOptimizationProfile);
@@ -94,14 +98,14 @@ export default function ReviewPage({
   const legacyUnitsWithinLimit = !tweakUnitsB64 || tweakUnitsB64.length <= LOBBY_SLOT_LIMIT_CHARACTERS;
   const selectedLobbySlot = resolvedLobbySlots.find(slot => slot.fieldName === selectedSlotField) || resolvedLobbySlots[0] || null;
   const formattedSlotLua = useMemo(
-    () => (selectedLobbySlot ? formatLuaForPreview(selectedLobbySlot.lua) : ''),
+    () => (selectedLobbySlot ? formatLuaForPreview(selectedLobbySlot.effectiveLua) : ''),
     [selectedLobbySlot],
   );
   const selectedSlotOutput = selectedLobbySlot
     ? slotPreviewMode === 'command'
       ? selectedLobbySlot.effectiveCommand
       : slotPreviewMode === 'base64'
-        ? selectedLobbySlot.encoded
+        ? selectedLobbySlot.effectiveEncoded
         : formattedSlotLua
     : '';
 
@@ -113,10 +117,21 @@ export default function ReviewPage({
       return next;
     });
   };
+  const updateSlotTitle = (originalFieldName, defaultTitle, value) => {
+    setSlotTitleOverrides(current => {
+      const next = { ...current };
+      if (value.trim() === defaultTitle) delete next[originalFieldName];
+      else next[originalFieldName] = value;
+      return next;
+    });
+  };
   const shiftLaneSlots = (kind, startIndex) => {
     setSlotNameOverrides(current => buildShiftedLaneOverrides(lobbySlots, kind, startIndex, current));
   };
-  const resetSlotNames = () => setSlotNameOverrides({});
+  const resetSlotNames = () => {
+    setSlotNameOverrides({});
+    setSlotTitleOverrides({});
+  };
 
   const packageAnalysis = useMemo(
     () => analyzeTweakPackage(tweakModules, { knownUnitIds }),
@@ -399,7 +414,7 @@ export default function ReviewPage({
                       const laneSlots = resolvedLobbySlots.filter(slot => slot.kind === kind);
                       const firstMatch = laneSlots[0]?.effectiveFieldName?.match(/^tweak(?:units|defs)(\d*)$/);
                       const startValue = firstMatch ? (firstMatch[1] || '0') : '0';
-                      const laneHasOverrides = laneSlots.some(slot => slot.isRenamed);
+                      const laneHasOverrides = laneSlots.some(slot => slot.isRenamed || slot.isTitleRenamed);
                       return (
                         <div className="lobby-slot-index__group" key={kind}>
                           <div className="lobby-slot-index__head">
@@ -426,13 +441,13 @@ export default function ReviewPage({
                             )}
                           </div>
                           {laneSlots.map(slot => {
-                            const usagePct = Math.min(100, Math.round((slot.encodedBytes / LOBBY_SLOT_LIMIT_CHARACTERS) * 100));
+                            const usagePct = Math.min(100, Math.round((slot.effectiveEncodedBytes / LOBBY_SLOT_LIMIT_CHARACTERS) * 100));
                             const isSelected = selectedLobbySlot?.fieldName === slot.fieldName;
-                            const isConflict = slot.invalid || slot.duplicate;
+                            const isConflict = slot.invalid || slot.duplicate || slot.sizeOverflow;
                             return (
                               <div
                                 key={slot.fieldName}
-                                className={`lobby-slot-row${isSelected ? ' is-active' : ''}${slot.isRenamed ? ' is-renamed' : ''}${isConflict ? ' is-conflict' : ''} is-${slot.compatibility}`}
+                                className={`lobby-slot-row${isSelected ? ' is-active' : ''}${slot.isRenamed || slot.isTitleRenamed ? ' is-renamed' : ''}${isConflict ? ' is-conflict' : ''} is-${slot.effectiveCompatibility}`}
                               >
                                 <div
                                   className={`lobby-slot-row__select${isSelected ? ' is-active' : ''}`}
@@ -450,7 +465,20 @@ export default function ReviewPage({
                                       onClick={event => event.stopPropagation()}
                                       onChange={event => updateSlotName(slot.fieldName, event.target.value)}
                                     />
-                                    <small>{slot.encodedBytes.toLocaleString()} B</small>
+                                    <small>{slot.effectiveEncodedBytes.toLocaleString()} B</small>
+                                  </span>
+                                  <span className="lobby-slot-row__title">
+                                    <span aria-hidden="true">--</span>
+                                    <input
+                                      type="text"
+                                      className="lobby-slot-row__title-input"
+                                      value={slotTitleOverrides[slot.fieldName] ?? slot.defaultTitle}
+                                      placeholder={slot.label || 'In-game title…'}
+                                      aria-label={`In-game title for ${slot.fieldName}`}
+                                      onFocus={() => setSelectedSlotField(slot.fieldName)}
+                                      onClick={event => event.stopPropagation()}
+                                      onChange={event => updateSlotTitle(slot.fieldName, slot.defaultTitle, event.target.value)}
+                                    />
                                   </span>
                                   <span className="lobby-slot-row__meter" aria-hidden="true">
                                     <i style={{ width: `${usagePct}%` }} />
@@ -533,6 +561,22 @@ export default function ReviewPage({
                           </>
                         )}
                       </div>
+                      <div className="lobby-slot-viewer__title-row">
+                        <span aria-hidden="true">--</span>
+                        <input
+                          type="text"
+                          className="lobby-slot-viewer__title-input"
+                          value={slotTitleOverrides[selectedLobbySlot.fieldName] ?? selectedLobbySlot.defaultTitle}
+                          placeholder={selectedLobbySlot.label || 'In-game -- title…'}
+                          aria-label="Edit selected slot in-game title"
+                          onChange={event => updateSlotTitle(selectedLobbySlot.fieldName, selectedLobbySlot.defaultTitle, event.target.value)}
+                        />
+                        {selectedLobbySlot.isTitleRenamed && (
+                          <button type="button" className="text-button" onClick={() => updateSlotTitle(selectedLobbySlot.fieldName, selectedLobbySlot.defaultTitle, selectedLobbySlot.defaultTitle)}>
+                            Reset title
+                          </button>
+                        )}
+                      </div>
                       {selectedLobbySlot.error ? (
                         <p className="lobby-slot-viewer__hint is-error">{selectedLobbySlot.error}</p>
                       ) : selectedLobbySlot.nonStandard ? (
@@ -541,10 +585,10 @@ export default function ReviewPage({
                         <p>{selectedLobbySlot.label}</p>
                       )}
                     </div>
-                    <span className={`slot-compatibility is-${selectedLobbySlot.compatibility}`}>
-                      {selectedLobbySlot.compatibility === 'blocked'
+                    <span className={`slot-compatibility is-${selectedLobbySlot.effectiveCompatibility}`}>
+                      {selectedLobbySlot.effectiveCompatibility === 'blocked'
                         ? 'Over limit'
-                        : selectedLobbySlot.compatibility === 'near-limit'
+                        : selectedLobbySlot.effectiveCompatibility === 'near-limit'
                           ? 'Near limit'
                           : 'OK'}
                     </span>
@@ -571,9 +615,9 @@ export default function ReviewPage({
                       size="sm"
                       onClick={() => copyLobbyValue(
                         selectedLobbySlot.effectiveFieldName,
-                        slotPreviewMode === 'lua' ? formattedSlotLua : slotPreviewMode === 'base64' ? selectedLobbySlot.encoded : selectedLobbySlot.effectiveCommand,
+                        slotPreviewMode === 'lua' ? formattedSlotLua : slotPreviewMode === 'base64' ? selectedLobbySlot.effectiveEncoded : selectedLobbySlot.effectiveCommand,
                       )}
-                      disabled={slotPreviewMode !== 'lua' && (!compatibilityReport.canCopyLobbyCommands || selectedLobbySlot.invalid || selectedLobbySlot.duplicate)}
+                      disabled={slotPreviewMode !== 'lua' && (!compatibilityReport.canCopyLobbyCommands || selectedLobbySlot.invalid || selectedLobbySlot.duplicate || selectedLobbySlot.sizeOverflow)}
                     >
                       Copy {slotPreviewMode === 'lua' ? 'Lua' : slotPreviewMode === 'base64' ? 'Base64' : '!bset'}
                     </Button>

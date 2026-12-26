@@ -1326,6 +1326,27 @@ export function buildLobbyCommands(compiledModules) {
 }
 
 const VALID_SLOT_NAME_PATTERN = /^tweak(?:units|defs)(?:[1-9]|[12]\d)?$/;
+const HUMAN_TITLE_COMMENT_RE = /^--(?![ \t]*(?:EDITP_|BMF_))(?!\[=*\[)([^\r\n]*)/;
+
+export function extractSlotTitle(lua) {
+  const match = String(lua || '').match(HUMAN_TITLE_COMMENT_RE);
+  return match ? match[1].trim() : '';
+}
+
+export function applySlotTitleToLua(lua, title) {
+  const source = String(lua || '');
+  const clean = String(title ?? '').replace(/[\r\n]+/g, ' ').trim();
+  if (clean) {
+    if (HUMAN_TITLE_COMMENT_RE.test(source)) {
+      return source.replace(HUMAN_TITLE_COMMENT_RE, `-- ${clean}`);
+    }
+    return `-- ${clean}\n${source}`;
+  }
+  if (HUMAN_TITLE_COMMENT_RE.test(source)) {
+    return source.replace(/^--(?![ \t]*(?:EDITP_|BMF_))(?!\[=*\[)[^\r\n]*\r?\n?/, '');
+  }
+  return source;
+}
 
 export function getValidSlotNamesForKind(kind, maxSlots = 30) {
   const safeKind = kind === 'defs' ? 'defs' : 'units';
@@ -1333,8 +1354,10 @@ export function getValidSlotNamesForKind(kind, maxSlots = 30) {
   return Array.from({ length: count }, (_, i) => `tweak${safeKind}${i || ''}`);
 }
 
-export function applyLobbySlotNameOverrides(slots = [], overrides = {}) {
+export function applyLobbySlotNameOverrides(slots = [], overrides = {}, options = {}) {
   const safeSlots = Array.isArray(slots) ? slots : [];
+  const titleOverrides = options?.titleOverrides || {};
+  const base64Padding = Boolean(options?.base64Padding);
   const counts = new Map();
   let hasOverrides = false;
 
@@ -1342,17 +1365,65 @@ export function applyLobbySlotNameOverrides(slots = [], overrides = {}) {
     const raw = overrides?.[slot.fieldName];
     const effectiveFieldName = raw !== undefined ? String(raw).trim() : slot.fieldName;
     const isRenamed = raw !== undefined && effectiveFieldName !== slot.fieldName;
-    if (isRenamed) hasOverrides = true;
+    const defaultTitle = extractSlotTitle(slot.lua);
+    const hasTitleOverride = titleOverrides[slot.fieldName] !== undefined;
+    const effectiveTitle = hasTitleOverride
+      ? String(titleOverrides[slot.fieldName] ?? '').replace(/[\r\n]+/g, ' ').trim()
+      : defaultTitle;
+    const isTitleRenamed = hasTitleOverride && effectiveTitle !== defaultTitle;
+    if (isRenamed || isTitleRenamed) hasOverrides = true;
+
+    const effectiveLua = isTitleRenamed ? applySlotTitleToLua(slot.lua, effectiveTitle) : slot.lua;
+    const effectiveEncoded = isTitleRenamed
+      ? encodeLobbyBase64(`${effectiveLua} `, { padding: base64Padding })
+      : slot.encoded;
+    const effectiveEncodedBytes = effectiveEncoded ? effectiveEncoded.length : (Number(slot.encodedBytes) || 0);
+    const effectiveCompatibility = isTitleRenamed
+      ? (effectiveEncodedBytes > LOBBY_SLOT_LIMIT_CHARACTERS
+          ? 'blocked'
+          : effectiveEncodedBytes >= GENERATED_SLOT_TARGET
+            ? 'near-limit'
+            : 'ok')
+      : slot.compatibility;
+    const sizeOverflow = isTitleRenamed && effectiveEncodedBytes > LOBBY_SLOT_LIMIT_CHARACTERS;
+
     const invalid = !effectiveFieldName || /\s/.test(effectiveFieldName);
     if (!invalid) {
       const key = effectiveFieldName.toLowerCase();
       counts.set(key, (counts.get(key) || 0) + 1);
     }
-    return { slot, effectiveFieldName, isRenamed, invalid };
+    return {
+      slot,
+      effectiveFieldName,
+      isRenamed,
+      invalid,
+      defaultTitle,
+      effectiveTitle,
+      isTitleRenamed,
+      effectiveLua,
+      effectiveEncoded,
+      effectiveEncodedBytes,
+      effectiveCompatibility,
+      sizeOverflow,
+    };
   });
 
   const errorSet = new Set();
-  const resolved = preliminary.map(({ slot, effectiveFieldName, isRenamed, invalid }) => {
+  const resolved = preliminary.map(item => {
+    const {
+      slot,
+      effectiveFieldName,
+      isRenamed,
+      invalid,
+      defaultTitle,
+      effectiveTitle,
+      isTitleRenamed,
+      effectiveLua,
+      effectiveEncoded,
+      effectiveEncodedBytes,
+      effectiveCompatibility,
+      sizeOverflow,
+    } = item;
     const duplicate = !invalid && (counts.get(effectiveFieldName.toLowerCase()) || 0) > 1;
     const nonStandard = !invalid && !VALID_SLOT_NAME_PATTERN.test(effectiveFieldName);
     let error = '';
@@ -1362,17 +1433,27 @@ export function applyLobbySlotNameOverrides(slots = [], overrides = {}) {
       error = `${slot.fieldName}: slot name cannot contain spaces`;
     } else if (duplicate) {
       error = `Duplicate slot name "${effectiveFieldName}"`;
+    } else if (sizeOverflow) {
+      error = `${effectiveFieldName}: title pushes slot over ${LOBBY_SLOT_LIMIT_CHARACTERS.toLocaleString()} chars`;
     }
     if (error) errorSet.add(error);
     return {
       ...slot,
       effectiveFieldName,
-      effectiveCommand: invalid ? '' : `!bset ${effectiveFieldName} ${slot.encoded}`,
+      effectiveCommand: invalid || sizeOverflow ? '' : `!bset ${effectiveFieldName} ${effectiveEncoded}`,
       isRenamed,
       invalid,
       duplicate,
       nonStandard,
       error,
+      defaultTitle,
+      effectiveTitle,
+      isTitleRenamed,
+      effectiveLua,
+      effectiveEncoded,
+      effectiveEncodedBytes,
+      effectiveCompatibility,
+      sizeOverflow,
     };
   });
 

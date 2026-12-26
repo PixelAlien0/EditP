@@ -1478,6 +1478,13 @@
 .lobby-slot-viewer__name-input:focus { border-color: var(--color-accent); background: var(--color-surface); outline: none; }
 .lobby-slot-viewer__name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 2px 0; }
 .lobby-slot-viewer__hint { color: var(--color-text-muted); font-size: 10.5px; }
+.lobby-slot-row__title,
+.lobby-slot-viewer__title-row { display: flex; align-items: center; gap: 4px; color: var(--color-text-muted); font: 500 10.5px/1.2 var(--font-mono); }
+.lobby-slot-row__title-input,
+.lobby-slot-viewer__title-input { flex: 1 1 auto; min-width: 0; border: 1px solid transparent; border-radius: var(--radius-xs); background: transparent; color: var(--color-text); font: 500 10.5px/1.2 var(--font-mono); padding: 1px 4px; }
+.lobby-slot-viewer__title-input { border-color: var(--color-border-subtle); background: var(--color-surface-subtle); font-size: 11.5px; padding: 2px 6px; }
+.lobby-slot-row__title-input:focus,
+.lobby-slot-viewer__title-input:focus { border-color: var(--color-accent); background: var(--color-surface); outline: none; }
 .lobby-slot-viewer__hint.is-error { color: var(--color-danger); font-weight: 600; }
 
 .lobby-slot-index__group > em {

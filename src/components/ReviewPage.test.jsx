@@ -104,5 +104,21 @@ describe('ReviewPage editable !bset slot names', () => {
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Reset' })[0]);
     expect(copyAllBtn).toBeEnabled();
+
+    const unitsTitle = screen.getByLabelText('In-game title for tweakunits');
+    fireEvent.focus(unitsTitle);
+    fireEvent.change(unitsTitle, { target: { value: 'My Custom Units' } });
+    const defsTitle = screen.getByLabelText('In-game title for tweakdefs');
+    fireEvent.change(defsTitle, { target: { value: 'My Chaos Mod' } });
+    fireEvent.click(copyAllBtn);
+    await waitFor(() => {
+      const last = writeText.mock.calls.at(-1)[0].split('\n');
+      const decode = line => {
+        const b64 = line.split(' ')[2].replace(/-/g, '+').replace(/_/g, '/');
+        return Buffer.from(b64, 'base64').toString('utf8');
+      };
+      expect(decode(last[0])).toMatch(/^-- My Custom Units\n/);
+      expect(decode(last[1])).toMatch(/^-- My Chaos Mod\n/);
+    });
   });
 });

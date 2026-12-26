@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyLobbySlotNameOverrides,
+  applySlotTitleToLua,
   buildCanonicalCompilerBlocks,
   buildLobbyCommands,
   buildShiftedLaneOverrides,
   COMPILER_BLOCK_SCHEMA_VERSION,
   compileLobbyModules,
+  extractSlotTitle,
   GENERATED_SLOT_TARGET,
   getValidSlotNamesForKind,
 } from './lobbyModules.js';
@@ -617,5 +619,31 @@ describe('lobby slot name overrides', () => {
     expect(shifted).toEqual({ tweakdefs: 'tweakdefs5', tweakdefs1: 'tweakdefs6' });
     const reset = buildShiftedLaneOverrides(sampleSlots, 'defs', 0, shifted);
     expect(reset).toEqual({});
+  });
+
+  it('extracts and updates in-game -- title comments without clobbering EDITP markers', () => {
+    expect(extractSlotTitle('-- EditP Chaos | seed\ndo end')).toBe('EditP Chaos | seed');
+    expect(extractSlotTitle('-- EDITP_CLONES_BEGIN\ndo end')).toBe('');
+    expect(extractSlotTitle('{ armflash = { health = 500 } }')).toBe('');
+
+    expect(applySlotTitleToLua('-- Old Title\nlocal x = 1', 'New Title\nLine2')).toBe('-- New Title Line2\nlocal x = 1');
+    expect(applySlotTitleToLua('-- EDITP_CLONES_BEGIN\nlocal x = 1', 'My Clones')).toBe('-- My Clones\n-- EDITP_CLONES_BEGIN\nlocal x = 1');
+    expect(applySlotTitleToLua('{ armflash = { health = 500 } }', 'My Units')).toBe('-- My Units\n{ armflash = { health = 500 } }');
+    expect(applySlotTitleToLua('-- Old Title\nlocal x = 1', '')).toBe('local x = 1');
+
+    const luaSlots = [
+      { fieldName: 'tweakdefs', kind: 'defs', index: 0, lua: '-- Old\nlocal a = 1', encoded: 'b2xk', encodedBytes: 4, compatibility: 'ok' },
+    ];
+    const retitled = applyLobbySlotNameOverrides(luaSlots, {}, { titleOverrides: { tweakdefs: 'Custom Boss Pack' } });
+    expect(retitled.hasErrors).toBe(false);
+    expect(retitled.hasOverrides).toBe(true);
+    expect(retitled.slots[0].effectiveLua).toBe('-- Custom Boss Pack\nlocal a = 1');
+    const b64 = retitled.slots[0].effectiveEncoded.replace(/-/g, '+').replace(/_/g, '/');
+    expect(Buffer.from(b64, 'base64').toString('utf8')).toBe('-- Custom Boss Pack\nlocal a = 1 ');
+
+    const overflowed = applyLobbySlotNameOverrides(luaSlots, {}, { titleOverrides: { tweakdefs: 'X'.repeat(13000) } });
+    expect(overflowed.hasErrors).toBe(true);
+    expect(overflowed.slots[0].sizeOverflow).toBe(true);
+    expect(overflowed.commands).toBe('');
   });
 });
